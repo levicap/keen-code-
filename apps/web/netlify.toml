@@ -1,0 +1,20 @@
+# Netlify builds this app from the monorepo root (set "Base directory" to apps/web).
+[build]
+  command = "pnpm --filter @keen/web build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"
+  # Set per deploy context in the Netlify UI:
+  #   NEXT_PUBLIC_API_URL       e.g. https://api.keenanalytics.example
+  #   NEXT_PUBLIC_COLLECTOR_URL e.g. https://c.keenanalytics.example
+  NEXT_TELEMETRY_DISABLED = "1"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+    Strict-Transport-Security = "max-age=63072000; includeSubDomains; preload"

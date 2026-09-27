@@ -1,0 +1,57 @@
+import type { NextConfig } from "next";
+import path from "node:path";
+
+const isDev = process.env.NODE_ENV === "development";
+const apiURL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+const basemap = process.env.NEXT_PUBLIC_BASEMAP_URL ?? "";
+const origin = (u: string) => {
+  try {
+    return new URL(u).origin;
+  } catch {
+    return ""; // relative URL: same origin
+  }
+};
+const secure = apiURL.startsWith("https://");
+
+// The dashboard only talks to its own origin, the Keen Analytics API and (optionally)
+// a basemap host. MapLibre runs its worker from /maplibre and builds images
+// from blobs. Inline scripts are needed by Next.js without nonces; pages stay
+// statically rendered.
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data:",
+  "font-src 'self'",
+  `connect-src 'self' ${origin(apiURL)} ${origin(basemap)}`.trim(),
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(secure ? ["upgrade-insecure-requests"] : []),
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=(), browsing-topics=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  ...(secure ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" }] : []),
+];
+
+const nextConfig: NextConfig = {
+  // Docker images use a self-contained server (NEXT_OUTPUT=standalone);
+  // Netlify builds use its own runtime and leave this unset.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
+  // Trace dependencies from the monorepo root (pnpm workspace).
+  outputFileTracingRoot: path.join(__dirname, "../.."),
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/(.*)", headers: securityHeaders }];
+  },
+};
+
+export default nextConfig;

@@ -1,0 +1,133 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { Alert, Spinner, cx } from "@/components/ui";
+import type { Site } from "@/lib/api";
+import { useAllSites } from "@/lib/queries";
+import { useInstallStatus } from "@/lib/stats";
+
+// /app lists every project (website) the user can access.
+export default function ProjectsPage() {
+  const { pending, error, sites, orgs } = useAllSites();
+  const canAdd = orgs.some((o) => o.role === "owner" || o.role === "admin");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Suspense>
+        <DeletedNotice />
+      </Suspense>
+      <div>
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Projects</h1>
+        <p className="mt-1 text-sm text-muted">Manage all your projects in one place.</p>
+      </div>
+      {error && <Alert>{error.message}</Alert>}
+      {pending ? (
+        <Spinner />
+      ) : (
+        <div className="grid grid-cols-1 gap-6 pt-2 md:grid-cols-2 lg:grid-cols-3">
+          {sites.map((s) => (
+            <ProjectCard key={s.id} site={s} />
+          ))}
+          {canAdd && (
+            <Link
+              href="/app/sites/new"
+              className="group flex h-48 flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-border bg-surface/60 p-6 text-center transition-all hover:border-accent/50 hover:bg-surface"
+            >
+              <span className="flex size-10 items-center justify-center rounded-full bg-surface-2 text-muted transition-colors group-hover:bg-accent-soft group-hover:text-accent">
+                <svg className="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                  <path d="M12 4v16m8-8H4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
+                </svg>
+              </span>
+              <span>
+                <span className="block text-sm font-semibold transition-colors group-hover:text-accent">Create new project</span>
+                <span className="mt-0.5 block text-xs text-muted">Track and analyze another website or app</span>
+              </span>
+            </Link>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProjectCard({ site }: { site: Site }) {
+  const status = useInstallStatus(site.id, false);
+  const live = status.data?.has_events;
+  const [copied, setCopied] = useState(false);
+
+  return (
+    <article className="group relative flex h-48 flex-col justify-between rounded-3xl border border-border bg-surface p-6 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:border-accent/40 hover:shadow-md">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              aria-hidden
+              className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-sm font-semibold text-accent uppercase"
+            >
+              {site.name.charAt(0)}
+            </span>
+            <h3 className="truncate text-base font-semibold tracking-tight transition-colors group-hover:text-accent">
+              {/* The whole card links to the project's dashboard. */}
+              <Link href={`/app/sites/${site.id}`} className="after:absolute after:inset-0 after:rounded-3xl">
+                {site.name}
+              </Link>
+            </h3>
+          </div>
+          {status.data && (
+            <span
+              className={cx(
+                "relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
+                live ? "border-good/30 bg-good/10 text-good" : "border-warning/30 bg-warning/10 text-warning",
+              )}
+            >
+              <span className={cx("size-1.5 rounded-full", live ? "bg-good" : "bg-warning")} />
+              {live ? "Live" : "No data"}
+            </span>
+          )}
+        </div>
+        <p className="mt-4 truncate text-sm text-muted">{site.domains.join(", ")}</p>
+      </div>
+      <div className="flex items-center justify-between border-t border-border/60 pt-2 font-mono text-xs text-muted">
+        <span className="tracking-wider" title="Site ID used in the install snippet">
+          {site.public_id}
+        </span>
+        <button
+          type="button"
+          title={copied ? "Copied" : "Copy site ID"}
+          aria-label="Copy site ID"
+          className="relative z-10 rounded p-1 transition-colors hover:text-text"
+          onClick={() => navigator.clipboard.writeText(site.public_id).then(() => setCopied(true))}
+        >
+          {copied ? (
+            <svg className="size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+              <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
+            </svg>
+          ) : (
+            <svg className="size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+              <path
+                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+              />
+            </svg>
+          )}
+        </button>
+      </div>
+    </article>
+  );
+}
+
+// After a project is deleted, say what happens next.
+function DeletedNotice() {
+  const deleted = useSearchParams().get("deleted");
+  if (!deleted) return null;
+  return (
+    <Alert kind="success">
+      “{deleted}” was deleted. It no longer collects data, and everything stored about it is being removed; progress is shown in
+      Settings.
+    </Alert>
+  );
+}

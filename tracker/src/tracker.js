@@ -1,0 +1,137 @@
+// Keen Analytics tracker. Measures websites, not people.
+//
+// Sends: event name, pathname (no query string or fragment), referring
+// hostname (first pageview only), viewport width, utm_source/medium/campaign
+// and ref parameters, whether an ad click ID was present (never its value),
+// and custom event properties the site chooses to send.
+//
+// Never: cookies, fingerprinting, keystrokes, mouse movement, form values,
+// page content, or identifiers shared across sites.
+//
+// Revenue attribution: keen.ref() resolves to a short-lived signed token
+// for the current visit, to pass to Stripe as client_reference_id or
+// metadata.keen_ref. Stripe Payment Links (buy.stripe.com) on the page get
+// it added automatically. The token identifies no person.
+//
+// FIRST_PARTY is set at build time. The first-party build (a.p.js) keeps a
+// random ID in this site's own localStorage for data-ttl days (default 30).
+(function (w, d) {
+  var script = d.currentScript;
+  if (!script) return;
+  var attr = function (n) {
+    return script.getAttribute("data-" + n);
+  };
+  var site = attr("site");
+  var base = attr("api") || new URL(script.src).origin;
+  var loc = w.location;
+  var nav = w.navigator;
+  var lastPath, refPromise;
+  var referrer = d.referrer ? new URL(d.referrer).hostname : "";
+  var payLinks = 'a[href^="https://buy.stripe.com/"]';
+
+  // A constant condition, so the cookieless build contains none of this code.
+  var visitorId = FIRST_PARTY
+    ? function () {
+        // Stored as "<random UUID> <expiry ms>"; replaced once expired.
+        try {
+          var s = (localStorage.getItem("keen_vid") || "").split(" ");
+          if (!(s[1] > Date.now()))
+            localStorage.setItem("keen_vid", (s = [crypto.randomUUID(), Date.now() + (attr("ttl") || 30) * 864e5]).join(" "));
+          return s[0];
+        } catch (e) {}
+      }
+    : function () {};
+
+  function blocked() {
+    try {
+      if (localStorage.getItem("keen_ignore")) return 1;
+    } catch (e) {}
+    return /^(localhost|127\.|\[::1\])/.test(loc.hostname) || loc.protocol == "file:" || nav.webdriver;
+  }
+
+  function body(name, props) {
+    var utm = {};
+    new URLSearchParams(loc.search).forEach(function (v, k) {
+      if (/^(utm_(source|medium|campaign)|ref)$/.test(k)) utm[k] = v.slice(0, 100);
+    });
+    return JSON.stringify({
+      s: site,
+      n: name,
+      h: loc.hostname,
+      p: loc.pathname,
+      r: referrer,
+      w: w.innerWidth,
+      u: utm,
+      c: /[?&](gclid|fbclid|msclkid)=/.test(loc.search) ? 1 : 0,
+      v: visitorId(),
+      pr: props,
+    });
+  }
+
+  function send(name, props) {
+    if (blocked()) return;
+    var b = body(name, props);
+    referrer = "";
+    nav.sendBeacon(base + "/e", b);
+  }
+
+  function ref() {
+    return (refPromise =
+      refPromise ||
+      (blocked()
+        ? Promise.resolve(null)
+        : fetch(base + "/r", { method: "POST", body: body() })
+            .then(function (r) {
+              return r.json();
+            })
+            .then(function (j) {
+              return j.ref;
+            })));
+  }
+
+  // Adds the ref to Stripe Payment Links so the purchase is credited to this visit.
+  function decorate(links) {
+    if (links.length)
+      ref().then(function (t) {
+        t &&
+          links.forEach(function (a) {
+            var u = new URL(a.href);
+            u.searchParams.set("client_reference_id", t);
+            a.href = u;
+          });
+      });
+  }
+
+  function pageview() {
+    if (lastPath != loc.pathname) {
+      lastPath = loc.pathname;
+      send("pageview");
+      decorate(d.querySelectorAll(payLinks));
+    }
+  }
+
+  var push = history.pushState;
+  history.pushState = function () {
+    push.apply(this, arguments);
+    pageview();
+  };
+  w.addEventListener("popstate", pageview);
+
+  // <button data-keen-event="Signup">: counts clicks on elements that opt in.
+  d.addEventListener("click", function (e) {
+    var el = e.target.closest && e.target.closest("[data-keen-event]");
+    if (el) send(el.getAttribute("data-keen-event"));
+  });
+  // Payment links rendered after load are decorated as the pointer goes down.
+  d.addEventListener("pointerdown", function (e) {
+    var a = e.target.closest && e.target.closest(payLinks);
+    if (a) decorate([a]);
+  });
+
+  var queued = (w.keen && w.keen.q) || [];
+  w.keen = { track: send, ref: ref };
+  queued.forEach(function (args) {
+    send.apply(0, args);
+  });
+  pageview();
+})(window, document);

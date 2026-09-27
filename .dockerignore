@@ -1,0 +1,8 @@
+**/node_modules
+**/.next
+.git
+deploy/data
+*.exe
+*.test
+.env
+.env.*

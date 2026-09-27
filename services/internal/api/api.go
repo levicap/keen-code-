@@ -1,0 +1,223 @@
+// Package api is the dashboard-facing HTTP API.
+package api
+
+import (
+	"log/slog"
+	"net/http"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"keen/internal/ai"
+	"keen/internal/analytics"
+	"keen/internal/apikeys"
+	"keen/internal/auth"
+	"keen/internal/config"
+	"keen/internal/goals"
+	"keen/internal/httpx"
+	"keen/internal/insights"
+	"keen/internal/jobs"
+	"keen/internal/objstore"
+	"keen/internal/orgs"
+	"keen/internal/ratelimit"
+	"keen/internal/revenue"
+	"keen/internal/sites"
+	"keen/internal/tenant"
+)
+
+type Deps struct {
+	Config    config.Config
+	Log       *slog.Logger
+	Pool      *pgxpool.Pool
+	Auth      *auth.Service
+	Orgs      *orgs.Service
+	Sites     *sites.Service
+	Analytics *analytics.Engine
+	Stripe    *revenue.Connections
+	Goals     *goals.Service
+	Jobs      *jobs.Client
+	// Analyst is nil when no Anthropic API key is configured.
+	Analyst  *ai.Analyst
+	AITools  ai.Toolbox
+	AIStore  *ai.Store
+	Insights *insights.Generator
+	Store    objstore.Store
+	APIKeys  *apikeys.Service
+}
+
+type API struct {
+	cfg       config.Config
+	log       *slog.Logger
+	pool      *pgxpool.Pool
+	auth      *auth.Service
+	orgs      *orgs.Service
+	sites     *sites.Service
+	analytics *analytics.Engine
+	stripe    *revenue.Connections
+	goals     *goals.Service
+	jobs      *jobs.Client
+	analyst   *ai.Analyst
+	aiTools   ai.Toolbox
+	aiStore   *ai.Store
+	insights  *insights.Generator
+	store     objstore.Store
+	apiKeys   *apikeys.Service
+	aiLimit   ratelimit.Limiter
+	refreshes ratelimit.Limiter
+	cookies   cookieConfig
+	hasher    *ratelimit.KeyHasher
+	rt        *router
+	handler   http.Handler
+}
+
+func New(d Deps) *API {
+	a := &API{
+		cfg:       d.Config,
+		log:       d.Log,
+		pool:      d.Pool,
+		auth:      d.Auth,
+		orgs:      d.Orgs,
+		sites:     d.Sites,
+		analytics: d.Analytics,
+		stripe:    d.Stripe,
+		goals:     d.Goals,
+		jobs:      d.Jobs,
+		analyst:   d.Analyst,
+		aiTools:   d.AITools,
+		aiStore:   d.AIStore,
+		insights:  d.Insights,
+		store:     d.Store,
+		apiKeys:   d.APIKeys,
+		aiLimit:   ratelimit.NewMemory(6, 3),
+		refreshes: ratelimit.NewMemory(2, 2),
+		cookies:   cookieConfig{domain: d.Config.CookieDomain, secure: d.Config.CookieSecure, ttl: d.Config.SessionTTL},
+		hasher:    ratelimit.NewKeyHasher(),
+		rt:        &router{mux: http.NewServeMux(), log: d.Log, tenants: tenant.NewResolver(d.Pool)},
+	}
+	a.routes()
+	a.handler = httpx.Chain(a.rt.mux,
+		httpx.Recover(a.log),
+		httpx.WithRequestID,
+		httpx.AccessLog(a.log),
+		httpx.SecureHeaders,
+		httpx.CORS(a.cfg.AppOrigin),
+		httpx.BodyLimit(1<<20), // JSON handlers enforce httpx.MaxJSONBody; webhooks can be larger
+		a.withSession,
+	)
+	return a
+}
+
+// UseLLM runs the analyst on the given model client with the real toolbox.
+// Integration tests use it to script the model.
+func (a *API) UseLLM(llm ai.LLM) {
+	a.analyst = &ai.Analyst{LLM: llm, Tools: a.aiTools, Model: a.cfg.AIModel, Log: a.log}
+}
+
+func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) { a.handler.ServeHTTP(w, r) }
+
+// Routes lists every registered route with its access level.
+func (a *API) Routes() []Route { return append([]Route(nil), a.rt.routes...) }
+
+func (a *API) routes() {
+	rt := a.rt
+	rt.public("GET", "/healthz", func(w http.ResponseWriter, r *http.Request) error {
+		httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
+		return nil
+	})
+	rt.public("GET", "/readyz", a.ready)
+
+	// Accounts
+	rt.public("POST", "/api/v1/auth/signup", a.signup)
+	rt.public("POST", "/api/v1/auth/signup/complete", a.completeSignup)
+	rt.public("POST", "/api/v1/auth/login", a.login)
+	rt.public("POST", "/api/v1/auth/password/forgot", a.forgotPassword)
+	rt.public("POST", "/api/v1/auth/password/reset", a.resetPassword)
+	rt.authed("POST", "/api/v1/auth/logout", a.logout)
+	rt.authed("GET", "/api/v1/auth/me", a.me)
+	rt.authed("DELETE", "/api/v1/auth/me", a.deleteAccount)
+
+	// Organizations
+	rt.authed("GET", "/api/v1/orgs", a.listOrgs)
+	rt.authed("POST", "/api/v1/orgs", a.createOrg)
+	rt.org("GET", "/api/v1/orgs/{orgID}", tenant.Viewer, a.getOrg)
+	rt.org("PATCH", "/api/v1/orgs/{orgID}", tenant.Admin, a.renameOrg)
+	rt.org("DELETE", "/api/v1/orgs/{orgID}", tenant.Owner, a.deleteOrg)
+	rt.org("GET", "/api/v1/orgs/{orgID}/deletions", tenant.Admin, a.listDeletions)
+	rt.org("GET", "/api/v1/orgs/{orgID}/audit-log", tenant.Admin, a.auditLog)
+	rt.org("GET", "/api/v1/orgs/{orgID}/members", tenant.Viewer, a.listMembers)
+	rt.org("PATCH", "/api/v1/orgs/{orgID}/members/{userID}", tenant.Owner, a.updateMember)
+	rt.org("DELETE", "/api/v1/orgs/{orgID}/members/{userID}", tenant.Viewer, a.removeMember)
+	rt.org("GET", "/api/v1/orgs/{orgID}/invitations", tenant.Admin, a.listInvitations)
+	rt.org("POST", "/api/v1/orgs/{orgID}/invitations", tenant.Admin, a.createInvitation)
+	rt.org("DELETE", "/api/v1/orgs/{orgID}/invitations/{invitationID}", tenant.Admin, a.revokeInvitation)
+	rt.public("POST", "/api/v1/invitations/preview", a.previewInvitation)
+	rt.public("POST", "/api/v1/invitations/accept", a.acceptInvitation)
+
+	// Sites
+	rt.org("GET", "/api/v1/orgs/{orgID}/sites", tenant.Viewer, a.listSites)
+	rt.org("POST", "/api/v1/orgs/{orgID}/sites", tenant.Admin, a.createSite)
+	rt.site("GET", "/api/v1/sites/{siteID}", tenant.Viewer, a.getSite)
+	rt.site("PATCH", "/api/v1/sites/{siteID}", tenant.Admin, a.updateSite)
+	rt.site("DELETE", "/api/v1/sites/{siteID}", tenant.Admin, a.deleteSite)
+	rt.site("POST", "/api/v1/sites/{siteID}/domains", tenant.Admin, a.addDomain)
+	rt.site("DELETE", "/api/v1/sites/{siteID}/domains/{hostname}", tenant.Admin, a.removeDomain)
+
+	// Analytics (read-only for every member)
+	rt.site("GET", "/api/v1/sites/{siteID}/install-status", tenant.Viewer, a.installStatus)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/overview", tenant.Viewer, a.statsOverview)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/timeseries", tenant.Viewer, a.statsTimeseries)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/breakdown/{dim}", tenant.Viewer, a.statsBreakdown)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/pages", tenant.Viewer, a.statsPages)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/realtime", tenant.Viewer, a.statsRealtime)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/realtime/stream", tenant.Viewer, a.statsRealtimeStream)
+
+	// Goals and funnels
+	rt.site("GET", "/api/v1/sites/{siteID}/goals", tenant.Viewer, a.listGoals)
+	rt.site("POST", "/api/v1/sites/{siteID}/goals", tenant.Admin, a.createGoal)
+	rt.site("DELETE", "/api/v1/sites/{siteID}/goals/{goalID}", tenant.Admin, a.deleteGoal)
+	rt.site("GET", "/api/v1/sites/{siteID}/funnels", tenant.Viewer, a.listFunnels)
+	rt.site("POST", "/api/v1/sites/{siteID}/funnels", tenant.Admin, a.createFunnel)
+	rt.site("DELETE", "/api/v1/sites/{siteID}/funnels/{funnelID}", tenant.Admin, a.deleteFunnel)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/goals", tenant.Viewer, a.statsGoals)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/funnels/{funnelID}", tenant.Viewer, a.statsFunnel)
+
+	// Core Web Vitals
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/vitals", tenant.Viewer, a.statsVitals)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/vitals/breakdown/{dim}", tenant.Viewer, a.statsVitalsBreakdown)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/vitals/conversion", tenant.Viewer, a.statsVitalsConversion)
+
+	// Revenue
+	rt.site("GET", "/api/v1/sites/{siteID}/stripe", tenant.Viewer, a.stripeStatus)
+	rt.site("PUT", "/api/v1/sites/{siteID}/stripe", tenant.Admin, a.stripeConnect)
+	rt.site("DELETE", "/api/v1/sites/{siteID}/stripe", tenant.Admin, a.stripeDisconnect)
+	rt.webhook("POST", "/api/v1/stripe/webhook/{siteID}", a.stripeWebhook)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/revenue", tenant.Viewer, a.statsRevenue)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/revenue/timeseries", tenant.Viewer, a.statsRevenueTimeseries)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/revenue/breakdown/{dim}", tenant.Viewer, a.statsRevenueBreakdown)
+
+	// AI analyst and insights
+	rt.site("GET", "/api/v1/sites/{siteID}/ai/status", tenant.Viewer, a.aiStatus)
+	rt.site("POST", "/api/v1/sites/{siteID}/ai/ask", tenant.Viewer, a.aiAsk)
+	rt.site("GET", "/api/v1/sites/{siteID}/ai/conversations", tenant.Viewer, a.aiConversations)
+	rt.site("GET", "/api/v1/sites/{siteID}/ai/conversations/{conversationID}", tenant.Viewer, a.aiConversation)
+	rt.site("DELETE", "/api/v1/sites/{siteID}/ai/conversations/{conversationID}", tenant.Viewer, a.aiDeleteConversation)
+	rt.site("GET", "/api/v1/sites/{siteID}/insights", tenant.Viewer, a.listInsights)
+	rt.site("POST", "/api/v1/sites/{siteID}/insights/refresh", tenant.Admin, a.refreshInsights)
+
+	// Data lifecycle: exports, deletion, API keys
+	rt.site("GET", "/api/v1/sites/{siteID}/exports", tenant.Admin, a.listExports)
+	rt.site("POST", "/api/v1/sites/{siteID}/exports", tenant.Admin, a.createExport)
+	rt.site("GET", "/api/v1/sites/{siteID}/exports/{exportID}/download", tenant.Admin, a.downloadExport)
+	rt.site("POST", "/api/v1/sites/{siteID}/data/delete", tenant.Admin, a.deleteSiteData)
+	rt.site("GET", "/api/v1/sites/{siteID}/api-keys", tenant.Admin, a.listAPIKeys)
+	rt.site("POST", "/api/v1/sites/{siteID}/api-keys", tenant.Admin, a.createAPIKey)
+	rt.site("DELETE", "/api/v1/sites/{siteID}/api-keys/{keyID}", tenant.Admin, a.revokeAPIKey)
+}
+
+func (a *API) ready(w http.ResponseWriter, r *http.Request) error {
+	if err := a.pool.Ping(r.Context()); err != nil {
+		httpx.JSON(w, http.StatusServiceUnavailable, map[string]string{"status": "postgres unavailable"})
+		return nil
+	}
+	httpx.JSON(w, http.StatusOK, map[string]string{"status": "ready"})
+	return nil
+}

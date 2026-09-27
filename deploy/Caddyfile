@@ -1,0 +1,43 @@
+# TLS termination for Keen Analytics. Certificates are issued automatically.
+#
+# Access logging is deliberately not enabled: Caddy's access logs would record
+# visitors' IP addresses, which Keen Analytics never stores.
+#
+# Caddy trusts no upstream proxy, so it replaces any X-Forwarded-For header a
+# client sends with the address it actually sees; the collector reads that
+# (KEEN_TRUST_PROXY=true) for rate limiting and country lookup in memory.
+{
+	email {$ACME_EMAIL}
+}
+
+(security) {
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+{$API_DOMAIN} {
+	import security
+	header {
+		X-Frame-Options DENY
+		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+	}
+	encode zstd gzip
+	reverse_proxy api:8080
+}
+
+{$COLLECTOR_DOMAIN} {
+	import security
+	encode zstd gzip
+	reverse_proxy collector:8081
+}
+
+# Self-hosted dashboard (docker compose --profile dashboard): uncomment and set APP_DOMAIN.
+# {$APP_DOMAIN} {
+# 	import security
+# 	encode zstd gzip
+# 	reverse_proxy web:3000
+# }

@@ -1,0 +1,27 @@
+{
+  "name": "keen",
+  "version": "0.1.0",
+  "description": "Privacy-first revenue analytics. Measure websites, not people. Works with React, Vue, Angular, Svelte and plain JS.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js", "require": "./dist/index.cjs" },
+    "./react": { "types": "./dist/react.d.ts", "import": "./dist/react.js", "require": "./dist/react.cjs" },
+    "./vue": { "types": "./dist/vue.d.ts", "import": "./dist/vue.js", "require": "./dist/vue.cjs" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md"],
+  "keywords": ["analytics", "privacy", "cookieless", "revenue", "stripe", "react", "vue", "angular", "svelte"],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "peerDependencies": { "react": ">=17" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}

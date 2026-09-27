@@ -1,0 +1,26 @@
+{
+  "name": "keen",
+  "private": true,
+  "packageManager": "pnpm@11.24.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "db:up": "docker compose -f deploy/docker-compose.dev.yml up -d --wait",
+    "db:down": "docker compose -f deploy/docker-compose.dev.yml down",
+    "migrate": "cd services && go run ./cmd/migrate",
+    "api": "cd services && go run ./cmd/api",
+    "web": "pnpm --filter @keen/web dev",
+    "test:go": "cd services && go test ./...",
+    "test:go:integration": "cd services && go test -tags integration -count=1 ./...",
+    "lint:web": "pnpm --filter @keen/web lint",
+    "build:web": "pnpm --filter @keen/web build",
+    "collector": "cd services && go run ./cmd/collector",
+    "tracker:build": "pnpm --filter @keen/tracker build",
+    "tracker:test": "pnpm --filter @keen/tracker test",
+    "seed:history": "cd services && go run ./cmd/seed history",
+    "seed:live": "cd services && go run ./cmd/seed live",
+    "basemap": "bash tools/basemap/fetch.sh",
+    "worker": "cd services && go run ./cmd/worker"
+  }
+}

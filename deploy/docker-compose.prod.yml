@@ -1,0 +1,150 @@
+# Production deployment on a single host. See docs/deploy.md.
+#
+#   cp deploy/.env.example deploy/.env    # then fill in every value marked "prod"
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build
+#
+# Caddy terminates TLS (automatic certificates) for the API and collector
+# domains. Postgres and ClickHouse are not reachable from outside. The
+# dashboard is deployed to Netlify, or self-hosted with the "dashboard" profile.
+name: secrito
+
+x-env: &env
+  KEEN_ENV: prod
+  KEEN_MASTER_KEY: ${KEEN_MASTER_KEY:?set KEEN_MASTER_KEY}
+  KEEN_PG_URL: postgres://secrito:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/secrito?sslmode=disable
+  KEEN_CH_URL: clickhouse://secrito:${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD}@clickhouse:9000/secrito
+  KEEN_OBJECT_STORE: ${KEEN_OBJECT_STORE:?set KEEN_OBJECT_STORE}
+  KEEN_APP_ORIGIN: ${KEEN_APP_ORIGIN:?set KEEN_APP_ORIGIN}
+  KEEN_PUBLIC_API_URL: https://${API_DOMAIN:?set API_DOMAIN}
+  KEEN_COOKIE_DOMAIN: ${KEEN_COOKIE_DOMAIN:-}
+  KEEN_COOKIE_SECURE: "true"
+  KEEN_SMTP_URL: ${KEEN_SMTP_URL:?set KEEN_SMTP_URL}
+  KEEN_MAIL_FROM: ${KEEN_MAIL_FROM:?set KEEN_MAIL_FROM}
+  KEEN_METRICS_ADDR: 0.0.0.0:9464 # reachable on the internal network only
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  KEEN_AI_MODEL: ${KEEN_AI_MODEL:-claude-opus-5}
+  KEEN_AI_DAILY_LIMIT: ${KEEN_AI_DAILY_LIMIT:-200}
+
+x-service: &service
+  build: ../services
+  image: keen/services
+  restart: unless-stopped
+  environment: *env
+  read_only: true
+  tmpfs: [/tmp] # export zips are assembled here before upload
+  security_opt: ["no-new-privileges:true"]
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+      COLLECTOR_DOMAIN: ${COLLECTOR_DOMAIN:?set COLLECTOR_DOMAIN}
+      APP_DOMAIN: ${APP_DOMAIN:-}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [api, collector]
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: secrito
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: secrito
+    volumes: [pg-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U secrito -d secrito"]
+      interval: 5s
+      retries: 30
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8-alpine
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: secrito
+      CLICKHOUSE_USER: secrito
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    volumes: [ch-data:/var/lib/clickhouse]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping || exit 1"]
+      interval: 5s
+      retries: 30
+
+  migrate:
+    build: ../services
+    image: keen/services
+    command: ["migrate"]
+    environment: *env
+    depends_on:
+      postgres: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+
+  api:
+    <<: *service
+    command: ["api"]
+
+  collector:
+    <<: *service
+    command: ["collector"]
+    environment:
+      <<: *env
+      KEEN_TRUST_PROXY: "true" # Caddy sets X-Forwarded-For
+      KEEN_GEOIP_PATH: ${KEEN_GEOIP_PATH:-}
+    volumes: ["./data:/data:ro"]
+
+  worker:
+    <<: *service
+    command: ["worker"]
+
+  backup:
+    build: ./backup
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: secrito
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: secrito
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: secrito
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:?set BACKUP_S3_ENDPOINT}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:?set BACKUP_S3_BUCKET}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-us-east-1}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:?set BACKUP_S3_ACCESS_KEY}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:?set BACKUP_S3_SECRET_KEY}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?set BACKUP_PASSPHRASE}
+      BACKUP_RETENTION_DAYS: "30"
+      BACKUP_AT: ${BACKUP_AT:-03:17} # daily, UTC
+    depends_on:
+      postgres: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+
+  web:
+    profiles: [dashboard]
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: https://${API_DOMAIN}
+        NEXT_PUBLIC_COLLECTOR_URL: https://${COLLECTOR_DOMAIN}
+    restart: unless-stopped
+    read_only: true
+    depends_on: [api]
+
+volumes:
+  pg-data:
+  ch-data:
+  caddy-data:
+  caddy-config:

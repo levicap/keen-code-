@@ -1,0 +1,201 @@
+@import "tailwindcss";
+
+/* Design tokens. Light is the default; dark follows the OS unless the user
+   picks a theme explicitly (data-theme on <html>). */
+:root {
+  color-scheme: light;
+  --bg: #f7f8fb;
+  --surface: #ffffff;
+  --surface-2: #f2f3f7;
+  --border: #e5e7ee;
+  --text: #16171d;
+  --muted: #666a79;
+  /* Brand: the logo's indigo. */
+  --accent: #5048e5;
+  --accent-strong: #3f37c9;
+  --accent-soft: #eef0ff;
+  --on-accent: #ffffff;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --warning: #9a6200;
+  --ring: #5048e555;
+  /* Charts: series validated for band, chroma, CVD separation and >=3:1 contrast (dataviz validator). */
+  --series-1: #5048e5;
+  --series-2: #c2410c;
+  --chart-grid: #eceef3;
+  --chart-axis: #c8cbd6;
+  --good: #067647;
+  /* Web Vitals ratings: fixed status colours, always paired with an icon and label. */
+  --rating-good: #0ca30c;
+  --rating-ni: #fab219;
+  --rating-poor: #d03b3b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0d0e13;
+    --surface: #15161d;
+    --surface-2: #1c1e27;
+    --border: #2a2c38;
+    --text: #eaebf0;
+    --muted: #9b9eae;
+    --accent: #7c78f5;
+    --accent-strong: #9d99ff;
+    --accent-soft: #1f1d45;
+    --on-accent: #0c0a2e;
+    --danger: #f97066;
+    --danger-soft: #3a1714;
+    --warning: #f5b546;
+    --ring: #7c78f555;
+    --series-1: #7c78f5;
+    --series-2: #e0703f;
+    --chart-grid: #22242e;
+    --chart-axis: #363948;
+    --good: #3ccb7f;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d0e13;
+  --surface: #15161d;
+  --surface-2: #1c1e27;
+  --border: #2a2c38;
+  --text: #eaebf0;
+  --muted: #9b9eae;
+  --accent: #7c78f5;
+  --accent-strong: #9d99ff;
+  --accent-soft: #1f1d45;
+  --on-accent: #0c0a2e;
+  --danger: #f97066;
+  --danger-soft: #3a1714;
+  --warning: #f5b546;
+  --ring: #7c78f555;
+  --series-1: #7c78f5;
+  --series-2: #e0703f;
+  --chart-grid: #22242e;
+  --chart-axis: #363948;
+  --good: #3ccb7f;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-good: var(--good);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-rating-good: var(--rating-good);
+  --color-rating-ni: var(--rating-ni);
+  --color-rating-poor: var(--rating-poor);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Globe: keep the required OpenStreetMap attribution, styled to sit quietly
+   on the map (MapLibre's own compact styles are specific, hence the chain). */
+.maplibregl-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.maplibregl-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--surface) 55%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--muted);
+  font-size: 10px;
+}
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  color: var(--muted);
+}
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+  background-color: color-mix(in srgb, var(--surface) 80%, transparent);
+}
+
+/* Globe avatar markers: one per country/region group (never per visitor). */
+.globe-avatar {
+  position: relative;
+  width: var(--size, 40px);
+  height: var(--size, 40px);
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: #16171d;
+  box-shadow:
+    0 0 0 2.5px #16171d,
+    0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 8px 22px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition:
+    opacity 0.25s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    width 0.3s ease,
+    height 0.3s ease;
+}
+.globe-avatar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+}
+.globe-avatar:hover,
+.globe-avatar:focus-visible {
+  transform: scale(1.12);
+  outline: none;
+  box-shadow:
+    0 0 0 2.5px #16171d,
+    0 0 0 4.5px var(--accent),
+    0 10px 28px rgba(0, 0, 0, 0.5);
+  z-index: 2;
+}
+.globe-avatar-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #16171d;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  font-variant-numeric: tabular-nums;
+}
+.globe-avatar.bump {
+  animation: globe-avatar-bump 0.6s ease;
+}
+@keyframes globe-avatar-bump {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .globe-avatar,
+  .globe-avatar.bump {
+    transition: none;
+    animation: none;
+  }
+}

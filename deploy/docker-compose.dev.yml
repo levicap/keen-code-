@@ -1,0 +1,77 @@
+# Local development dependencies for Keen Analytics.
+# Usage: pnpm db:up   (from the repo root)
+name: secrito-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: secrito
+      POSTGRES_PASSWORD: secrito
+      POSTGRES_DB: secrito
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U secrito -d secrito"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8-alpine
+    environment:
+      CLICKHOUSE_DB: secrito
+      CLICKHOUSE_USER: secrito
+      CLICKHOUSE_PASSWORD: secrito
+      # Lets the admin user create the least-privilege collector/api/worker users.
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "8123:8123" # HTTP
+      - "9000:9000" # native
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    volumes:
+      - ch-data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mailpit:
+    # Catches all outgoing email in dev. UI: http://localhost:8025
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  s3:
+    # S3-compatible object storage for exports and backups (SeaweedFS, Apache-2.0).
+    # Dev credentials only: KEEN_OBJECT_STORE=s3://secrito:secrito-dev-secret@localhost:8333/secrito?insecure=true&create=true
+    image: chrislusf/seaweedfs:3.97
+    command: ["server", "-dir=/data", "-ip.bind=0.0.0.0", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    configs:
+      - source: s3-identities
+        target: /etc/seaweedfs/s3.json
+    ports:
+      - "8333:8333"
+    volumes:
+      - s3-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9333/cluster/status >/dev/null || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+configs:
+  s3-identities:
+    content: |
+      {"identities": [{"name": "secrito", "credentials": [{"accessKey": "secrito", "secretKey": "secrito-dev-secret"}],
+        "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
+
+volumes:
+  pg-data:
+  ch-data:
+  s3-data:

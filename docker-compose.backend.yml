@@ -1,0 +1,127 @@
+# Backend services only: databases, storage, mail capture, migrate, api,
+# collector and worker. Run the dashboard yourself (pnpm web), or deploy it
+# to Netlify.
+#
+#   docker compose -f docker-compose.backend.yml up -d --build
+#
+# API :8080 · collector :8081 · Mailpit http://localhost:8025
+# Uses the same project name and volumes as docker-compose.yml, so both files
+# share one set of data. Don't run both at once.
+#
+# Settings come from the environment or a .env file next to this one
+# (never committed). Email goes to Mailpit unless KEEN_SMTP_URL is set,
+# e.g. smtps://user%40gmail.com:APP_PASSWORD@smtp.gmail.com:465
+# Dev defaults only; for production use deploy/docker-compose.prod.yml.
+name: secrito
+
+x-service-env: &service-env
+  KEEN_ENV: dev
+  KEEN_PG_URL: postgres://secrito:secrito@postgres:5432/secrito?sslmode=disable
+  KEEN_CH_URL: clickhouse://secrito:secrito@clickhouse:9000/secrito
+  KEEN_APP_ORIGIN: ${KEEN_APP_ORIGIN:-http://localhost:3000}
+  KEEN_PUBLIC_API_URL: ${KEEN_PUBLIC_API_URL:-http://localhost:8080}
+  KEEN_SMTP_URL: ${KEEN_SMTP_URL:-smtp://mailpit:1025}
+  KEEN_MAIL_FROM: ${KEEN_MAIL_FROM:-Keen Analytics <no-reply@keenanalytics.example>}
+  KEEN_METRICS_ADDR: ""
+  KEEN_MASTER_KEY: ${KEEN_MASTER_KEY:-}
+  KEEN_OBJECT_STORE: s3://secrito:secrito-dev-secret@s3:8333/secrito?insecure=true&create=true
+  # AI analyst (optional): pass your key through from the host environment.
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  KEEN_AI_MODEL: ${KEEN_AI_MODEL:-claude-opus-5}
+
+x-service: &service
+  build: ./services
+  image: keen/services
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: secrito
+      POSTGRES_PASSWORD: secrito
+      POSTGRES_DB: secrito
+    volumes: [pg-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U secrito -d secrito"]
+      interval: 2s
+      retries: 30
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8-alpine
+    environment:
+      CLICKHOUSE_DB: secrito
+      CLICKHOUSE_USER: secrito
+      CLICKHOUSE_PASSWORD: secrito
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    volumes: [ch-data:/var/lib/clickhouse]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping || exit 1"]
+      interval: 2s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["8025:8025"]
+
+  s3:
+    # S3-compatible storage for exports (SeaweedFS). Dev credentials only.
+    image: chrislusf/seaweedfs:3.97
+    command: ["server", "-dir=/data", "-ip.bind=0.0.0.0", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    configs:
+      - source: s3-identities
+        target: /etc/seaweedfs/s3.json
+    volumes: [s3-data:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9333/cluster/status >/dev/null || exit 1"]
+      interval: 2s
+      retries: 60
+
+  migrate:
+    build: ./services
+    image: keen/services
+    command: ["migrate"]
+    environment: *service-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+      s3: { condition: service_healthy }
+
+  api:
+    <<: *service
+    command: ["api"]
+    environment: *service-env
+    ports: ["8080:8080"]
+
+  collector:
+    <<: *service
+    command: ["collector"]
+    environment:
+      <<: *service-env
+      KEEN_GEOIP_PATH: ${KEEN_GEOIP_PATH:-}
+      # Trust X-Forwarded-For only for local testing (the live traffic simulator
+      # sends one per simulated visitor): KEEN_TRUST_PROXY=true.
+      KEEN_TRUST_PROXY: ${KEEN_TRUST_PROXY:-false}
+    volumes: ["./deploy/data:/data:ro"]
+    ports: ["8081:8081"]
+
+  worker:
+    <<: *service
+    command: ["worker"]
+    environment: *service-env
+
+configs:
+  s3-identities:
+    content: |
+      {"identities": [{"name": "secrito", "credentials": [{"accessKey": "secrito", "secretKey": "secrito-dev-secret"}],
+        "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
+
+volumes:
+  pg-data:
+  ch-data:
+  s3-data:
