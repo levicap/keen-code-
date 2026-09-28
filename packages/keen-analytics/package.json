@@ -1,5 +1,5 @@
 {
-  "name": "keen",
+  "name": "keen-analytics",
   "version": "0.1.0",
   "description": "Privacy-first revenue analytics. Measure websites, not people. Works with React, Vue, Angular, Svelte and plain JS.",
   "license": "MIT",
