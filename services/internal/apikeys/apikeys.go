@@ -36,7 +36,7 @@ var enc = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPadding(bas
 // database leak alone does not allow checking guessed keys.
 func Pepper(masterKey []byte) []byte {
 	m := hmac.New(sha256.New, masterKey)
-	m.Write([]byte("secrito api key pepper v1"))
+	m.Write([]byte("keen api key pepper v1"))
 	return m.Sum(nil)
 }
 

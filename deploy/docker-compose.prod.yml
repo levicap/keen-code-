@@ -6,13 +6,13 @@
 # Caddy terminates TLS (automatic certificates) for the API and collector
 # domains. Postgres and ClickHouse are not reachable from outside. The
 # dashboard is deployed to Netlify, or self-hosted with the "dashboard" profile.
-name: secrito
+name: keen
 
 x-env: &env
   KEEN_ENV: prod
   KEEN_MASTER_KEY: ${KEEN_MASTER_KEY:?set KEEN_MASTER_KEY}
-  KEEN_PG_URL: postgres://secrito:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/secrito?sslmode=disable
-  KEEN_CH_URL: clickhouse://secrito:${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD}@clickhouse:9000/secrito
+  KEEN_PG_URL: postgres://keen:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/keen?sslmode=disable
+  KEEN_CH_URL: clickhouse://keen:${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD}@clickhouse:9000/keen
   KEEN_OBJECT_STORE: ${KEEN_OBJECT_STORE:?set KEEN_OBJECT_STORE}
   KEEN_APP_ORIGIN: ${KEEN_APP_ORIGIN:?set KEEN_APP_ORIGIN}
   KEEN_PUBLIC_API_URL: https://${API_DOMAIN:?set API_DOMAIN}
@@ -21,6 +21,10 @@ x-env: &env
   KEEN_SMTP_URL: ${KEEN_SMTP_URL:?set KEEN_SMTP_URL}
   KEEN_MAIL_FROM: ${KEEN_MAIL_FROM:?set KEEN_MAIL_FROM}
   KEEN_METRICS_ADDR: 0.0.0.0:9464 # reachable on the internal network only
+  # Sign in with Google (optional). Register the redirect URI
+  # <KEEN_PUBLIC_API_URL>/api/v1/auth/google/callback in Google Cloud Console.
+  KEEN_GOOGLE_CLIENT_ID: ${KEEN_GOOGLE_CLIENT_ID:-}
+  KEEN_GOOGLE_CLIENT_SECRET: ${KEEN_GOOGLE_CLIENT_SECRET:-}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   KEEN_AI_MODEL: ${KEEN_AI_MODEL:-claude-opus-5}
   KEEN_AI_DAILY_LIMIT: ${KEEN_AI_DAILY_LIMIT:-200}
@@ -57,12 +61,12 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: secrito
+      POSTGRES_USER: keen
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: secrito
+      POSTGRES_DB: keen
     volumes: [pg-data:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U secrito -d secrito"]
+      test: ["CMD-SHELL", "pg_isready -U keen -d keen"]
       interval: 5s
       retries: 30
 
@@ -70,8 +74,8 @@ services:
     image: clickhouse/clickhouse-server:25.8-alpine
     restart: unless-stopped
     environment:
-      CLICKHOUSE_DB: secrito
-      CLICKHOUSE_USER: secrito
+      CLICKHOUSE_DB: keen
+      CLICKHOUSE_USER: keen
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
     ulimits:
@@ -113,11 +117,11 @@ services:
     restart: unless-stopped
     environment:
       PGHOST: postgres
-      PGUSER: secrito
+      PGUSER: keen
       PGPASSWORD: ${POSTGRES_PASSWORD}
-      PGDATABASE: secrito
+      PGDATABASE: keen
       CLICKHOUSE_URL: http://clickhouse:8123
-      CLICKHOUSE_USER: secrito
+      CLICKHOUSE_USER: keen
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
       BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:?set BACKUP_S3_ENDPOINT}
       BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:?set BACKUP_S3_BUCKET}

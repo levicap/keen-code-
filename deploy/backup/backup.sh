@@ -34,7 +34,7 @@ s3 PUT "backups/postgres/${ts}.dump.enc" -T "$tmp/pg.dump.enc" -H "Content-Type:
 echo "postgres: uploaded backups/postgres/${ts}.dump.enc ($(wc -c <"$tmp/pg.dump.enc") bytes)"
 
 echo "clickhouse: backing up"
-query="BACKUP DATABASE secrito TO S3($(sql_quote "${bucket_url}/backups/clickhouse/${ts}.zip"), \
+query="BACKUP DATABASE keen TO S3($(sql_quote "${bucket_url}/backups/clickhouse/${ts}.zip"), \
 $(sql_quote "$BACKUP_S3_ACCESS_KEY"), $(sql_quote "$BACKUP_S3_SECRET_KEY")) SETTINGS password = $(sql_quote "$BACKUP_PASSPHRASE")"
 printf '%s' "$query" | curl -fsS --user "${CLICKHOUSE_USER}:${CLICKHOUSE_PASSWORD}" --data-binary @- "${CLICKHOUSE_URL%/}/" >/dev/null
 echo "clickhouse: uploaded backups/clickhouse/${ts}.zip"

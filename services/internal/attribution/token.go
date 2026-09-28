@@ -79,7 +79,7 @@ func Verify(siteKey []byte, siteID uuid.UUID, token string, at time.Time) (Ref, 
 
 func mac(key, payload []byte) []byte {
 	h := hmac.New(sha256.New, key)
-	h.Write([]byte("secrito/ref/v1"))
+	h.Write([]byte("keen/ref/v1"))
 	h.Write(payload)
 	return h.Sum(nil)[:macLen]
 }
@@ -89,7 +89,7 @@ func mac(key, payload []byte) []byte {
 // ID is never stored.
 func CustomerRef(siteKey []byte, stripeID string) string {
 	h := hmac.New(sha256.New, siteKey)
-	h.Write([]byte("secrito/customer/v1:"))
+	h.Write([]byte("keen/customer/v1:"))
 	h.Write([]byte(stripeID))
 	return base64.RawURLEncoding.EncodeToString(h.Sum(nil)[:16])
 }

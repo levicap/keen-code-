@@ -2,7 +2,7 @@
 # Restore a backup made by backup.sh. Stop the api, collector and worker first.
 #
 #   restore.sh postgres   20260926T031700Z [database]   # default $PGDATABASE; existing objects are replaced
-#   restore.sh clickhouse 20260926T031700Z [database]   # default "secrito", which must not exist
+#   restore.sh clickhouse 20260926T031700Z [database]   # default "keen", which must not exist
 set -eu
 kind=${1:?usage: restore.sh postgres|clickhouse TIMESTAMP}
 ts=${2:?usage: restore.sh postgres|clickhouse TIMESTAMP}
@@ -22,7 +22,7 @@ postgres)
 	pg_restore --clean --if-exists --no-owner --no-acl -d "${target:-$PGDATABASE}" "$tmp/pg.dump"
 	;;
 clickhouse)
-	query="RESTORE DATABASE secrito AS ${target:-secrito} FROM S3($(sql_quote "${bucket_url}/backups/clickhouse/${ts}.zip"), \
+	query="RESTORE DATABASE keen AS ${target:-keen} FROM S3($(sql_quote "${bucket_url}/backups/clickhouse/${ts}.zip"), \
 $(sql_quote "$BACKUP_S3_ACCESS_KEY"), $(sql_quote "$BACKUP_S3_SECRET_KEY")) SETTINGS password = $(sql_quote "$BACKUP_PASSPHRASE")"
 	printf '%s' "$query" | curl -fsS --user "${CLICKHOUSE_USER}:${CLICKHOUSE_PASSWORD}" --data-binary @- "${CLICKHOUSE_URL%/}/"
 	;;

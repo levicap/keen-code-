@@ -37,7 +37,21 @@ type User struct {
 	ID        uuid.UUID `json:"id"`
 	Email     string    `json:"email"`
 	Name      string    `json:"name"`
+	Company   string    `json:"company"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+// NewUser is an account to create. The email must already be proven: by an
+// emailed link, an invitation, or a verified Google account.
+type NewUser struct {
+	Email    string
+	Name     string
+	Company  string
+	Password string // empty: no password (Google sign-in only)
+	// AcceptedTerms records when the person accepted the Terms and Privacy
+	// Policy; zero when not collected (invitations).
+	AcceptedTerms time.Time
+	GoogleSub     string
 }
 
 type Session struct {
@@ -76,7 +90,7 @@ type Service struct {
 }
 
 func NewService(o Options) (*Service, error) {
-	dummy, err := HashPassword("secrito-timing-equalizer")
+	dummy, err := HashPassword("keen-timing-equalizer")
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +134,7 @@ func NormalizeEmail(raw string) (string, bool) {
 // StartSignup emails a link that lets the recipient choose a password. If the
 // address already has an account, the email says so instead. The response is
 // identical in both cases.
-func (s *Service) StartSignup(ctx context.Context, email, name, clientKey string) error {
+func (s *Service) StartSignup(ctx context.Context, email, name, company, clientKey string) error {
 	if !s.ipLimiter.Allow("signup:"+clientKey) || !s.emailLimiter.Allow("signup:"+email) {
 		return httpx.ErrRateLimited
 	}
@@ -141,8 +155,8 @@ func (s *Service) StartSignup(ctx context.Context, email, name, clientKey string
 	}
 	token, hash := newToken()
 	if _, err := s.pool.Exec(ctx, `
-		INSERT INTO email_tokens (token_hash, purpose, email, name, expires_at)
-		VALUES ($1, 'signup', $2, $3, $4)`, hash, email, name, time.Now().Add(signupTokenTTL)); err != nil {
+		INSERT INTO email_tokens (token_hash, purpose, email, name, company, terms_accepted_at, expires_at)
+		VALUES ($1, 'signup', $2, $3, $4, now(), $5)`, hash, email, name, company, time.Now().Add(signupTokenTTL)); err != nil {
 		return err
 	}
 	s.sendAsync(mail.Message{
@@ -159,11 +173,12 @@ func (s *Service) StartSignup(ctx context.Context, email, name, clientKey string
 func (s *Service) CompleteSignup(ctx context.Context, token, password, name string) (string, *Session, error) {
 	var user User
 	err := db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
-		var email, tokenName string
+		var email, tokenName, company string
+		var terms *time.Time
 		err := tx.QueryRow(ctx, `
 			UPDATE email_tokens SET used_at = now()
 			WHERE token_hash = $1 AND purpose = 'signup' AND used_at IS NULL AND expires_at > now()
-			RETURNING email, name`, hashToken(token)).Scan(&email, &tokenName)
+			RETURNING email, name, company, terms_accepted_at`, hashToken(token)).Scan(&email, &tokenName, &company, &terms)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errInvalidLink
 		}
@@ -176,7 +191,11 @@ func (s *Service) CompleteSignup(ctx context.Context, token, password, name stri
 		if name == "" {
 			name = tokenName
 		}
-		user, err = s.CreateUser(ctx, tx, email, name, password)
+		nu := NewUser{Email: email, Name: name, Company: company, Password: password}
+		if terms != nil {
+			nu.AcceptedTerms = *terms
+		}
+		user, err = s.Create(ctx, tx, nu)
 		if err != nil {
 			return err
 		}
@@ -188,27 +207,38 @@ func (s *Service) CompleteSignup(ctx context.Context, token, password, name stri
 	return s.CreateSession(ctx, user)
 }
 
-// CreateUser inserts a user whose email is already proven (via an emailed
-// token) and runs the user-created hook in the same transaction.
-func (s *Service) CreateUser(ctx context.Context, tx pgx.Tx, email, name, password string) (User, error) {
-	return s.createUser(ctx, tx, email, name, password, true)
+// Create inserts a user and runs the user-created hook (a personal workspace)
+// in the same transaction.
+func (s *Service) Create(ctx context.Context, tx pgx.Tx, nu NewUser) (User, error) {
+	return s.createUser(ctx, tx, nu, true)
 }
 
-// CreateUserNoHook is CreateUser without the hook; used when the user joins an
-// existing organization via invitation and needs no personal workspace.
+// CreateUserNoHook creates a user without the hook; used when the user joins
+// an existing organization via invitation and needs no personal workspace.
 func (s *Service) CreateUserNoHook(ctx context.Context, tx pgx.Tx, email, name, password string) (User, error) {
-	return s.createUser(ctx, tx, email, name, password, false)
+	return s.createUser(ctx, tx, NewUser{Email: email, Name: name, Password: password}, false)
 }
 
-func (s *Service) createUser(ctx context.Context, tx pgx.Tx, email, name, password string, runHook bool) (User, error) {
-	hash, err := HashPassword(password)
-	if err != nil {
-		return User{}, err
+func (s *Service) createUser(ctx context.Context, tx pgx.Tx, nu NewUser, runHook bool) (User, error) {
+	hash := ""
+	if nu.Password != "" {
+		var err error
+		if hash, err = HashPassword(nu.Password); err != nil {
+			return User{}, err
+		}
 	}
-	u := User{ID: uuid.Must(uuid.NewV7()), Email: email, Name: strings.TrimSpace(name)}
-	err = tx.QueryRow(ctx, `
-		INSERT INTO users (id, email, name, password_hash, email_verified_at)
-		VALUES ($1, $2, $3, $4, now()) RETURNING created_at`, u.ID, u.Email, u.Name, hash).Scan(&u.CreatedAt)
+	var terms, sub any
+	if !nu.AcceptedTerms.IsZero() {
+		terms = nu.AcceptedTerms
+	}
+	if nu.GoogleSub != "" {
+		sub = nu.GoogleSub
+	}
+	u := User{ID: uuid.Must(uuid.NewV7()), Email: nu.Email, Name: strings.TrimSpace(nu.Name), Company: strings.TrimSpace(nu.Company)}
+	err := tx.QueryRow(ctx, `
+		INSERT INTO users (id, email, name, company, password_hash, email_verified_at, terms_accepted_at, google_sub)
+		VALUES ($1, $2, $3, $4, $5, now(), $6, $7) RETURNING created_at`,
+		u.ID, u.Email, u.Name, u.Company, hash, terms, sub).Scan(&u.CreatedAt)
 	if db.IsUniqueViolation(err, "users_email_key") {
 		return User{}, errAccountExists
 	}
@@ -230,9 +260,10 @@ func (s *Service) Login(ctx context.Context, email, password, clientKey string) 
 	}
 	var u User
 	var hash string
-	err := s.pool.QueryRow(ctx, `SELECT id, email, name, created_at, password_hash FROM users WHERE email = $1`, email).
-		Scan(&u.ID, &u.Email, &u.Name, &u.CreatedAt, &hash)
-	if errors.Is(err, pgx.ErrNoRows) {
+	err := s.pool.QueryRow(ctx, `SELECT id, email, name, company, created_at, password_hash FROM users WHERE email = $1`, email).
+		Scan(&u.ID, &u.Email, &u.Name, &u.Company, &u.CreatedAt, &hash)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && hash == "") {
+		// Unknown account, or one that signs in with Google only.
 		_, _ = VerifyPassword(password, s.dummyHash) // equalize timing for unknown accounts
 		return "", nil, errBadCreds
 	}
@@ -270,10 +301,10 @@ func (s *Service) Authenticate(ctx context.Context, token string) (*Session, err
 	var sess Session
 	var lastSeen time.Time
 	err := s.pool.QueryRow(ctx, `
-		SELECT s.id, s.last_seen_at, u.id, u.email, u.name, u.created_at
+		SELECT s.id, s.last_seen_at, u.id, u.email, u.name, u.company, u.created_at
 		FROM auth_sessions s JOIN users u ON u.id = s.user_id
 		WHERE s.token_hash = $1 AND s.expires_at > now()`, hashToken(token)).
-		Scan(&sess.ID, &lastSeen, &sess.User.ID, &sess.User.Email, &sess.User.Name, &sess.User.CreatedAt)
+		Scan(&sess.ID, &lastSeen, &sess.User.ID, &sess.User.Email, &sess.User.Name, &sess.User.Company, &sess.User.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -399,3 +430,6 @@ func (s *Service) CheckPassword(ctx context.Context, userID uuid.UUID, password 
 	}
 	return nil
 }
+
+// AllowClient applies the per-client rate limit used by sign-in endpoints.
+func (s *Service) AllowClient(key string) bool { return s.ipLimiter.Allow(key) }

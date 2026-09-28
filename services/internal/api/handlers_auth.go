@@ -21,8 +21,10 @@ func cleanName(name string) (string, error) {
 
 func (a *API) signup(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
-		Email string `json:"email"`
-		Name  string `json:"name"`
+		Email         string `json:"email"`
+		Name          string `json:"name"`
+		Company       string `json:"company"`
+		AcceptedTerms bool   `json:"accepted_terms"`
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		return err
@@ -35,7 +37,14 @@ func (a *API) signup(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if err := a.auth.StartSignup(r.Context(), email, name, a.clientKey(r)); err != nil {
+	company := strings.TrimSpace(in.Company)
+	if utf8.RuneCountInString(company) > 80 {
+		return httpx.Invalid(map[string]string{"company": "Use at most 80 characters."})
+	}
+	if !in.AcceptedTerms {
+		return httpx.Invalid(map[string]string{"accepted_terms": "Accept the Terms and Privacy Policy to create an account."})
+	}
+	if err := a.auth.StartSignup(r.Context(), email, name, company, a.clientKey(r)); err != nil {
 		return err
 	}
 	httpx.JSON(w, http.StatusAccepted, map[string]string{"status": "check_email"})

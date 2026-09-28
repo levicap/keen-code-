@@ -134,14 +134,14 @@ func (p *Processor) charge(ctx context.Context, sc *siteContext, job Job) error 
 		}
 		return p.insertRevenue(ctx, sc, revenueRow{
 			ts: job.Created, objectID: c.ID + ":refund", kind: "refund", amount: -refunded, currency: currency,
-			customerRef: customerRef, version: version,
+			country: c.PaymentCountry(), customerRef: customerRef, version: version,
 		})
 	}
 
 	product := p.product(ctx, sc, c)
 	if err := p.insertRevenue(ctx, sc, revenueRow{
 		ts: time.Unix(c.Created, 0).UTC(), objectID: c.ID, kind: "payment", amount: amount, currency: currency,
-		customerRef: customerRef, productID: product.ID, productName: product.Name, version: version,
+		country: c.PaymentCountry(), customerRef: customerRef, productID: product.ID, productName: product.Name, version: version,
 	}); err != nil {
 		return err
 	}
@@ -182,6 +182,7 @@ type revenueRow struct {
 	objectID, kind         string
 	amount                 int64
 	currency               string
+	country                string // payment country code
 	customerRef            string
 	productID, productName string
 	version                uint64
@@ -189,11 +190,11 @@ type revenueRow struct {
 
 func (p *Processor) insertRevenue(ctx context.Context, sc *siteContext, r revenueRow) error {
 	b, err := p.CH.PrepareBatch(ctx, `INSERT INTO revenue_events (site_id, ts, stripe_object_id, type, amount_minor,
-		currency, customer_ref, subscription_ref, product_id, product_name, version)`)
+		currency, payment_country, customer_ref, subscription_ref, product_id, product_name, version)`)
 	if err != nil {
 		return err
 	}
-	if err := b.Append(sc.siteID, r.ts, r.objectID, r.kind, r.amount, r.currency, r.customerRef, "",
+	if err := b.Append(sc.siteID, r.ts, r.objectID, r.kind, r.amount, r.currency, r.country, r.customerRef, "",
 		r.productID, r.productName, r.version); err != nil {
 		return err
 	}

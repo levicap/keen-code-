@@ -57,7 +57,7 @@ func TestSignupDoesNotRevealExistingAccounts(t *testing.T) {
 	e := newEnv(t)
 	e.signup("bob@example.com")
 	c := e.client()
-	r := c.must(http.StatusAccepted, "POST", "/api/v1/auth/signup", map[string]string{"email": "bob@example.com"})
+	r := c.must(http.StatusAccepted, "POST", "/api/v1/auth/signup", map[string]any{"email": "bob@example.com", "accepted_terms": true})
 	if r.Body["status"] != "check_email" {
 		t.Fatalf("unexpected body %s", r.Raw)
 	}
@@ -69,7 +69,7 @@ func TestSignupDoesNotRevealExistingAccounts(t *testing.T) {
 func TestSignupTokenIsSingleUse(t *testing.T) {
 	e := newEnv(t)
 	c := e.client()
-	c.must(http.StatusAccepted, "POST", "/api/v1/auth/signup", map[string]string{"email": "carol@example.com"})
+	c.must(http.StatusAccepted, "POST", "/api/v1/auth/signup", map[string]any{"email": "carol@example.com", "accepted_terms": true})
 	tok := e.lastToken("carol@example.com")
 	// A too-short password must not burn the token.
 	c.must(http.StatusUnprocessableEntity, "POST", "/api/v1/auth/signup/complete", map[string]string{"token": tok, "password": "short"})

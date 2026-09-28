@@ -21,7 +21,8 @@
   --ring: #5048e555;
   /* Charts: series validated for band, chroma, CVD separation and >=3:1 contrast (dataviz validator). */
   --series-1: #5048e5;
-  --series-2: #c2410c;
+  --series-2: #00968a;
+  --series-3: #c2410c;
   --chart-grid: #eceef3;
   --chart-axis: #c8cbd6;
   --good: #067647;
@@ -49,7 +50,8 @@
     --warning: #f5b546;
     --ring: #7c78f555;
     --series-1: #7c78f5;
-    --series-2: #e0703f;
+    --series-2: #1da391;
+    --series-3: #e0703f;
     --chart-grid: #22242e;
     --chart-axis: #363948;
     --good: #3ccb7f;
@@ -73,7 +75,8 @@
   --warning: #f5b546;
   --ring: #7c78f555;
   --series-1: #7c78f5;
-  --series-2: #e0703f;
+  --series-2: #1da391;
+  --series-3: #e0703f;
   --chart-grid: #22242e;
   --chart-axis: #363948;
   --good: #3ccb7f;
@@ -96,6 +99,7 @@
   --color-good: var(--good);
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
   --color-rating-good: var(--rating-good);
   --color-rating-ni: var(--rating-ni);
   --color-rating-poor: var(--rating-poor);
@@ -184,6 +188,36 @@ body {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   font-variant-numeric: tabular-nums;
 }
+/* Full-body person figure (overrides the round avatar look). */
+.globe-figure {
+  width: calc(var(--size, 44px) * 0.625);
+  height: var(--size, 44px);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--accent);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 60%, transparent))
+    drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+  transform-origin: 50% 100%;
+}
+.globe-figure svg {
+  overflow: visible;
+  border-radius: 0;
+}
+.globe-figure-glow {
+  fill: var(--accent);
+  opacity: 0.45;
+}
+.globe-figure:hover,
+.globe-figure:focus-visible {
+  box-shadow: none;
+  color: color-mix(in srgb, var(--accent) 70%, #fff);
+  filter: drop-shadow(0 0 10px var(--accent)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+}
+.globe-figure .globe-avatar-badge {
+  top: -8px;
+  right: -12px;
+}
 .globe-avatar.bump {
   animation: globe-avatar-bump 0.6s ease;
 }
@@ -196,6 +230,21 @@ body {
   .globe-avatar,
   .globe-avatar.bump {
     transition: none;
+    animation: none;
+  }
+}
+
+/* Geographic flows: dashed routes drift slowly toward their destination. */
+.geo-flow-move {
+  animation: geo-flow 3.5s linear infinite;
+}
+@keyframes geo-flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .geo-flow-move {
     animation: none;
   }
 }

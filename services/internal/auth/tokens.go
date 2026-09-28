@@ -24,7 +24,7 @@ func hashToken(token string) []byte {
 // deriveKey derives a purpose-specific key from the master key.
 func deriveKey(master []byte, purpose string) []byte {
 	mac := hmac.New(sha256.New, master)
-	mac.Write([]byte("secrito/" + purpose))
+	mac.Write([]byte("keen/" + purpose))
 	return mac.Sum(nil)
 }
 

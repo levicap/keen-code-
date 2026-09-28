@@ -173,7 +173,7 @@ func TestRevenueAttributionEndToEnd(t *testing.T) {
 		return c != nil && c["revenue"].(float64) == 10*4900 && c["refunds"].(float64) == 4900, r.Raw
 	})
 
-	// Purchases are events in the buyer's session: funnels and goals see them.
+	// Purchases are events of the buyer's visit: funnels and goals see them.
 	funnel := u.must(http.StatusCreated, "POST", base+"/funnels", map[string]any{"name": "Buy", "steps": []map[string]string{
 		{"name": "Pricing", "kind": "page", "match": "/pricing"}, {"name": "Purchase", "kind": "purchase"},
 	}}).Body
@@ -183,8 +183,8 @@ func TestRevenueAttributionEndToEnd(t *testing.T) {
 		if len(steps) != 2 {
 			return false, r.Raw
 		}
-		a, _ := steps[0].(map[string]any)["sessions"].(float64)
-		b, _ := steps[1].(map[string]any)["sessions"].(float64)
+		a, _ := steps[0].(map[string]any)["visitors"].(float64)
+		b, _ := steps[1].(map[string]any)["visitors"].(float64)
 		return a == 11 && b == 11, r.Raw
 	})
 	u.must(http.StatusCreated, "POST", base+"/goals", map[string]string{"name": "Purchase", "kind": "purchase"})

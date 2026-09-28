@@ -61,7 +61,7 @@ func (q Query) revenueSource(currency string, allTime bool, attrCols ...string) 
 		period = "AND type = 'payment'"
 	}
 	sql := fmt.Sprintf(`
-		(SELECT customer_ref, amount_minor, type, ts, product_id, product_name FROM revenue_events FINAL
+		(SELECT customer_ref, amount_minor, type, ts, product_id, product_name, payment_country FROM revenue_events FINAL
 		 WHERE %s %s AND currency = {cur:String}) AS r
 		LEFT JOIN (SELECT %s FROM customer_attribution FINAL WHERE %s) AS a ON r.customer_ref = a.customer_ref`,
 		ch.SiteFilter, period, strings.Join(cols, ", "), ch.SiteFilter)

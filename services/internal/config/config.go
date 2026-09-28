@@ -50,6 +50,12 @@ type Config struct {
 	SMTPURL  string // e.g. smtp://user:pass@host:587; empty logs emails instead
 	MailFrom string
 
+	// Sign in with Google: an OAuth client from Google Cloud Console. Both
+	// empty disables it. The redirect URI to register is
+	// PublicAPIURL + "/api/v1/auth/google/callback".
+	GoogleClientID     string
+	GoogleClientSecret string
+
 	// AnthropicAPIKey enables the AI analyst; empty disables it.
 	AnthropicAPIKey string
 	AIModel         string
@@ -68,8 +74,8 @@ func Load() (Config, error) {
 		CollectorAddr: get("KEEN_COLLECTOR_ADDR", ":8081"),
 		GeoIPPath:     get("KEEN_GEOIP_PATH", ""),
 		MetricsAddr:   getAllowEmpty("KEEN_METRICS_ADDR", "127.0.0.1:9464"),
-		PostgresURL:   get("KEEN_PG_URL", "postgres://secrito:secrito@localhost:5432/secrito?sslmode=disable"),
-		ClickHouseURL: get("KEEN_CH_URL", "clickhouse://secrito:secrito@localhost:9000/secrito"),
+		PostgresURL:   get("KEEN_PG_URL", "postgres://keen:keen@localhost:5432/keen?sslmode=disable"),
+		ClickHouseURL: get("KEEN_CH_URL", "clickhouse://keen:keen@localhost:9000/keen"),
 		AppOrigin:     strings.TrimRight(get("KEEN_APP_ORIGIN", "http://localhost:3000"), "/"),
 		CookieDomain:  get("KEEN_COOKIE_DOMAIN", ""),
 		PublicAPIURL:  strings.TrimRight(get("KEEN_PUBLIC_API_URL", "http://localhost:8080"), "/"),
@@ -81,6 +87,9 @@ func Load() (Config, error) {
 		// The standard SDK variable, so existing Anthropic setups work unchanged.
 		AnthropicAPIKey: os.Getenv("ANTHROPIC_API_KEY"),
 		AIModel:         get("KEEN_AI_MODEL", "claude-opus-5"),
+
+		GoogleClientID:     os.Getenv("KEEN_GOOGLE_CLIENT_ID"),
+		GoogleClientSecret: os.Getenv("KEEN_GOOGLE_CLIENT_SECRET"),
 	}
 	if c.Env != "dev" && c.Env != "prod" && c.Env != "test" {
 		errs = append(errs, "KEEN_ENV must be dev, test or prod")
@@ -114,7 +123,7 @@ func Load() (Config, error) {
 	switch {
 	case mk == "" && c.Env != "prod":
 		// Deterministic dev-only key so local data survives restarts. Never used in prod.
-		c.MasterKey = []byte("secrito-dev-master-key-32-bytes!")
+		c.MasterKey = []byte("keen-dev-master-key-32-bytes!!!!")
 	case mk == "":
 		errs = append(errs, "KEEN_MASTER_KEY is required in prod (base64, 32 bytes)")
 	default:
@@ -127,6 +136,9 @@ func Load() (Config, error) {
 
 	if c.IsProd() && os.Getenv("KEEN_OBJECT_STORE") == "" {
 		errs = append(errs, "KEEN_OBJECT_STORE is required in prod (s3://ACCESS:SECRET@host/bucket)")
+	}
+	if (c.GoogleClientID == "") != (c.GoogleClientSecret == "") {
+		errs = append(errs, "KEEN_GOOGLE_CLIENT_ID and KEEN_GOOGLE_CLIENT_SECRET must be set together")
 	}
 	if c.IsProd() && !c.CookieSecure {
 		errs = append(errs, "KEEN_COOKIE_SECURE must be true in prod")

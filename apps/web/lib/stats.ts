@@ -172,8 +172,48 @@ export type GoalStat = {
   completions: number | null;
   rate: number | null;
 };
-export type Funnel = { id: string; name: string; steps: (Matcher & { name: string })[]; created_at: string };
-export type FunnelStats = { funnel: { id: string; name: string }; steps: { name: string; sessions: number | null; rate: number | null }[] };
+export type Funnel = {
+  id: string;
+  name: string;
+  steps: (Matcher & { name: string })[];
+  window_seconds: number;
+  created_at: string;
+};
+export type FunnelStep = { name: string; visitors: number | null; rate: number | null; step_rate: number | null };
+export type FunnelStats = { funnel: { id: string; name: string; window_seconds: number }; steps: FunnelStep[] };
+export const FUNNEL_WINDOWS: { seconds: number; label: string }[] = [
+  { seconds: 1800, label: "30 minutes" },
+  { seconds: 3600, label: "1 hour" },
+  { seconds: 86400, label: "24 hours" },
+  { seconds: 604800, label: "7 days" },
+];
+
+export type JourneyKind = "page" | "event" | "exit" | "start" | "other";
+export type JourneyNode = { id: string; column: number; label: string; kind: JourneyKind; sessions: number; converted: number | null };
+export type JourneyLink = { source: string; target: string; sessions: number };
+export type JourneyStep = { label: string; kind: JourneyKind };
+export type JourneyPath = { steps: JourneyStep[]; sessions: number; converted: number | null; rate: number | null };
+export type JourneyExit = { label: string; kind: JourneyKind; column: number; exits: number; sessions: number; share: number };
+export type Journeys = {
+  direction: "after" | "before";
+  columns: number;
+  sessions: number;
+  converted: number | null;
+  rate: number | null;
+  nodes: JourneyNode[];
+  links: JourneyLink[];
+  paths: JourneyPath[];
+  exits: JourneyExit[];
+  hidden: number;
+  suppressed: boolean;
+};
+export type JourneyParams = {
+  anchor: Matcher | null;
+  direction: "after" | "before";
+  depth: number;
+  goal: string | null;
+  outcome: "all" | "converted" | "not_converted";
+};
 export type StripeStatus = {
   connected: boolean;
   livemode?: boolean;
@@ -232,6 +272,48 @@ export const useFunnelStats = (siteId: string, funnelId: string | null, q: strin
     enabled: !!funnelId,
     placeholderData: keepPreviousData,
   });
+
+export type GeoPlace = { country: string; region?: string; visitors: number; conversions: number | null; rate: number | null };
+export type SourceRoute = { source: string; country: string; visitors: number; conversions: number | null; rate: number | null };
+export type PaymentRoute = { from: string; to: string; customers: number; payments: number; revenue: number };
+export type GeoFlows = {
+  visitors: number | null;
+  conversions: number | null;
+  rate: number | null;
+  currency: string;
+  threshold: number;
+  places: GeoPlace[];
+  sources: SourceRoute[];
+  payments: PaymentRoute[];
+  hidden: { places: number; sources: number; payments: number };
+  suppressed: boolean;
+};
+
+export function useGeoFlows(siteId: string, q: string, opts: { region: boolean; goal: string | null; min: number }) {
+  const extra = new URLSearchParams({ level: opts.region ? "region" : "country", min: String(opts.min) });
+  if (opts.goal) extra.set("goal", opts.goal);
+  const qs = `${q}&${extra.toString()}`;
+  return useQuery({
+    queryKey: ["stats", siteId, "geo-flows", qs],
+    queryFn: () => api<GeoFlows>("GET", `/api/v1/sites/${siteId}/stats/geo-flows?${qs}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useJourneys(siteId: string, q: string, p: JourneyParams) {
+  const extra = new URLSearchParams({ direction: p.direction, depth: String(p.depth), outcome: p.outcome });
+  if (p.anchor) {
+    extra.set("anchor_kind", p.anchor.kind);
+    extra.set("anchor", p.anchor.match);
+  }
+  if (p.goal) extra.set("goal", p.goal);
+  const qs = `${q}&${extra.toString()}`;
+  return useQuery({
+    queryKey: ["stats", siteId, "journeys", qs],
+    queryFn: () => api<Journeys>("GET", `/api/v1/sites/${siteId}/stats/journeys?${qs}`),
+    placeholderData: keepPreviousData,
+  });
+}
 
 const moneyFormats = new Map<string, Intl.NumberFormat>();
 function moneyFormat(currency: string, compact: boolean) {

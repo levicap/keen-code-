@@ -31,6 +31,11 @@ func (s Safe[T]) MarshalJSON() ([]byte, error) { return json.Marshal(s.v) }
 // Unsegmented wraps whole-site, unfiltered aggregates.
 func Unsegmented[T any](v T) Safe[T] { return Safe[T]{v: v} }
 
+// Grouped wraps a result whose builder checked Met for every group it emits
+// (each node, link and path of a journey). Use it only with such a builder,
+// kept pure and unit-tested next to it.
+func Grouped[T any](v T) Safe[T] { return Safe[T]{v: v} }
+
 // Map derives a new value from a safe one. f must only use its input.
 func Map[A, B any](a Safe[A], f func(A) B) Safe[B] { return Safe[B]{v: f(a.v)} }
 

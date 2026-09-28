@@ -38,7 +38,7 @@ export function LandingHeaderActions() {
         href="/signup"
         className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent shadow-md shadow-accent/20 transition-all hover:bg-accent-strong hover:shadow-lg"
       >
-        Get started free
+        Sign up
         <Arrow />
       </Link>
     </>
@@ -50,7 +50,7 @@ export function PrimaryCTA({ className }: { className: string }) {
   const signedIn = !!useSession().data;
   return (
     <Link href={signedIn ? "/app" : "/signup"} className={className}>
-      {signedIn ? "Go to dashboard" : "Get started free"}
+      {signedIn ? "Go to dashboard" : "Sign up"}
       <Arrow />
     </Link>
   );

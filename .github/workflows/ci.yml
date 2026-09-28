@@ -18,18 +18,18 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: secrito
-          POSTGRES_PASSWORD: secrito
-          POSTGRES_DB: secrito
+          POSTGRES_USER: keen
+          POSTGRES_PASSWORD: keen
+          POSTGRES_DB: keen
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U secrito" --health-interval 2s --health-timeout 3s --health-retries 30
+          --health-cmd "pg_isready -U keen" --health-interval 2s --health-timeout 3s --health-retries 30
       clickhouse:
         image: clickhouse/clickhouse-server:25.8-alpine
         env:
-          CLICKHOUSE_DB: secrito
-          CLICKHOUSE_USER: secrito
-          CLICKHOUSE_PASSWORD: secrito
+          CLICKHOUSE_DB: keen
+          CLICKHOUSE_USER: keen
+          CLICKHOUSE_PASSWORD: keen
         ports: ["9000:9000"]
         options: >-
           --health-cmd "wget -qO- http://localhost:8123/ping || exit 1" --health-interval 2s --health-timeout 3s --health-retries 30
@@ -45,8 +45,8 @@ jobs:
       - name: Integration tests (includes cross-tenant isolation suite)
         run: go test -race -tags integration -count=1 ./...
         env:
-          KEEN_TEST_PG_URL: postgres://secrito:secrito@localhost:5432/secrito?sslmode=disable
-          KEEN_TEST_CH_URL: clickhouse://secrito:secrito@localhost:9000/secrito
+          KEEN_TEST_PG_URL: postgres://keen:keen@localhost:5432/keen?sslmode=disable
+          KEEN_TEST_CH_URL: clickhouse://keen:keen@localhost:9000/keen
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 

@@ -254,7 +254,7 @@ func (t *EngineToolbox) Run(ctx context.Context, site SiteContext, name string, 
 		if match == nil {
 			return map[string]any{"funnels": names, "note": "Call again with one of these names."}, nil
 		}
-		res, err := t.Engine.Funnel(ctx, sc, q, match.Steps)
+		res, err := t.Engine.Funnel(ctx, sc, q, match.Steps, match.Window)
 		if err != nil {
 			return nil, err
 		}

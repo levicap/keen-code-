@@ -54,14 +54,14 @@ func chAdminURL() string {
 	if u := os.Getenv("KEEN_TEST_CH_URL"); u != "" {
 		return u
 	}
-	return "clickhouse://secrito:secrito@localhost:9000/secrito"
+	return "clickhouse://keen:keen@localhost:9000/keen"
 }
 
 func adminURL() string {
 	if u := os.Getenv("KEEN_TEST_PG_URL"); u != "" {
 		return u
 	}
-	return "postgres://secrito:secrito@localhost:5432/secrito?sslmode=disable"
+	return "postgres://keen:keen@localhost:5432/keen?sslmode=disable"
 }
 
 func newEnv(t *testing.T) *env {
@@ -74,7 +74,7 @@ func newEnv(t *testing.T) *env {
 	}
 	b := make([]byte, 6)
 	_, _ = rand.Read(b)
-	dbName := "secrito_test_" + hex.EncodeToString(b)
+	dbName := "keen_test_" + hex.EncodeToString(b)
 	if _, err := admin.Exec(ctx, "CREATE DATABASE "+dbName); err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +257,7 @@ type user struct {
 func (e *env) signup(email string) *user {
 	e.t.Helper()
 	c := e.client()
-	c.must(http.StatusAccepted, "POST", "/api/v1/auth/signup", map[string]string{"email": email, "name": "Test"})
+	c.must(http.StatusAccepted, "POST", "/api/v1/auth/signup", map[string]any{"email": email, "name": "Test", "accepted_terms": true})
 	r := c.must(http.StatusCreated, "POST", "/api/v1/auth/signup/complete",
 		map[string]string{"token": e.lastToken(email), "password": "a long password 1"})
 	u := &user{client: c, Email: email, ID: r.Body["user"].(map[string]any)["id"].(string)}

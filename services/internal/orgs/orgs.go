@@ -62,7 +62,9 @@ func ValidateName(name string) (string, string) {
 // the auth user-created hook.
 func CreatePersonal(ctx context.Context, tx pgx.Tx, u auth.User) error {
 	name := "My workspace"
-	if u.Name != "" {
+	if c := u.Company; c != "" && utf8.RuneCountInString(c) <= 80 {
+		name = c
+	} else if u.Name != "" {
 		name = u.Name + "'s workspace"
 		if utf8.RuneCountInString(name) > 80 {
 			name = "My workspace"

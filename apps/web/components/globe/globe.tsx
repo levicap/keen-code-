@@ -6,7 +6,15 @@ import { addProtocol, Map as MLMap, Marker, setWorkerUrl, type ExpressionSpecifi
 import { Protocol } from "pmtiles";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { countryName, flag, fmtInt, type GeoLocation } from "@/lib/stats";
-import { avatarSvg } from "./avatar";
+// A standing person, drawn in the marker's text colour (the accent), with a
+// glow where its feet meet the globe. Decorative: each marker is a group of
+// visitors at a country or region, never one person.
+const FIGURE_SVG =
+  `<svg viewBox="0 0 40 64" aria-hidden="true">` +
+  `<ellipse class="globe-figure-glow" cx="20" cy="60" rx="13" ry="3.5"/>` +
+  `<circle cx="20" cy="9" r="7" fill="currentColor"/>` +
+  `<path d="M11 20.5c0-2.5 2-4.5 4.5-4.5h9c2.5 0 4.5 2 4.5 4.5V36a2.5 2.5 0 0 1-5 0v-8.5h-.5V56a3 3 0 0 1-6 0V43h-1v13a3 3 0 0 1-6 0V27.5H10V36a2.5 2.5 0 0 1-5 0Z" transform="translate(3 0)" fill="currentColor"/>` +
+  `</svg>`;
 import { globeStyle, spaceColor, type GlobeTheme } from "./style";
 
 export type Centroids = {
@@ -17,7 +25,7 @@ export type Centroids = {
 // One-time MapLibre setup per page load: the self-hosted worker (copied into
 // public/ by scripts/copy-maplibre-worker.mjs) and the pmtiles protocol.
 let initialized = false;
-function initMapLibre() {
+export function initMapLibre() {
   if (!initialized) {
     setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
     addProtocol("pmtiles", new Protocol().tile);
@@ -26,7 +34,7 @@ function initMapLibre() {
 }
 
 let centroidsPromise: Promise<Centroids> | null = null;
-function loadCentroids() {
+export function loadCentroids() {
   centroidsPromise ??= fetch("/geo/centroids.json").then((r) => r.json());
   return centroidsPromise;
 }
@@ -57,7 +65,7 @@ function subscribeMedia(query: string) {
 }
 const darkQuery = "(prefers-color-scheme: dark)";
 const subscribeDark = subscribeMedia(darkQuery);
-function usePrefersDark() {
+export function usePrefersDark() {
   return useSyncExternalStore(
     subscribeDark,
     () => {
@@ -69,7 +77,7 @@ function usePrefersDark() {
 }
 const motionQuery = "(prefers-reduced-motion: reduce)";
 const subscribeMotion = subscribeMedia(motionQuery);
-function useReducedMotion() {
+export function useReducedMotion() {
   return useSyncExternalStore(
     subscribeMotion,
     () => window.matchMedia(motionQuery).matches,
@@ -77,7 +85,7 @@ function useReducedMotion() {
   );
 }
 
-const BASEMAP_URL = process.env.NEXT_PUBLIC_BASEMAP_URL ?? "/basemap/world-z5.pmtiles";
+export const BASEMAP_URL = process.env.NEXT_PUBLIC_BASEMAP_URL ?? "/basemap/world-z5.pmtiles";
 const PULSE_MS = 1600;
 
 // onNearSide reports whether a point faces the viewer: markers on the far
@@ -278,19 +286,19 @@ export default function Globe({
         region: string;
       };
       const coords = (f.geometry as unknown as { coordinates: [number, number] }).coordinates;
-      const size = Math.round(36 + Math.min(22, Math.sqrt(visitors) * 3));
+      const size = Math.round(38 + Math.min(26, Math.sqrt(visitors) * 3.5)); // figure height
       let m = markers.current.get(key);
       if (!m) {
         const el = document.createElement("button");
         el.type = "button";
-        el.className = "globe-avatar";
-        el.innerHTML = avatarSvg(key);
+        el.className = "globe-avatar globe-figure";
+        el.innerHTML = FIGURE_SVG;
         const badge = document.createElement("span");
         badge.className = "globe-avatar-badge";
         el.appendChild(badge);
         el.addEventListener("mouseenter", () => {
           const pt = map.project(coords);
-          setTooltip({ x: pt.x, y: pt.y - size / 2, text: label, value: Number(el.dataset.visitors), country });
+          setTooltip({ x: pt.x, y: pt.y - Number(el.dataset.size), text: label, value: Number(el.dataset.visitors), country });
         });
         el.addEventListener("mouseleave", () => setTooltip(null));
         el.addEventListener("click", () => {
@@ -299,13 +307,14 @@ export default function Globe({
           onSelectRef.current?.({ country, region: region || undefined, visitors: Number(el.dataset.visitors) }, label);
           map.flyTo({ center: coords, zoom: Math.max(map.getZoom(), key.includes("/") ? 4 : 3), essential: true });
         });
-        const marker = new Marker({ element: el, anchor: "center", opacityWhenCovered: "0" }).setLngLat(coords).addTo(map);
+        const marker = new Marker({ element: el, anchor: "bottom", opacityWhenCovered: "0" }).setLngLat(coords).addTo(map);
         m = { marker, el, badge };
         markers.current.set(key, m);
       }
       const grew = visitors > Number(m.el.dataset.visitors ?? visitors);
       m.el.dataset.visitors = String(visitors);
       m.el.style.setProperty("--size", `${size}px`);
+      m.el.dataset.size = String(size);
       m.el.setAttribute("aria-label", `${label}: ${fmtInt(visitors)} ${visitors === 1 ? "visitor" : "visitors"}`);
       m.badge.textContent = visitors > 999 ? `${Math.round(visitors / 100) / 10}k` : String(visitors);
       if (grew && !reducedMotion) {

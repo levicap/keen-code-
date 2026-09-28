@@ -76,47 +76,67 @@ func (e *Engine) Goals(ctx context.Context, sc tenant.Scope, q Query, list []goa
 
 type FunnelStep struct {
 	Name     string   `json:"name"`
-	Sessions *uint64  `json:"sessions"` // sessions that reached this step, in order
-	Rate     *float64 `json:"rate"`     // share of step-1 sessions
+	Visitors *uint64  `json:"visitors"`  // visitors who reached this step, in order, within the window
+	Rate     *float64 `json:"rate"`      // share of the visitors who entered (step 1)
+	StepRate *float64 `json:"step_rate"` // share of the previous step's visitors
 }
 
-// Funnel counts sessions that complete the steps in order. Steps reached by
-// fewer than k sessions are redacted.
-func (e *Engine) Funnel(ctx context.Context, sc tenant.Scope, q Query, steps []goals.Step) (privacy.Safe[[]FunnelStep], error) {
+// Funnel counts visitors who complete the steps in order within window
+// (seconds) of the first step. Session-level filters (source, device…)
+// apply; a page filter would cut steps out of the sequence, so it's ignored.
+// Steps reached by fewer than k visitors are redacted. Visitor IDs rotate
+// daily in cookieless mode, so longer windows only join days in first-party
+// storage mode.
+func (e *Engine) Funnel(ctx context.Context, sc tenant.Scope, q Query, steps []goals.Step, window int) (privacy.Safe[[]FunnelStep], error) {
+	q = q.withoutPageFilter()
 	where, p := q.where()
 	conds := make([]string, len(steps))
 	for i, st := range steps {
 		conds[i] = matchSQL(st.Matcher, fmt.Sprintf("s%d", i), p)
 	}
-	var rows []struct {
-		Level    uint8  `ch:"level"`
-		Sessions uint64 `ch:"sessions"`
+	if window <= 0 {
+		window = goals.DefaultWindow
 	}
-	// Microsecond timestamps keep same-second steps in order; the window is
-	// one day, longer than any session.
+	var rows []funnelLevel
+	// Microsecond timestamps keep same-second steps in order.
 	if err := ch.For(e.conn, sc).Select(ctx, &rows, fmt.Sprintf(`
-		SELECT level, count() AS sessions FROM (
-			SELECT session_id, windowFunnel(86400000000)(toUInt64(toUnixTimestamp64Micro(ts)), %s) AS level
+		SELECT level, count() AS visitors FROM (
+			SELECT visitor_id, windowFunnel(%d)(toUInt64(toUnixTimestamp64Micro(ts)), %s) AS level
 			FROM events WHERE %s
-			GROUP BY session_id
-		) WHERE level > 0 GROUP BY level`, strings.Join(conds, ", "), where), p); err != nil {
+			GROUP BY visitor_id
+		) WHERE level > 0 GROUP BY level`, int64(window)*1_000_000, strings.Join(conds, ", "), where), p); err != nil {
 		return privacy.Safe[[]FunnelStep]{}, err
 	}
+	return privacy.Series(funnelSteps(steps, rows), q.K, func(s FunnelStep) uint64 { return *s.Visitors },
+		func(s *FunnelStep) { s.Visitors, s.Rate, s.StepRate = nil, nil, nil }), nil
+}
+
+// funnelLevel is how many visitors got exactly Level steps deep.
+type funnelLevel struct {
+	Level    uint8  `ch:"level"`
+	Visitors uint64 `ch:"visitors"`
+}
+
+// funnelSteps turns "deepest step reached" counts into per-step totals.
+func funnelSteps(steps []goals.Step, rows []funnelLevel) []FunnelStep {
 	reached := make([]uint64, len(steps))
 	for _, r := range rows {
 		for i := 0; i < int(r.Level) && i < len(steps); i++ {
-			reached[i] += r.Sessions
+			reached[i] += r.Visitors
 		}
 	}
 	out := make([]FunnelStep, len(steps))
 	for i, st := range steps {
 		n := reached[i]
-		out[i] = FunnelStep{Name: st.Name, Sessions: &n}
+		out[i] = FunnelStep{Name: st.Name, Visitors: &n}
 		if reached[0] > 0 {
 			r := float64(n) / float64(reached[0])
 			out[i].Rate = &r
 		}
+		if i > 0 && reached[i-1] > 0 {
+			r := float64(n) / float64(reached[i-1])
+			out[i].StepRate = &r
+		}
 	}
-	return privacy.Series(out, q.K, func(s FunnelStep) uint64 { return *s.Sessions },
-		func(s *FunnelStep) { s.Sessions, s.Rate = nil, nil }), nil
+	return out
 }

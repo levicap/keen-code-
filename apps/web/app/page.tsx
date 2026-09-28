@@ -143,14 +143,6 @@ export default function Home() {
               <div className="relative z-10">
                 <LandingGlobe />
               </div>
-              <div className="relative z-10 mt-6 flex justify-center">
-                <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-2 px-4 py-1.5 text-xs font-medium text-muted">
-                  <span aria-hidden className="size-2 animate-pulse rounded-full bg-good motion-reduce:animate-none" />
-                  Interactive 3D globe
-                  <span className="text-border">•</span>
-                  Sample data
-                </div>
-              </div>
             </div>
           </div>
         </section>

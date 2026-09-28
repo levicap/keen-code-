@@ -2,9 +2,9 @@
 //
 // Data minimization: responses and webhook payloads are decoded into structs
 // that contain only the fields Keen Analytics needs (IDs, amounts, currencies,
-// timestamps, product names and the keen_ref marker). Customer emails,
-// names, addresses and payment details are never decoded, so they cannot be
-// logged, queued or stored by accident.
+// timestamps, product names, the keen_ref marker and the payment's country
+// code). Customer emails, names, street addresses and card details are never
+// decoded, so they cannot be logged, queued or stored by accident.
 package stripe
 
 import (
@@ -175,6 +175,30 @@ type Charge struct {
 	PaymentIntent      Expandable        `json:"payment_intent"`
 	BalanceTransaction Expandable        `json:"balance_transaction"`
 	Metadata           map[string]string `json:"metadata"`
+	// Only the country codes are read from these; the rest of the address
+	// and card details are never decoded.
+	BillingDetails struct {
+		Address struct {
+			Country string `json:"country"`
+		} `json:"address"`
+	} `json:"billing_details"`
+	PaymentMethodDetails struct {
+		Card struct {
+			Country string `json:"country"`
+		} `json:"card"`
+	} `json:"payment_method_details"`
+}
+
+// PaymentCountry is the billing country, else the card's issuing country:
+// an uppercase two-letter code, or "".
+func (ch Charge) PaymentCountry() string {
+	for _, c := range []string{ch.BillingDetails.Address.Country, ch.PaymentMethodDetails.Card.Country} {
+		c = strings.ToUpper(strings.TrimSpace(c))
+		if len(c) == 2 && c[0] >= 'A' && c[0] <= 'Z' && c[1] >= 'A' && c[1] <= 'Z' {
+			return c
+		}
+	}
+	return ""
 }
 
 // GetCharge fetches a charge with its balance transaction expanded.

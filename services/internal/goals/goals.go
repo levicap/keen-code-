@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -60,6 +61,9 @@ func (m *Matcher) normalize() string {
 	return ""
 }
 
+// Validate normalizes m and returns a user-facing problem, or "".
+func (m *Matcher) Validate() string { return m.normalize() }
+
 type Goal struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
@@ -68,11 +72,21 @@ type Goal struct {
 }
 
 type Funnel struct {
-	ID        uuid.UUID `json:"id"`
-	Name      string    `json:"name"`
-	Steps     []Step    `json:"steps"`
+	ID    uuid.UUID `json:"id"`
+	Name  string    `json:"name"`
+	Steps []Step    `json:"steps"`
+	// Window is the conversion window in seconds: a visitor must complete
+	// every step within this time of the first one.
+	Window    int       `json:"window_seconds"`
 	CreatedAt time.Time `json:"created_at"`
 }
+
+// Windows are the allowed conversion windows: 30 minutes, 1 hour, 24 hours
+// and 7 days.
+var Windows = []int{1800, 3600, 86400, 604800}
+
+// DefaultWindow applies when a funnel is created without one.
+const DefaultWindow = 86400
 
 type Step struct {
 	Name string `json:"name"`
@@ -150,7 +164,7 @@ func (s *Service) DeleteGoal(ctx context.Context, sc tenant.Scope, id uuid.UUID)
 }
 
 func (s *Service) Funnels(ctx context.Context, sc tenant.Scope) ([]Funnel, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id, name, steps, created_at FROM funnels
+	rows, err := s.pool.Query(ctx, `SELECT id, name, steps, window_seconds, created_at FROM funnels
 		WHERE site_id = $1 AND organization_id = $2 ORDER BY created_at`, sc.SiteID, sc.OrgID)
 	if err != nil {
 		return nil, err
@@ -158,7 +172,7 @@ func (s *Service) Funnels(ctx context.Context, sc tenant.Scope) ([]Funnel, error
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Funnel, error) {
 		var f Funnel
 		var steps []byte
-		if err := r.Scan(&f.ID, &f.Name, &steps, &f.CreatedAt); err != nil {
+		if err := r.Scan(&f.ID, &f.Name, &steps, &f.Window, &f.CreatedAt); err != nil {
 			return f, err
 		}
 		return f, json.Unmarshal(steps, &f.Steps)
@@ -168,9 +182,9 @@ func (s *Service) Funnels(ctx context.Context, sc tenant.Scope) ([]Funnel, error
 func (s *Service) Funnel(ctx context.Context, sc tenant.Scope, id uuid.UUID) (Funnel, error) {
 	var f Funnel
 	var steps []byte
-	err := s.pool.QueryRow(ctx, `SELECT id, name, steps, created_at FROM funnels
+	err := s.pool.QueryRow(ctx, `SELECT id, name, steps, window_seconds, created_at FROM funnels
 		WHERE id = $1 AND site_id = $2 AND organization_id = $3`, id, sc.SiteID, sc.OrgID).
-		Scan(&f.ID, &f.Name, &steps, &f.CreatedAt)
+		Scan(&f.ID, &f.Name, &steps, &f.Window, &f.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return f, httpx.ErrNotFound
 	}
@@ -185,6 +199,12 @@ func (s *Service) CreateFunnel(ctx context.Context, sc tenant.Scope, f Funnel) (
 	var msg string
 	if f.Name, msg = cleanName(f.Name); msg != "" {
 		fields["name"] = msg
+	}
+	if f.Window == 0 {
+		f.Window = DefaultWindow
+	}
+	if !slices.Contains(Windows, f.Window) {
+		fields["window_seconds"] = "Choose 30 minutes, 1 hour, 24 hours or 7 days."
 	}
 	if len(f.Steps) < minSteps || len(f.Steps) > maxSteps {
 		fields["steps"] = fmt.Sprintf("A funnel has %d to %d steps.", minSteps, maxSteps)
@@ -211,8 +231,8 @@ func (s *Service) CreateFunnel(ctx context.Context, sc tenant.Scope, f Funnel) (
 		if n >= maxFunnels {
 			return httpx.Invalid(map[string]string{"name": fmt.Sprintf("A site can have at most %d funnels.", maxFunnels)})
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO funnels (id, site_id, organization_id, name, steps)
-			VALUES ($1, $2, $3, $4, $5) RETURNING created_at`, f.ID, sc.SiteID, sc.OrgID, f.Name, steps).
+		if err := tx.QueryRow(ctx, `INSERT INTO funnels (id, site_id, organization_id, name, steps, window_seconds)
+			VALUES ($1, $2, $3, $4, $5, $6) RETURNING created_at`, f.ID, sc.SiteID, sc.OrgID, f.Name, steps, f.Window).
 			Scan(&f.CreatedAt); err != nil {
 			return err
 		}

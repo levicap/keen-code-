@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { GoogleButton, PRIVACY_URL, TERMS_URL } from "@/components/auth/google-button";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useSubmit } from "@/lib/forms";
@@ -10,6 +11,8 @@ export default function SignupPage() {
   const { pending, error, fields, run } = useSubmit();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
+  const [company, setCompany] = useState("");
+  const [terms, setTerms] = useState(false);
   const [sent, setSent] = useState(false);
 
   if (sent) {
@@ -33,7 +36,7 @@ export default function SignupPage() {
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          await api("POST", "/api/v1/auth/signup", { email, name });
+          await api("POST", "/api/v1/auth/signup", { email, name, company, accepted_terms: terms });
           setSent(true);
         });
       }}
@@ -42,16 +45,52 @@ export default function SignupPage() {
         <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
         <p className="mt-1 text-sm text-muted">Revenue analytics that respects your visitors.</p>
       </div>
+      <GoogleButton label="Sign up with Google" />
       {error && <Alert>{error}</Alert>}
-      <Field label="Name" htmlFor="name" error={fields.name}>
-        <Input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+      <Field label="Full name" htmlFor="name" error={fields.name}>
+        <Input id="name" autoComplete="name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field label="Company" hint="Optional" htmlFor="company" error={fields.company}>
+        <Input
+          id="company"
+          autoComplete="organization"
+          maxLength={80}
+          value={company}
+          onChange={(e) => setCompany(e.target.value)}
+        />
       </Field>
       <Field label="Work email" htmlFor="email" error={fields.email}>
         <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </Field>
-      <Button type="submit" loading={pending}>
-        Continue
+      <div>
+        <label className="flex items-start gap-2.5 text-sm">
+          <input
+            type="checkbox"
+            required
+            checked={terms}
+            onChange={(e) => setTerms(e.target.checked)}
+            className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]"
+          />
+          <span className="text-muted">
+            I agree to the{" "}
+            <a href={TERMS_URL} target="_blank" rel="noreferrer" className="font-medium text-accent hover:underline">
+              Terms of Service
+            </a>{" "}
+            and{" "}
+            <a href={PRIVACY_URL} target="_blank" rel="noreferrer" className="font-medium text-accent hover:underline">
+              Privacy Policy
+            </a>
+            .
+          </span>
+        </label>
+        {fields.accepted_terms && <p className="mt-1 text-xs text-danger">{fields.accepted_terms}</p>}
+      </div>
+      <Button type="submit" loading={pending} disabled={!terms}>
+        Create account
       </Button>
+      <p className="-mt-1 text-center text-xs text-muted">
+        Signing up with Google also means you agree to the Terms and Privacy Policy.
+      </p>
       <p className="text-sm text-muted">
         Already have an account?{" "}
         <Link href="/login" className="font-medium text-accent hover:underline">

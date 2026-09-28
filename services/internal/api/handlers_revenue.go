@@ -209,12 +209,12 @@ func (a *API) statsFunnel(w http.ResponseWriter, r *http.Request, _ *auth.Sessio
 	if err != nil {
 		return err
 	}
-	res, err := a.analytics.Funnel(r.Context(), sc, q, f.Steps)
+	res, err := a.analytics.Funnel(r.Context(), sc, q, f.Steps, f.Window)
 	if err != nil {
 		return err
 	}
 	return writeSafe(w, privacy.Map(res, func(steps []analytics.FunnelStep) map[string]any {
-		return map[string]any{"funnel": map[string]any{"id": f.ID, "name": f.Name}, "steps": steps}
+		return map[string]any{"funnel": map[string]any{"id": f.ID, "name": f.Name, "window_seconds": f.Window}, "steps": steps}
 	}))
 }
 

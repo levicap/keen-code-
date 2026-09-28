@@ -1,20 +1,20 @@
 # Local development dependencies for Keen Analytics.
 # Usage: pnpm db:up   (from the repo root)
-name: secrito-dev
+name: keen-dev
 
 services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: secrito
-      POSTGRES_PASSWORD: secrito
-      POSTGRES_DB: secrito
+      POSTGRES_USER: keen
+      POSTGRES_PASSWORD: keen
+      POSTGRES_DB: keen
     ports:
       - "5432:5432"
     volumes:
       - pg-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U secrito -d secrito"]
+      test: ["CMD-SHELL", "pg_isready -U keen -d keen"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -22,9 +22,9 @@ services:
   clickhouse:
     image: clickhouse/clickhouse-server:25.8-alpine
     environment:
-      CLICKHOUSE_DB: secrito
-      CLICKHOUSE_USER: secrito
-      CLICKHOUSE_PASSWORD: secrito
+      CLICKHOUSE_DB: keen
+      CLICKHOUSE_USER: keen
+      CLICKHOUSE_PASSWORD: keen
       # Lets the admin user create the least-privilege collector/api/worker users.
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
     ports:
@@ -49,7 +49,7 @@ services:
 
   s3:
     # S3-compatible object storage for exports and backups (SeaweedFS, Apache-2.0).
-    # Dev credentials only: KEEN_OBJECT_STORE=s3://secrito:secrito-dev-secret@localhost:8333/secrito?insecure=true&create=true
+    # Dev credentials only: KEEN_OBJECT_STORE=s3://keen:keen-dev-secret@localhost:8333/keen?insecure=true&create=true
     image: chrislusf/seaweedfs:3.97
     command: ["server", "-dir=/data", "-ip.bind=0.0.0.0", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
     configs:
@@ -68,7 +68,7 @@ services:
 configs:
   s3-identities:
     content: |
-      {"identities": [{"name": "secrito", "credentials": [{"accessKey": "secrito", "secretKey": "secrito-dev-secret"}],
+      {"identities": [{"name": "keen", "credentials": [{"accessKey": "keen", "secretKey": "keen-dev-secret"}],
         "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
 
 volumes:

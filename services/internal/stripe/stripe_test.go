@@ -98,3 +98,26 @@ func TestChargeSettlement(t *testing.T) {
 		t.Fatalf("unexpanded fallback = %d %s", a, c)
 	}
 }
+
+func TestPaymentCountryReadsOnlyTheCode(t *testing.T) {
+	var c Charge
+	raw := `{"id":"ch_1","billing_details":{"name":"Ann","email":"a@b.c","address":{"line1":"1 Rue X","country":"fr"}},
+		"payment_method_details":{"card":{"last4":"4242","country":"DE"}}}`
+	if err := json.Unmarshal([]byte(raw), &c); err != nil {
+		t.Fatal(err)
+	}
+	if got := c.PaymentCountry(); got != "FR" {
+		t.Fatalf("billing country first: got %q", got)
+	}
+	c.BillingDetails.Address.Country = ""
+	if got := c.PaymentCountry(); got != "DE" {
+		t.Fatalf("card country fallback: got %q", got)
+	}
+	c.PaymentMethodDetails.Card.Country = "Germany"
+	if got := c.PaymentCountry(); got != "" {
+		t.Fatalf("non-codes ignored: got %q", got)
+	}
+	if b, _ := json.Marshal(c); strings.Contains(string(b), "Rue") || strings.Contains(string(b), "4242") || strings.Contains(string(b), "Ann") {
+		t.Fatalf("personal details decoded: %s", b)
+	}
+}

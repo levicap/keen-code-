@@ -38,6 +38,22 @@ type Query struct {
 	K        int // minimum group size
 }
 
+// withoutPageFilter drops the page filter: in funnels and journeys it would
+// remove the other steps of each visit instead of selecting visits.
+func (q Query) withoutPageFilter() Query {
+	if _, ok := q.Filters["page"]; !ok {
+		return q
+	}
+	f := make(map[string]string, len(q.Filters))
+	for k, v := range q.Filters {
+		if k != "page" {
+			f[k] = v
+		}
+	}
+	q.Filters = f
+	return q
+}
+
 // Filtered reports whether the query narrows to a segment. Filtered totals
 // are subject to the threshold; whole-site totals are not.
 func (q Query) Filtered() bool { return len(q.Filters) > 0 }

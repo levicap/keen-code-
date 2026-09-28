@@ -64,6 +64,7 @@ type API struct {
 	aiLimit   ratelimit.Limiter
 	refreshes ratelimit.Limiter
 	cookies   cookieConfig
+	google    *auth.Google
 	hasher    *ratelimit.KeyHasher
 	rt        *router
 	handler   http.Handler
@@ -90,8 +91,13 @@ func New(d Deps) *API {
 		aiLimit:   ratelimit.NewMemory(6, 3),
 		refreshes: ratelimit.NewMemory(2, 2),
 		cookies:   cookieConfig{domain: d.Config.CookieDomain, secure: d.Config.CookieSecure, ttl: d.Config.SessionTTL},
-		hasher:    ratelimit.NewKeyHasher(),
-		rt:        &router{mux: http.NewServeMux(), log: d.Log, tenants: tenant.NewResolver(d.Pool)},
+		google: &auth.Google{
+			ClientID:     d.Config.GoogleClientID,
+			ClientSecret: d.Config.GoogleClientSecret,
+			RedirectURL:  d.Config.PublicAPIURL + "/api/v1/auth/google/callback",
+		},
+		hasher: ratelimit.NewKeyHasher(),
+		rt:     &router{mux: http.NewServeMux(), log: d.Log, tenants: tenant.NewResolver(d.Pool)},
 	}
 	a.routes()
 	a.handler = httpx.Chain(a.rt.mux,
@@ -112,6 +118,10 @@ func (a *API) UseLLM(llm ai.LLM) {
 	a.analyst = &ai.Analyst{LLM: llm, Tools: a.aiTools, Model: a.cfg.AIModel, Log: a.log}
 }
 
+// UseGoogle replaces the Google OAuth settings; integration tests point it at
+// a fake Google.
+func (a *API) UseGoogle(g *auth.Google) { a.google = g }
+
 func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) { a.handler.ServeHTTP(w, r) }
 
 // Routes lists every registered route with its access level.
@@ -131,6 +141,9 @@ func (a *API) routes() {
 	rt.public("POST", "/api/v1/auth/login", a.login)
 	rt.public("POST", "/api/v1/auth/password/forgot", a.forgotPassword)
 	rt.public("POST", "/api/v1/auth/password/reset", a.resetPassword)
+	rt.public("GET", "/api/v1/auth/providers", a.authProviders)
+	rt.public("GET", "/api/v1/auth/google/start", a.googleStart)
+	rt.public("GET", "/api/v1/auth/google/callback", a.googleCallback)
 	rt.authed("POST", "/api/v1/auth/logout", a.logout)
 	rt.authed("GET", "/api/v1/auth/me", a.me)
 	rt.authed("DELETE", "/api/v1/auth/me", a.deleteAccount)
@@ -179,6 +192,8 @@ func (a *API) routes() {
 	rt.site("DELETE", "/api/v1/sites/{siteID}/funnels/{funnelID}", tenant.Admin, a.deleteFunnel)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/goals", tenant.Viewer, a.statsGoals)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/funnels/{funnelID}", tenant.Viewer, a.statsFunnel)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/journeys", tenant.Viewer, a.statsJourneys)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/geo-flows", tenant.Viewer, a.statsGeoFlows)
 
 	// Core Web Vitals
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/vitals", tenant.Viewer, a.statsVitals)

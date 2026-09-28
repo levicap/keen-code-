@@ -91,7 +91,7 @@ in the bucket:
 docker compose -f deploy/docker-compose.prod.yml stop api collector worker
 docker compose -f deploy/docker-compose.prod.yml exec backup restore.sh postgres 20260926T031700Z
 # ClickHouse restores into a database that must not exist: drop (or rename) the damaged one first
-docker compose -f deploy/docker-compose.prod.yml exec clickhouse clickhouse-client --user secrito --password "$CLICKHOUSE_PASSWORD" -q "DROP DATABASE secrito"
+docker compose -f deploy/docker-compose.prod.yml exec clickhouse clickhouse-client --user keen --password "$CLICKHOUSE_PASSWORD" -q "DROP DATABASE keen"
 docker compose -f deploy/docker-compose.prod.yml exec backup restore.sh clickhouse 20260926T031700Z
 docker compose -f deploy/docker-compose.prod.yml start api collector worker
 ```
