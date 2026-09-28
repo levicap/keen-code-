@@ -15,7 +15,9 @@
 name: secrito
 
 x-service-env: &service-env
-  KEEN_ENV: dev
+  KEEN_ENV: ${KEEN_ENV:-dev}
+  KEEN_COOKIE_SECURE: ${KEEN_COOKIE_SECURE:-false}
+  KEEN_COOKIE_DOMAIN: ${KEEN_COOKIE_DOMAIN:-}
   KEEN_PG_URL: postgres://secrito:secrito@postgres:5432/secrito?sslmode=disable
   KEEN_CH_URL: clickhouse://secrito:secrito@clickhouse:9000/secrito
   KEEN_APP_ORIGIN: ${KEEN_APP_ORIGIN:-http://localhost:3000}
@@ -30,8 +32,9 @@ x-service-env: &service-env
   KEEN_AI_MODEL: ${KEEN_AI_MODEL:-claude-opus-5}
 
 x-service: &service
-  build: ./services
+  # Built once by the migrate service below, then shared.
   image: keen/services
+  pull_policy: never
   restart: unless-stopped
   depends_on:
     migrate:
@@ -83,7 +86,10 @@ services:
       retries: 60
 
   migrate:
-    build: ./services
+    build:
+      context: ./services
+      args:
+        GO_BUILD_JOBS: ${GO_BUILD_JOBS:-1}
     image: keen/services
     command: ["migrate"]
     environment: *service-env

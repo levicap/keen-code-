@@ -27,8 +27,9 @@ x-service-env: &service-env
   KEEN_AI_MODEL: ${KEEN_AI_MODEL:-claude-opus-5}
 
 x-service: &service
-  build: ./services
+  # Built once by the migrate service below, then shared.
   image: keen/services
+  pull_policy: never
   restart: unless-stopped
   depends_on:
     migrate:
@@ -80,7 +81,10 @@ services:
       retries: 60
 
   migrate:
-    build: ./services
+    build:
+      context: ./services
+      args:
+        GO_BUILD_JOBS: ${GO_BUILD_JOBS:-1}
     image: keen/services
     command: ["migrate"]
     environment: *service-env
@@ -117,8 +121,9 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: http://localhost:8080
-        NEXT_PUBLIC_COLLECTOR_URL: http://localhost:8081
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+        NEXT_PUBLIC_COLLECTOR_URL: ${NEXT_PUBLIC_COLLECTOR_URL:-http://localhost:8081}
+        NEXT_PUBLIC_BASEMAP_URL: ${NEXT_PUBLIC_BASEMAP_URL:-/basemap/world-z5.pmtiles}
     restart: unless-stopped
     ports: ["3000:3000"]
     depends_on: [api]
