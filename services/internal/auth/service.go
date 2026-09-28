@@ -143,14 +143,20 @@ func (s *Service) StartSignup(ctx context.Context, email, name, company, clientK
 		return err
 	}
 	if exists {
-		s.sendAsync(mail.Message{
-			To:      email,
-			Subject: "You already have a Keen Analytics account",
-			Text: "Someone (hopefully you) tried to create a Keen Analytics account with this email address.\n\n" +
-				"You already have an account. Sign in: " + s.appOrigin + "/login\n" +
-				"Forgot your password? Reset it: " + s.appOrigin + "/forgot-password\n\n" +
-				"If this wasn't you, you can ignore this email.",
-		})
+		s.sendAsync(mail.Compose(s.appOrigin, mail.Email{
+			To:        email,
+			Subject:   "You already have a Keen Analytics account",
+			Preheader: "Sign in instead, or reset your password if you've forgotten it.",
+			Heading:   "You already have an account",
+			Intro: []string{
+				"Someone (hopefully you) tried to create a Keen Analytics account with this email address, but it already has one.",
+				"Forgot your password? Reset it at " + s.appOrigin + "/forgot-password",
+			},
+			ButtonLabel: "Sign in",
+			ButtonURL:   s.appOrigin + "/login",
+			Note:        "If this wasn't you, you can ignore this email. Nothing has changed on your account.",
+			Footer:      "You received this email because someone tried to sign up with this address.",
+		}))
 		return nil
 	}
 	token, hash := newToken()
@@ -159,13 +165,20 @@ func (s *Service) StartSignup(ctx context.Context, email, name, company, clientK
 		VALUES ($1, 'signup', $2, $3, $4, now(), $5)`, hash, email, name, company, time.Now().Add(signupTokenTTL)); err != nil {
 		return err
 	}
-	s.sendAsync(mail.Message{
-		To:      email,
-		Subject: "Confirm your email to finish creating your Keen Analytics account",
-		Text: "Welcome to Keen Analytics.\n\nConfirm your email and choose a password:\n" +
-			s.appOrigin + "/signup/complete?token=" + url.QueryEscape(token) + "\n\n" +
-			"This link expires in 24 hours. If you didn't request it, ignore this email.",
-	})
+	s.sendAsync(mail.Compose(s.appOrigin, mail.Email{
+		To:        email,
+		Subject:   "Confirm your email to finish creating your Keen Analytics account",
+		Preheader: "One click to confirm your email and choose a password.",
+		Heading:   "Welcome to Keen Analytics",
+		Intro: []string{
+			"Thanks for signing up. Confirm your email address and choose a password to finish creating your account.",
+			"Then add your website and see where your revenue comes from — without tracking people.",
+		},
+		ButtonLabel: "Confirm email and choose a password",
+		ButtonURL:   s.appOrigin + "/signup/complete?token=" + url.QueryEscape(token),
+		Note:        "This link expires in 24 hours. If you didn't sign up, ignore this email and no account will be created.",
+		Footer:      "You received this email because this address was used to sign up for Keen Analytics.",
+	}))
 	return nil
 }
 
@@ -343,12 +356,17 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email, clientKey str
 		VALUES ($1, 'reset_password', $2, $3, $4)`, hash, email, userID, time.Now().Add(resetTokenTTL)); err != nil {
 		return err
 	}
-	s.sendAsync(mail.Message{
-		To:      email,
-		Subject: "Reset your Keen Analytics password",
-		Text: "Choose a new password:\n" + s.appOrigin + "/reset-password?token=" + url.QueryEscape(token) + "\n\n" +
-			"This link expires in 1 hour. If you didn't request it, ignore this email; your password is unchanged.",
-	})
+	s.sendAsync(mail.Compose(s.appOrigin, mail.Email{
+		To:          email,
+		Subject:     "Reset your Keen Analytics password",
+		Preheader:   "Choose a new password. The link expires in 1 hour.",
+		Heading:     "Reset your password",
+		Intro:       []string{"We received a request to reset the password for your Keen Analytics account. Choose a new one below."},
+		ButtonLabel: "Choose a new password",
+		ButtonURL:   s.appOrigin + "/reset-password?token=" + url.QueryEscape(token),
+		Note:        "This link expires in 1 hour and works once. If you didn't request it, ignore this email; your password is unchanged.",
+		Footer:      "You received this email because a password reset was requested for this address.",
+	}))
 	return nil
 }
 

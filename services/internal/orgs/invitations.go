@@ -69,13 +69,29 @@ func (s *Service) Invite(ctx context.Context, sc tenant.Scope, email string, rol
 	if err != nil {
 		return Invitation{}, err
 	}
-	s.auth.SendMail(mail.Message{
-		To:      email,
-		Subject: "You've been invited to " + orgName + " on Keen Analytics",
-		Text: "You've been invited to join " + orgName + " on Keen Analytics as " + string(role) + ".\n\n" +
-			"Accept the invitation:\n" + s.app + "/invite?token=" + url.QueryEscape(token) + "\n\n" +
-			"This link expires in 7 days.",
-	})
+	roleLabel := func(r tenant.Role) string {
+		switch r {
+		case tenant.Owner:
+			return "an owner"
+		case tenant.Admin:
+			return "an admin"
+		}
+		return "a viewer"
+	}
+	s.auth.SendMail(mail.Compose(s.app, mail.Email{
+		To:        email,
+		Subject:   "You've been invited to " + orgName + " on Keen Analytics",
+		Preheader: "Join " + orgName + " to see its websites' analytics.",
+		Heading:   "Join " + orgName,
+		Intro: []string{
+			"You've been invited to join " + orgName + " on Keen Analytics as " + roleLabel(role) + ".",
+			"Keen Analytics shows which traffic brings revenue, without tracking people.",
+		},
+		ButtonLabel: "Accept the invitation",
+		ButtonURL:   s.app + "/invite?token=" + url.QueryEscape(token),
+		Note:        "This invitation expires in 7 days. If you weren't expecting it, you can ignore this email.",
+		Footer:      "You received this email because a member of " + orgName + " invited this address.",
+	}))
 	return inv, nil
 }
 

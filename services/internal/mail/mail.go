@@ -20,6 +20,7 @@ type Message struct {
 	To      string
 	Subject string
 	Text    string
+	HTML    string // optional; sent alongside Text as multipart/alternative
 }
 
 type Mailer interface {
@@ -96,14 +97,7 @@ func (m *SMTPMailer) Send(ctx context.Context, msg Message) error {
 	if err != nil {
 		return err
 	}
-	body := "From: " + m.from + "\r\n" +
-		"To: " + msg.To + "\r\n" +
-		"Subject: " + msg.Subject + "\r\n" +
-		"Date: " + time.Now().UTC().Format(time.RFC1123Z) + "\r\n" +
-		"MIME-Version: 1.0\r\n" +
-		"Content-Type: text/plain; charset=utf-8\r\n\r\n" +
-		strings.ReplaceAll(msg.Text, "\n", "\r\n")
-	if _, err := w.Write([]byte(body)); err != nil {
+	if _, err := w.Write(encode(m.from, msg, time.Now())); err != nil {
 		return err
 	}
 	if err := w.Close(); err != nil {
