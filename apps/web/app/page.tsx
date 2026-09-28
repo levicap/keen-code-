@@ -74,6 +74,7 @@ export default function Home() {
               ["#globe", "Live globe"],
               ["#how", "How it works"],
               ["#privacy", "Privacy"],
+              ["/docs", "Docs"],
             ].map(([href, label]) => (
               <a key={href} href={href} className="text-sm font-semibold text-muted transition-colors hover:text-accent">
                 {label}
@@ -257,6 +258,9 @@ export default function Home() {
             <a href="#how" className="transition-colors hover:text-accent">
               How it works
             </a>
+            <Link href="/docs" className="transition-colors hover:text-accent">
+              Install guide
+            </Link>
             <Link href="/login" className="transition-colors hover:text-accent">
               Log in
             </Link>
