@@ -6,8 +6,10 @@
 #   apps/web/public/fonts/<font>/<range>.pbf   Noto Sans glyphs for country labels (SIL OFL 1.1)
 #
 # Requires the pmtiles CLI: go install github.com/protomaps/go-pmtiles@latest
-# In production, upload world-z5.pmtiles to object storage/CDN and set
-# NEXT_PUBLIC_BASEMAP_URL to its URL (the server must support HTTP Range requests).
+# The output is committed, so production builds include it; rerun only to
+# refresh the map data. Alternatively, upload world-z5.pmtiles to object
+# storage/CDN and set NEXT_PUBLIC_BASEMAP_URL to its URL (the server must
+# support HTTP Range requests and CORS).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"

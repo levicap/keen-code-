@@ -22,7 +22,5 @@ exports/
 .DS_Store
 Thumbs.db
 
-# Self-hosted basemap (regenerate with tools/basemap/fetch.sh)
-apps/web/public/basemap/
 deploy/data/
 apps/web/public/maplibre/
