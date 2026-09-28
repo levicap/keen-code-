@@ -74,7 +74,7 @@ services:
 
   mailpit:
     image: axllent/mailpit:latest
-    ports: ["8025:8025"]
+    ports: ["127.0.0.1:8025:8025"]
 
   s3:
     # S3-compatible storage for exports (SeaweedFS). Dev credentials only.
@@ -106,7 +106,7 @@ services:
     <<: *service
     command: ["api"]
     environment: *service-env
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]
 
   collector:
     <<: *service
@@ -118,7 +118,7 @@ services:
       # sends one per simulated visitor): KEEN_TRUST_PROXY=true.
       KEEN_TRUST_PROXY: ${KEEN_TRUST_PROXY:-false}
     volumes: ["./deploy/data:/data:ro"]
-    ports: ["8081:8081"]
+    ports: ["127.0.0.1:8081:8081"]
 
   worker:
     <<: *service
