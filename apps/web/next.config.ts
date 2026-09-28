@@ -50,7 +50,16 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname, "../.."),
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    // The dashboard and account flows are private: keep them out of search
+    // results even if a link to them is found.
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      ...["/app/:path*", "/app", "/login", "/forgot-password", "/reset-password", "/invite", "/signup/complete"].map((source) => ({
+        source,
+        headers: noindex,
+      })),
+    ];
   },
 };
 

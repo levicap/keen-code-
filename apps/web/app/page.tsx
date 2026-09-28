@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { JsonLd } from "@/components/json-ld";
 import { Logo } from "@/components/ui";
+import { DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { LandingHeaderActions, PrimaryCTA } from "./landing-auth";
 import { LandingGlobe } from "./landing-globe";
 import { AccountDeletedNotice } from "./landing-notice";
@@ -100,6 +102,23 @@ const STEPS: { n: string; title: string; body: string }[] = [
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col overflow-x-hidden">
+      <JsonLd
+        data={{
+          "@graph": [
+            {
+              "@type": "SoftwareApplication",
+              name: SITE_NAME,
+              url: SITE_URL,
+              applicationCategory: "BusinessApplication",
+              operatingSystem: "Web",
+              description: DESCRIPTION,
+              image: `${SITE_URL}/opengraph-image`,
+            },
+            { "@type": "Organization", name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}/logo.png` },
+            { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
+          ],
+        }}
+      />
       <Suspense>
         <AccountDeletedNotice />
       </Suspense>

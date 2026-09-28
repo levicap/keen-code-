@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { JsonLd } from "@/components/json-ld";
 import { DocsShell, Section, Tip, type TocItem } from "../shell";
 
 export const metadata: Metadata = {
-  title: "Using Keen Analytics — platform guide",
-  description: "How to use the Keen Analytics dashboard: traffic, pages, revenue, goals, funnels, journeys, geography, performance, the AI analyst, privacy and settings.",
+  title: "Platform guide: using the dashboard",
+  description:
+    "How to use Keen Analytics: traffic, pages, revenue, goals, funnels, journeys, geography, performance, the AI analyst, the privacy center and site settings.",
+  alternates: { canonical: "/docs/guide" },
+  openGraph: { type: "article", url: "/docs/guide", title: "Platform guide: using the dashboard · Keen Analytics", images: ["/opengraph-image"] },
+  twitter: { card: "summary_large_image", images: ["/opengraph-image"] },
 };
 
 const TOC: TocItem[] = [
@@ -31,9 +36,34 @@ const TOC: TocItem[] = [
   { id: "faq", label: "Common questions" },
 ];
 
+// Plain-text copy of the "Common questions" section for search engines
+// (FAQPage structured data). Keep it in sync with the section below.
+const FAQ_LD: [string, string][] = [
+  [
+    "How are visitors counted without cookies?",
+    "In cookieless mode, the collector turns each visit's address and browser into an anonymous code using a secret that changes every day and is then deleted. The same person is recognised within a day but not across days, and never across different websites. Nothing is stored in the visitor's browser.",
+  ],
+  [
+    "Why are my numbers different from other analytics tools?",
+    "Ad blockers, the one-day visitor window, bot filtering and not counting localhost all play a part. Trends and comparisons are what matter most, and they stay consistent over time.",
+  ],
+  ["How do I stop counting my own visits?", "Call ignoreThisBrowser() once in your browser (see the install guide). Visits from localhost are never counted."],
+  [
+    "Can I see what one visitor did?",
+    "No. Keen Analytics never stores or shows individual timelines, recordings or paths — only patterns shared by enough visitors.",
+  ],
+  ["Where do I get help installing?", "The install guide covers the script tag, the npm package and every major framework."],
+];
+
 export default function GuidePage() {
   return (
     <DocsShell current="/docs/guide" toc={TOC}>
+      <JsonLd
+        data={{
+          "@type": "FAQPage",
+          mainEntity: FAQ_LD.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+        }}
+      />
       <p className="text-sm font-semibold tracking-wide text-accent uppercase">Platform guide</p>
       <h1 className="mt-2 text-4xl font-extrabold tracking-tight">Using Keen Analytics</h1>
       <p className="mt-4 text-lg text-muted">

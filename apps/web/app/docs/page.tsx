@@ -5,8 +5,12 @@ import { CodeBlock } from "./code-block";
 import { DocsShell, Section, type TocItem } from "./shell";
 
 export const metadata: Metadata = {
-  title: "Install Keen Analytics — script tag or npm package",
-  description: "Add privacy-first analytics to any website: a one-line script tag, or the keen-analytics npm package for React, Next.js, Vue, Angular and more.",
+  title: "Install guide: script tag & npm package",
+  description:
+    "Add Keen Analytics to any website: a one-line script tag, or the keen-analytics npm package for React, Next.js, Vue, Angular, Svelte and more. Custom events, Stripe revenue attribution and server-side events.",
+  alternates: { canonical: "/docs" },
+  openGraph: { type: "article", url: "/docs", title: "Install guide: script tag & npm package · Keen Analytics", images: ["/opengraph-image"] },
+  twitter: { card: "summary_large_image", images: ["/opengraph-image"] },
 };
 
 const HOST = COLLECTOR_URL;
