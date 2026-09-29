@@ -1,49 +1,47 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api, API_URL } from "./api";
+import { api } from "./api";
 import type { Realtime } from "./stats";
 
-// useRealtime streams snapshots over server-sent events and falls back to
-// polling if the stream can't be kept open (e.g. a proxy buffers it).
+// How often the Realtime page (globe, lists and live visitors) refreshes.
+export const REALTIME_REFRESH_MS = 30_000;
+
+// useRealtime loads a realtime snapshot now and then every
+// REALTIME_REFRESH_MS. It pauses while the tab is hidden and refreshes as
+// soon as it's visible again.
 export function useRealtime(siteId: string) {
   const [data, setData] = useState<Realtime | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let closed = false;
-    let pollTimer: ReturnType<typeof setTimeout> | undefined;
-    let failures = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const poll = async () => {
+    const load = async () => {
+      clearTimeout(timer);
       try {
-        setData(await api<Realtime>("GET", `/api/v1/sites/${siteId}/stats/realtime`));
-        setError(null);
+        const snap = await api<Realtime>("GET", `/api/v1/sites/${siteId}/stats/realtime`);
+        if (!closed) {
+          setData(snap);
+          setError(null);
+        }
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Realtime data unavailable.");
+        if (!closed) setError(e instanceof Error ? e.message : "Realtime data unavailable.");
       }
-      if (!closed) pollTimer = setTimeout(poll, 5000);
+      if (!closed && !document.hidden) timer = setTimeout(load, REALTIME_REFRESH_MS);
+    };
+    const onVisibility = () => {
+      if (!document.hidden) load();
+      else clearTimeout(timer);
     };
 
-    const es = new EventSource(`${API_URL}/api/v1/sites/${siteId}/stats/realtime/stream`, { withCredentials: true });
-    es.addEventListener("snapshot", (ev) => {
-      failures = 0;
-      setError(null);
-      setData(JSON.parse((ev as MessageEvent).data));
-    });
-    es.onerror = () => {
-      // The server ends streams every few minutes; EventSource reconnects on
-      // its own. Repeated failures mean streaming doesn't work here.
-      if (++failures >= 3) {
-        es.close();
-        if (!closed && !pollTimer) poll();
-      }
-    };
-
+    load();
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       closed = true;
-      es.close();
-      clearTimeout(pollTimer);
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [siteId]);
 

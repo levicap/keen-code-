@@ -124,10 +124,10 @@ export type LiveVisit = {
   started: string;
   last_seen: string;
 };
-// Visits active right now, one per row. Only enabled when the site shows
+// Visits active right now, one per row, refreshed with the globe (30 s). Only enabled when the site shows
 // small groups (minimum group size 1); otherwise { enabled: false }.
 export const useLiveVisits = (siteId: string) =>
-  useStat<{ enabled: boolean; visits: LiveVisit[] }>(siteId, "stats/realtime/visits", "", { refetchInterval: 10_000 });
+  useStat<{ enabled: boolean; visits: LiveVisit[] }>(siteId, "stats/realtime/visits", "", { refetchInterval: 30_000 });
 
 // A realtime snapshot, polled (the dashboard itself uses the live stream).
 export const useRealtimeSnapshot = (siteId: string) =>
