@@ -357,6 +357,11 @@ function ShareSection({ site, disabled }: { site: Site; disabled: boolean }) {
   );
 }
 
+// digits keeps only digits and drops leading zeros ("01" becomes "1").
+function digits(v: string) {
+  return v.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 4);
+}
+
 function useSiteUpdate(siteId: string) {
   const qc = useQueryClient();
   const submit = useSubmit();
@@ -477,9 +482,12 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
   const u = useSiteUpdate(site.id);
   const [mode, setMode] = useState(site.identity_mode);
   const [ttl, setTtl] = useState(site.first_party_ttl_days);
-  const [k, setK] = useState(site.k_threshold);
-  const [rawDays, setRawDays] = useState(site.raw_retention_days);
-  const [aggMonths, setAggMonths] = useState(site.agg_retention_months);
+  // Kept as typed text (digits only, no leading zeros) so the fields never
+  // show "01"; converted to numbers when saving.
+  const [kText, setK] = useState(String(site.k_threshold));
+  const [rawText, setRawDays] = useState(String(site.raw_retention_days));
+  const [aggText, setAggMonths] = useState(String(site.agg_retention_months));
+  const k = Number(kText);
   const [gpc, setGpc] = useState(site.respect_gpc);
   const [vitals, setVitals] = useState(site.vitals_enabled);
   const [aiOn, setAiOn] = useState(site.ai_enabled);
@@ -494,8 +502,8 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
             identity_mode: mode,
             first_party_ttl_days: ttl,
             k_threshold: k,
-            raw_retention_days: rawDays,
-            agg_retention_months: aggMonths,
+            raw_retention_days: Number(rawText),
+            agg_retention_months: Number(aggText),
             respect_gpc: gpc,
             vitals_enabled: vitals,
             ai_enabled: aiOn,
@@ -532,13 +540,13 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
             error={u.fields.k_threshold}
             hint="Segments with fewer visitors show “Not enough data”. Default 5; 1 turns hiding off."
           >
-            <Input id="k" type="number" min={1} max={1000} value={k} onChange={(e) => setK(Number(e.target.value))} />
+            <Input id="k" inputMode="numeric" value={kText} onChange={(e) => setK(digits(e.target.value))} />
           </Field>
           <Field label="Raw event retention (days)" htmlFor="raw" error={u.fields.raw_retention_days} hint="Default 90.">
-            <Input id="raw" type="number" min={1} max={760} value={rawDays} onChange={(e) => setRawDays(Number(e.target.value))} />
+            <Input id="raw" inputMode="numeric" value={rawText} onChange={(e) => setRawDays(digits(e.target.value))} />
           </Field>
           <Field label="Aggregate retention (months)" htmlFor="agg" error={u.fields.agg_retention_months} hint="Default 24.">
-            <Input id="agg" type="number" min={1} max={25} value={aggMonths} onChange={(e) => setAggMonths(Number(e.target.value))} />
+            <Input id="agg" inputMode="numeric" value={aggText} onChange={(e) => setAggMonths(digits(e.target.value))} />
           </Field>
         </fieldset>
         {k === 1 && (
