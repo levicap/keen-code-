@@ -13,6 +13,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.103.2
         version: 5.103.2(react@19.2.8)
+      keen-analytics:
+        specifier: workspace:*
+        version: link:../../packages/keen-analytics
       maplibre-gl:
         specifier: ^6.11.2
         version: 6.11.2

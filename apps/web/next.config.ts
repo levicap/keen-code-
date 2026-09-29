@@ -4,6 +4,8 @@ import path from "node:path";
 const isDev = process.env.NODE_ENV === "development";
 const apiURL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 const basemap = process.env.NEXT_PUBLIC_BASEMAP_URL ?? "";
+// Our own tracker (see lib/site.ts): loaded from and reporting to the collector.
+const keenHost = process.env.NEXT_PUBLIC_KEEN_SITE_ID === "" ? "" : (process.env.NEXT_PUBLIC_KEEN_HOST ?? "https://c.getkeen.cc");
 const origin = (u: string) => {
   try {
     return new URL(u).origin;
@@ -19,11 +21,11 @@ const secure = apiURL.startsWith("https://");
 // statically rendered.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${origin(keenHost)}`.trim(),
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",
-  `connect-src 'self' ${origin(apiURL)} ${origin(basemap)}`.trim(),
+  `connect-src 'self' ${origin(apiURL)} ${origin(basemap)} ${origin(keenHost)}`.replace(/\s+/g, " ").trim(),
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

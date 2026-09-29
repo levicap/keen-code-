@@ -6,7 +6,9 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
 COPY tracker/package.json tracker/
+COPY packages/keen-analytics/package.json packages/keen-analytics/
 RUN pnpm install --frozen-lockfile --filter @keen/web...
+COPY packages/keen-analytics packages/keen-analytics
 COPY apps/web apps/web
 
 # Public URLs are compiled into the client bundle.
