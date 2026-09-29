@@ -29,10 +29,10 @@ import {
 } from "@/lib/stats";
 
 // A site's public dashboard: read-only, no account needed. The API behind
-// /api/v1/share/<token> serves only aggregated traffic reports (revenue if
-// the owner opted in) and always hides groups under 5 visitors.
+// /api/v1/share/<token> serves traffic reports (revenue if the owner opted
+// in), hiding small groups the same way as the site's own dashboard.
 
-type ShareInfo = { name: string; domain: string; timezone: string; currency: string; revenue: boolean };
+type ShareInfo = { name: string; domain: string; timezone: string; currency: string; revenue: boolean; min_group: number };
 
 export default function SharePage() {
   return (
@@ -89,7 +89,11 @@ function Share() {
 
       <footer className="border-t border-border/60 py-6">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-xs text-muted sm:flex-row sm:px-6">
-          <p>Aggregated statistics only. Groups of fewer than 5 visitors are hidden, and no visitor is tracked across sites.</p>
+          <p>
+            {info.data && info.data.min_group > 1
+              ? `No cookies, no tracking across sites. Groups of fewer than ${info.data.min_group} visitors are hidden.`
+              : "No cookies, no tracking across sites."}
+          </p>
           <Link href="/" className="flex items-center gap-1.5 font-medium hover:text-accent">
             Powered by
             {/* eslint-disable-next-line @next/next/no-img-element -- tiny static brand mark */}

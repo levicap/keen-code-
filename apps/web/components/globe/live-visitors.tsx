@@ -73,12 +73,18 @@ function SourceIcon({ source }: { source: string }) {
   );
 }
 
-export function LiveVisitors({ visits }: { visits: LiveVisit[] }) {
+export function LiveVisitors({ visits, highlight }: { visits: LiveVisit[]; highlight?: string | null }) {
   if (visits.length === 0) return <p className="px-2 py-6 text-center text-sm text-muted">No one on your site right now.</p>;
   return (
     <ul className="divide-y divide-border/60">
       {visits.map((v) => (
-        <li key={v.key} className="flex items-center gap-3 px-1.5 py-2.5">
+        <li
+          key={v.key}
+          ref={(el) => {
+            if (el && v.key === highlight) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }}
+          className={`flex items-center gap-3 rounded-lg px-1.5 py-2.5 transition-colors ${v.key === highlight ? "bg-accent/10" : ""}`}
+        >
           <span className="relative shrink-0">
             <span
               aria-hidden

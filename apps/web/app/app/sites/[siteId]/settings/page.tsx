@@ -310,8 +310,8 @@ function ShareSection({ site, disabled }: { site: Site; disabled: boolean }) {
         <span>
           <span className="font-medium">Enable the public dashboard</span>
           <span className="block text-muted">
-            Visitors, pages, sources, locations and devices. Goals, funnels, the AI analyst and settings are never shared. Groups
-            under 5 visitors are always hidden on the public page, even if this site shows smaller groups to you.
+            Visitors, pages, sources, locations and devices. Goals, funnels, the AI analyst and settings are never shared. The
+            public page hides small groups the same way you’ve set above, so with hiding off, single visitors appear there too.
           </span>
         </span>
       </label>

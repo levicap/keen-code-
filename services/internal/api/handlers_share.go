@@ -17,21 +17,7 @@ import (
 // (goals, funnels, AI, settings, exports), and revenue only if the owner
 // chose to include it.
 
-// PublicMinK is the smallest group a public dashboard may show, whatever the
-// site's own setting: a link can travel anywhere, so single visitors must
-// never be visible through it.
-const PublicMinK = 5
-
 type sharedKey struct{}
-
-// effectiveK is the site's minimum group size, raised to PublicMinK on
-// public dashboards.
-func effectiveK(r *http.Request, site sites.Site) int {
-	if _, ok := r.Context().Value(sharedKey{}).(sites.Site); ok {
-		return max(site.KThreshold, PublicMinK)
-	}
-	return site.KThreshold
-}
 
 // sharedLimiter bounds requests per client to public dashboards.
 var sharedLimiter = ratelimit.NewMemory(120, 60)
@@ -72,6 +58,8 @@ func (a *API) shareInfo(w http.ResponseWriter, r *http.Request, _ *auth.Session,
 		"timezone": site.Timezone,
 		"currency": site.Currency,
 		"revenue":  site.ShareRevenue,
+		// Groups smaller than this are hidden (1: nothing is hidden).
+		"min_group": site.KThreshold,
 	})
 	return nil
 }

@@ -2,11 +2,11 @@
 
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Centroids, GlobeHandle } from "@/components/globe/globe";
 import { locationKey, locationLabel } from "@/components/globe/globe";
 import { Alert, Spinner } from "@/components/ui";
-import { LiveVisitors } from "@/components/globe/live-visitors";
+import { LiveVisitors, visitName } from "@/components/globe/live-visitors";
 import { LocationCard } from "@/components/globe/location-card";
 import { useRealtime } from "@/lib/realtime";
 import { flag, fmtInt, useLiveVisits, type GeoLocation, type Realtime } from "@/lib/stats";
@@ -34,6 +34,17 @@ export default function RealtimePage() {
   const live = useLiveVisits(siteId).data;
   const [panel, setPanel] = useState<"visitors" | "places">("visitors");
   const showVisitors = !!live?.enabled && panel === "visitors";
+  const [highlight, setHighlight] = useState<string | null>(null);
+  // With hiding off, the globe shows each visitor on their own.
+  const people = useMemo(
+    () =>
+      live?.enabled
+        ? live.visits
+            .filter((v) => v.country)
+            .map((v) => ({ id: v.key, title: visitName(v.key), country: v.country, region: v.region || undefined, visitors: 1 }))
+        : null,
+    [live],
+  );
 
   const list = (
     <>
@@ -78,12 +89,19 @@ export default function RealtimePage() {
     // Full-page globe: fills the window below the top bar, edge to edge.
     <div className="fixed inset-x-0 top-16 bottom-0 z-0">
       <Globe
-        locations={locations}
+        locations={people ?? locations}
         onReady={(h, c) => {
           globe.current = h;
           setCentroids(c);
         }}
-        onSelect={(location, label) => setSelected({ location, label })}
+        onSelect={(location, label) => {
+          if (location.id) {
+            setPanel("visitors");
+            setHighlight(location.id);
+          } else {
+            setSelected({ location, label });
+          }
+        }}
       />
 
       {/* Live counter */}
@@ -153,7 +171,7 @@ export default function RealtimePage() {
         </div>
         {showVisitors ? (
           <div className="flex-1 overflow-y-auto">
-            <LiveVisitors visits={live!.visits} />
+            <LiveVisitors visits={live!.visits} highlight={highlight} />
           </div>
         ) : (
           <ul className="flex-1 space-y-0.5 overflow-y-auto">{list}</ul>

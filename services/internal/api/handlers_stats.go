@@ -37,7 +37,7 @@ func parseQuery(r *http.Request, site sites.Site, now time.Time) (analytics.Quer
 	}
 	local := now.In(tz)
 	today := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, tz)
-	q := analytics.Query{TZ: tz, K: effectiveK(r, site), Filters: analytics.ParseFilters(r.URL.Query())}
+	q := analytics.Query{TZ: tz, K: site.KThreshold, Filters: analytics.ParseFilters(r.URL.Query())}
 	interval := "day"
 
 	switch period := r.URL.Query().Get("period"); period {
@@ -150,7 +150,7 @@ func (a *API) statsRealtime(w http.ResponseWriter, r *http.Request, _ *auth.Sess
 	if err != nil {
 		return err
 	}
-	res, err := a.analytics.Realtime(r.Context(), sc, effectiveK(r, site), time.Now())
+	res, err := a.analytics.Realtime(r.Context(), sc, site.KThreshold, time.Now())
 	if err != nil {
 		return err
 	}
@@ -165,7 +165,7 @@ func (a *API) statsLiveVisits(w http.ResponseWriter, r *http.Request, _ *auth.Se
 	if err != nil {
 		return err
 	}
-	if effectiveK(r, site) > 1 {
+	if site.KThreshold > 1 {
 		httpx.JSON(w, http.StatusOK, map[string]any{"enabled": false, "visits": []any{}})
 		return nil
 	}
@@ -203,7 +203,7 @@ func (a *API) statsRealtimeStream(w http.ResponseWriter, r *http.Request, _ *aut
 	tick := time.NewTicker(streamInterval)
 	defer tick.Stop()
 	for {
-		snap, err := a.analytics.Realtime(ctx, sc, effectiveK(r, site), time.Now())
+		snap, err := a.analytics.Realtime(ctx, sc, site.KThreshold, time.Now())
 		if err != nil {
 			if ctx.Err() == nil {
 				a.log.Error("realtime stream", "site_id", sc.SiteID, "err", err)

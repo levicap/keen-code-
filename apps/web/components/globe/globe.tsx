@@ -110,15 +110,34 @@ function updateMarkerVisibility(map: MLMap, list: Iterable<{ marker: Marker; el:
 
 export type GlobeHandle = { flyTo: (l: GeoLocation) => void };
 
+// A marker's data: a group of visitors at a place, or (with id) one visit,
+// placed near its country or region's centre.
+export type GlobeLocation = GeoLocation & { id?: string; title?: string };
+
+// Small deterministic offsets so single visitors in the same place don't
+// stack on top of each other. Still country/region-level: never a real position.
+function hashOf(s: string) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+function spread(id: string, [lng, lat]: [number, number]): [number, number] {
+  const h = hashOf(id);
+  const angle = ((h % 360) * Math.PI) / 180;
+  const r = 0.6 + ((h >>> 9) % 100) / 70; // 0.6 to 2 degrees
+  return [lng + (r * Math.cos(angle)) / Math.max(0.3, Math.cos((lat * Math.PI) / 180)), lat + r * Math.sin(angle)];
+}
+const PERSON_COLORS = ["#7c78f5", "#1da391", "#e0703f", "#e5484d", "#3b82f6", "#d946ef", "#eab308", "#14b8a6"];
+
 export default function Globe({
   locations,
   onReady,
   onSelect,
 }: {
-  locations: GeoLocation[];
+  locations: GlobeLocation[];
   onReady?: (h: GlobeHandle, centroids: Centroids) => void;
-  /** Called when a location's avatar is clicked. */
-  onSelect?: (l: GeoLocation, label: string) => void;
+  /** Called when a marker is clicked. */
+  onSelect?: (l: GlobeLocation, label: string) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
@@ -263,14 +282,22 @@ export default function Globe({
     for (const l of locations) {
       const c = (l.region && centroids.regions[l.region]) || centroids.countries[l.country];
       if (!c) continue;
-      const key = locationKey(l);
+      const key = l.id ? `v:${l.id}` : locationKey(l);
       next.set(key, l.visitors);
       const prev = prevCounts.current.get(key) ?? 0;
       if (l.visitors > prev && !reducedMotion) pulses.current.set(key, performance.now());
+      const place = locationLabel(l, centroids);
       features.push({
         type: "Feature",
-        geometry: { type: "Point", coordinates: [c[0], c[1]] },
-        properties: { key, visitors: l.visitors, label: locationLabel(l, centroids), country: l.country, region: l.region ?? "" },
+        geometry: { type: "Point", coordinates: l.id ? spread(l.id, [c[0], c[1]]) : [c[0], c[1]] },
+        properties: {
+          key,
+          id: l.id ?? "",
+          visitors: l.visitors,
+          label: l.title ? `${l.title} · ${place}` : place,
+          country: l.country,
+          region: l.region ?? "",
+        },
       });
     }
     prevCounts.current = next;
@@ -278,15 +305,17 @@ export default function Globe({
 
     // Avatar markers: one per location group, sized by visitors.
     for (const f of features) {
-      const { key, visitors, label, country, region } = f.properties as {
+      const { key, id, visitors, label, country, region } = f.properties as {
         key: string;
+        id: string;
         visitors: number;
         label: string;
         country: string;
         region: string;
       };
       const coords = (f.geometry as unknown as { coordinates: [number, number] }).coordinates;
-      const size = Math.round(38 + Math.min(26, Math.sqrt(visitors) * 3.5)); // figure height
+      // Figure height: grows with the group; one person is a fixed size.
+      const size = id ? 40 : Math.round(38 + Math.min(26, Math.sqrt(visitors) * 3.5));
       let m = markers.current.get(key);
       if (!m) {
         const el = document.createElement("button");
@@ -295,6 +324,10 @@ export default function Globe({
         el.innerHTML = FIGURE_SVG;
         const badge = document.createElement("span");
         badge.className = "globe-avatar-badge";
+        if (id) {
+          badge.hidden = true; // a single person needs no count
+          el.style.color = PERSON_COLORS[hashOf(id) % PERSON_COLORS.length];
+        }
         el.appendChild(badge);
         el.addEventListener("mouseenter", () => {
           const pt = map.project(coords);
@@ -304,7 +337,7 @@ export default function Globe({
         el.addEventListener("click", () => {
           interacting.current = Date.now();
           setTooltip(null);
-          onSelectRef.current?.({ country, region: region || undefined, visitors: Number(el.dataset.visitors) }, label);
+          onSelectRef.current?.({ id: id || undefined, country, region: region || undefined, visitors: Number(el.dataset.visitors) }, label);
           map.flyTo({ center: coords, zoom: Math.max(map.getZoom(), key.includes("/") ? 4 : 3), essential: true });
         });
         const marker = new Marker({ element: el, anchor: "bottom", opacityWhenCovered: "0" }).setLngLat(coords).addTo(map);
@@ -315,7 +348,7 @@ export default function Globe({
       m.el.dataset.visitors = String(visitors);
       m.el.style.setProperty("--size", `${size}px`);
       m.el.dataset.size = String(size);
-      m.el.setAttribute("aria-label", `${label}: ${fmtInt(visitors)} ${visitors === 1 ? "visitor" : "visitors"}`);
+      m.el.setAttribute("aria-label", id ? label : `${label}: ${fmtInt(visitors)} ${visitors === 1 ? "visitor" : "visitors"}`);
       m.badge.textContent = visitors > 999 ? `${Math.round(visitors / 100) / 10}k` : String(visitors);
       if (grew && !reducedMotion) {
         m.el.classList.remove("bump");

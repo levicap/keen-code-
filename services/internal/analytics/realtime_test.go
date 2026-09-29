@@ -43,3 +43,21 @@ func TestGeoSnapshotEmpty(t *testing.T) {
 		t.Fatalf("empty snapshot = %+v", snap)
 	}
 }
+
+// With hiding off (k = 1) every place is listed, even a single visitor.
+func TestGeoSnapshotShowsSingleVisitorsWhenHidingIsOff(t *testing.T) {
+	snap := GeoSnapshotFrom([]geoCount{
+		{Country: "FR", Visitors: 1},
+		{Country: "DE", Region: "DE-BY", Visitors: 1},
+	}, 1).Value()
+	if len(snap.Locations) != 2 || snap.OtherVisitors == nil || *snap.OtherVisitors != 0 {
+		t.Fatalf("snapshot = %+v", snap)
+	}
+	got := map[string]bool{}
+	for _, l := range snap.Locations {
+		got[l.Country+"/"+l.Region] = l.Visitors == 1
+	}
+	if !got["FR/"] || !got["DE/DE-BY"] {
+		t.Fatalf("locations = %+v", snap.Locations)
+	}
+}

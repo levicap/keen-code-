@@ -49,9 +49,13 @@ func TestPublicDashboard(t *testing.T) {
 	if ov := anon.must(http.StatusOK, "GET", pub+"/stats/overview?period=today", nil).Body["current"].(map[string]any); ov["visitors"].(float64) != 9 {
 		t.Fatalf("public overview = %v", ov)
 	}
-	// Public viewers never see groups under 5, whatever the site's setting.
-	if r := anon.must(http.StatusOK, "GET", pub+"/stats/breakdown/country?period=today", nil); strings.Contains(r.Raw, `"LU"`) || !strings.Contains(r.Raw, `"FR"`) {
-		t.Fatalf("public breakdown must hide LU and show FR: %s", r.Raw)
+	// The public page follows the site's own minimum group size: with hiding
+	// off, the single visitor from Luxembourg is listed there too.
+	if r := anon.must(http.StatusOK, "GET", pub+"/stats/breakdown/country?period=today", nil); !strings.Contains(r.Raw, `"LU"`) || !strings.Contains(r.Raw, `"FR"`) {
+		t.Fatalf("public breakdown should show LU and FR: %s", r.Raw)
+	}
+	if info["min_group"].(float64) != 1 {
+		t.Fatalf("info should report the minimum group size: %v", info)
 	}
 	// Revenue isn't shared unless the owner opts in; private routes stay private.
 	anon.must(http.StatusNotFound, "GET", pub+"/stats/revenue?period=today", nil)
