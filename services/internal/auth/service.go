@@ -52,6 +52,7 @@ type NewUser struct {
 	// Policy; zero when not collected (invitations).
 	AcceptedTerms time.Time
 	GoogleSub     string
+	BirthDate     time.Time // zero when not collected (Google, invitations)
 }
 
 type Session struct {
@@ -134,7 +135,7 @@ func NormalizeEmail(raw string) (string, bool) {
 // StartSignup emails a link that lets the recipient choose a password. If the
 // address already has an account, the email says so instead. The response is
 // identical in both cases.
-func (s *Service) StartSignup(ctx context.Context, email, name, company, clientKey string) error {
+func (s *Service) StartSignup(ctx context.Context, email, name, company string, birthDate time.Time, clientKey string) error {
 	if !s.ipLimiter.Allow("signup:"+clientKey) || !s.emailLimiter.Allow("signup:"+email) {
 		return httpx.ErrRateLimited
 	}
@@ -154,15 +155,15 @@ func (s *Service) StartSignup(ctx context.Context, email, name, company, clientK
 			},
 			ButtonLabel: "Sign in",
 			ButtonURL:   s.appOrigin + "/login",
-			Note:        "If this wasn't you, you can ignore this email. Nothing has changed on your account.",
+			Note:        "Wasn't you? Ignore this email. Nothing has changed.",
 			Footer:      "You received this email because someone tried to sign up with this address.",
 		}))
 		return nil
 	}
 	token, hash := newToken()
 	if _, err := s.pool.Exec(ctx, `
-		INSERT INTO email_tokens (token_hash, purpose, email, name, company, terms_accepted_at, expires_at)
-		VALUES ($1, 'signup', $2, $3, $4, now(), $5)`, hash, email, name, company, time.Now().Add(signupTokenTTL)); err != nil {
+		INSERT INTO email_tokens (token_hash, purpose, email, name, company, birth_date, terms_accepted_at, expires_at)
+		VALUES ($1, 'signup', $2, $3, $4, $5, now(), $6)`, hash, email, name, company, birthDate, time.Now().Add(signupTokenTTL)); err != nil {
 		return err
 	}
 	s.sendAsync(mail.Compose(s.appOrigin, mail.Email{
@@ -171,12 +172,12 @@ func (s *Service) StartSignup(ctx context.Context, email, name, company, clientK
 		Preheader: "One click to confirm your email and choose a password.",
 		Heading:   "Welcome to Keen Analytics",
 		Intro: []string{
-			"Thanks for signing up. Confirm your email address and choose a password to finish creating your account.",
-			"Then add your website and see where your revenue comes from — without tracking people.",
+			"Thanks for signing up! Confirm your email and pick a password to get started.",
+			"Then add your website and see where your revenue comes from, without tracking anyone.",
 		},
 		ButtonLabel: "Confirm email and choose a password",
 		ButtonURL:   s.appOrigin + "/signup/complete?token=" + url.QueryEscape(token),
-		Note:        "This link expires in 24 hours. If you didn't sign up, ignore this email and no account will be created.",
+		Note:        "The link expires in 24 hours. Didn't sign up? Just ignore this email.",
 		Footer:      "You received this email because this address was used to sign up for Keen Analytics.",
 	}))
 	return nil
@@ -187,11 +188,11 @@ func (s *Service) CompleteSignup(ctx context.Context, token, password, name stri
 	var user User
 	err := db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var email, tokenName, company string
-		var terms *time.Time
+		var terms, birth *time.Time
 		err := tx.QueryRow(ctx, `
 			UPDATE email_tokens SET used_at = now()
 			WHERE token_hash = $1 AND purpose = 'signup' AND used_at IS NULL AND expires_at > now()
-			RETURNING email, name, company, terms_accepted_at`, hashToken(token)).Scan(&email, &tokenName, &company, &terms)
+			RETURNING email, name, company, terms_accepted_at, birth_date`, hashToken(token)).Scan(&email, &tokenName, &company, &terms, &birth)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errInvalidLink
 		}
@@ -205,6 +206,9 @@ func (s *Service) CompleteSignup(ctx context.Context, token, password, name stri
 			name = tokenName
 		}
 		nu := NewUser{Email: email, Name: name, Company: company, Password: password}
+		if birth != nil {
+			nu.BirthDate = *birth
+		}
 		if terms != nil {
 			nu.AcceptedTerms = *terms
 		}
@@ -240,7 +244,10 @@ func (s *Service) createUser(ctx context.Context, tx pgx.Tx, nu NewUser, runHook
 			return User{}, err
 		}
 	}
-	var terms, sub any
+	var terms, sub, birth any
+	if !nu.BirthDate.IsZero() {
+		birth = nu.BirthDate
+	}
 	if !nu.AcceptedTerms.IsZero() {
 		terms = nu.AcceptedTerms
 	}
@@ -249,9 +256,9 @@ func (s *Service) createUser(ctx context.Context, tx pgx.Tx, nu NewUser, runHook
 	}
 	u := User{ID: uuid.Must(uuid.NewV7()), Email: nu.Email, Name: strings.TrimSpace(nu.Name), Company: strings.TrimSpace(nu.Company)}
 	err := tx.QueryRow(ctx, `
-		INSERT INTO users (id, email, name, company, password_hash, email_verified_at, terms_accepted_at, google_sub)
-		VALUES ($1, $2, $3, $4, $5, now(), $6, $7) RETURNING created_at`,
-		u.ID, u.Email, u.Name, u.Company, hash, terms, sub).Scan(&u.CreatedAt)
+		INSERT INTO users (id, email, name, company, password_hash, email_verified_at, terms_accepted_at, google_sub, birth_date)
+		VALUES ($1, $2, $3, $4, $5, now(), $6, $7, $8) RETURNING created_at`,
+		u.ID, u.Email, u.Name, u.Company, hash, terms, sub, birth).Scan(&u.CreatedAt)
 	if db.IsUniqueViolation(err, "users_email_key") {
 		return User{}, errAccountExists
 	}
@@ -361,10 +368,10 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email, clientKey str
 		Subject:     "Reset your Keen Analytics password",
 		Preheader:   "Choose a new password. The link expires in 1 hour.",
 		Heading:     "Reset your password",
-		Intro:       []string{"We received a request to reset the password for your Keen Analytics account. Choose a new one below."},
+		Intro:       []string{"Someone asked to reset your password. If it was you, choose a new one below."},
 		ButtonLabel: "Choose a new password",
 		ButtonURL:   s.appOrigin + "/reset-password?token=" + url.QueryEscape(token),
-		Note:        "This link expires in 1 hour and works once. If you didn't request it, ignore this email; your password is unchanged.",
+		Note:        "The link works once and expires in 1 hour. Didn't ask for this? Ignore this email and nothing changes.",
 		Footer:      "You received this email because a password reset was requested for this address.",
 	}))
 	return nil

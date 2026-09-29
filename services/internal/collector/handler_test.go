@@ -151,6 +151,8 @@ func TestEventsDropped(t *testing.T) {
 		{"no user agent", `{"s":"s1","p":"/"}`, "https://shop.example", "", nil, 202},
 		{"bad event name", `{"s":"s1","n":"<script>","p":"/"}`, "https://shop.example", chromeUA, nil, 202},
 		{"gpc", `{"s":"g","p":"/"}`, "https://gpc.example", chromeUA, []string{"Sec-GPC", "1"}, 202},
+		{"referrer spam", `{"s":"s1","p":"/","r":"www.semalt.com"}`, "https://shop.example", chromeUA, nil, 202},
+		{"bad scroll depth", `{"s":"s1","n":"$scroll","p":"/","pr":{"d":250}}`, "https://shop.example", chromeUA, nil, 202},
 		{"malformed", `{"s":`, "https://shop.example", chromeUA, nil, 400},
 		{"oversized", `{"s":"s1","p":"/` + strings.Repeat("a", maxBody) + `"}`, "https://shop.example", chromeUA, nil, 413},
 	}
@@ -161,6 +163,25 @@ func TestEventsDropped(t *testing.T) {
 	}
 	if len(sink.events) != 0 {
 		t.Fatalf("%d events stored, want 0: %+v", len(sink.events), sink.events)
+	}
+}
+
+type fakeDataCenters map[string]bool
+
+func (f fakeDataCenters) IsDataCenter(ip string) bool { return f[ip] }
+func (fakeDataCenters) Close() error                  { return nil }
+
+func TestDataCenterTrafficDropped(t *testing.T) {
+	h, sink := newTestHandler(fakeSites{"s1": site("s1", "shop.example")}, time.Now())
+	h.DataCenters = fakeDataCenters{"3.5.140.2": true}
+	send(h, `{"s":"s1","p":"/"}`, "https://shop.example", "3.5.140.2", chromeUA)
+	if len(sink.events) != 0 {
+		t.Fatal("a request from a data center was counted")
+	}
+	send(h, `{"s":"s1","p":"/"}`, "https://shop.example", "203.0.113.9", chromeUA)
+	send(h, `{"s":"s1","n":"$scroll","p":"/","pr":{"d":80}}`, "https://shop.example", "203.0.113.9", chromeUA)
+	if len(sink.events) != 2 || sink.events[1].Name != "$scroll" || sink.events[1].Props["depth"] != "80" {
+		t.Fatalf("events = %+v", sink.events)
 	}
 }
 

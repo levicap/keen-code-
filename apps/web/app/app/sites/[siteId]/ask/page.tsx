@@ -457,7 +457,7 @@ function AnswerBody({ answer, calls }: { answer: Answer; calls: ToolCall[] }) {
       <div className="flex flex-col gap-1 border-t border-border/70 pt-2 text-xs">
         <span className={cx("inline-flex items-center gap-1.5", answer.verified ? "text-good" : "text-warning")}>
           <Check s={answer} />
-          {answer.verified ? "All numbers checked against your data" : "Some numbers couldn’t be checked — they’re marked"}
+          {answer.verified ? "All numbers checked against your data" : "Some numbers couldn’t be checked; they’re marked"}
         </span>
         {details > 0 && (
           <details>
@@ -498,7 +498,7 @@ function AnswerBody({ answer, calls }: { answer: Answer; calls: ToolCall[] }) {
                         <details>
                           <summary className="cursor-pointer">
                             {describeToolCall(c)}
-                            {c.error && <span className="text-danger"> — failed</span>}
+                            {c.error && <span className="text-danger"> (failed)</span>}
                           </summary>
                           <pre className="mt-1 max-h-64 overflow-auto rounded-lg bg-surface p-2 text-[11px] leading-snug">
                             {c.error ?? JSON.stringify(c.result, null, 2)}

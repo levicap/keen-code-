@@ -33,7 +33,7 @@ export default function PrivacyCenterPage() {
         title="Privacy Center"
         description={
           <>
-            What this site collects, what it never collects, and how long data is kept — generated from the site’s current
+            What this site collects, what it never collects, and how long data is kept, generated from the site’s current
             settings.{" "}
             {isAdmin && (
               <Link className="underline" href={`/app/sites/${siteId}/settings`}>
@@ -90,8 +90,9 @@ function DataMatrix({ site, revenue }: { site: Site; revenue: boolean }) {
         <div>
           <h3 className="mb-2 text-xs font-medium tracking-wide text-muted uppercase">Collected</h3>
           <ul className="flex flex-col gap-2">
-            <Item ok>Page address — the path only; query strings are removed except campaign tags (utm_*, ref)</Item>
-            <Item ok>Referring website — the domain only, never the full address</Item>
+            <Item ok>Page address: the path only; query strings are removed except campaign tags (utm_*, ref)</Item>
+            <Item ok>Referring website: the domain only, never the full address</Item>
+            <Item ok>How far down each page was scrolled, as one percentage</Item>
             <Item ok>Country and region, looked up from the IP address in memory</Item>
             <Item ok>Device type, browser and operating system family, from the user agent in memory</Item>
             <Item ok>
@@ -165,11 +166,21 @@ function Retention({ site }: { site: Site }) {
         <dt className="text-muted">Backups</dt>
         <dd>30 days</dd>
       </dl>
-      <p className="mt-3 text-muted">
-        Any group with fewer than {site.k_threshold} visitors (or customers) is hidden or merged in reports, insights and AI
-        answers, so small groups can’t be singled out. Data exports contain the underlying pseudonymous records and are available
-        to admins only.
-      </p>
+      {site.k_threshold > 1 ? (
+        <p className="mt-3 text-muted">
+          Any group with fewer than {site.k_threshold} visitors (or customers) is hidden or merged in reports, insights and AI
+          answers, so small groups can’t be singled out. Data exports contain the underlying pseudonymous records and are
+          available to admins only.
+        </p>
+      ) : (
+        <p className="mt-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2">
+          <b className="text-warning">Small groups are not hidden on this site.</b>{" "}
+          <span className="text-muted">
+            The minimum group size is 1, so reports, insights and AI answers can show a single visitor or customer. Raise it to 2 or
+            more in Settings → General → Privacy to hide small groups again. Data exports are available to admins only.
+          </span>
+        </p>
+      )}
     </Section>
   );
 }
@@ -234,7 +245,7 @@ function policyText(site: Site, revenue: boolean, ai: boolean) {
     );
   }
   parts.push(
-    `Detailed visit data is kept for ${site.raw_retention_days} days and aggregated statistics for ${site.agg_retention_months} months. Reports never show groups of fewer than ${site.k_threshold} visitors.`,
+    `Detailed visit data is kept for ${site.raw_retention_days} days and aggregated statistics for ${site.agg_retention_months} months.${site.k_threshold > 1 ? ` Reports never show groups of fewer than ${site.k_threshold} visitors.` : ""}`,
   );
   if (ai) {
     parts.push(
@@ -320,7 +331,7 @@ function YourData({ site }: { site: Site }) {
         </div>
         <ConfirmDelete
           title="Delete analytics data"
-          description="Permanently deletes everything collected so far — events, aggregates, revenue attribution, performance data, insights, AI conversations and exports. The site, its settings and goals stay, and it keeps collecting from now on."
+          description="Permanently deletes everything collected so far: events, aggregates, revenue attribution, performance data, insights, AI conversations and exports. The site, its settings and goals stay, and it keeps collecting from now on."
           name={site.name}
           action="Delete data"
           onConfirm={async (confirm) => {

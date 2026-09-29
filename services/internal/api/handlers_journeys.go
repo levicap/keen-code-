@@ -29,6 +29,9 @@ func (a *API) statsJourneys(w http.ResponseWriter, r *http.Request, _ *auth.Sess
 	o := analytics.JourneyOptions{Direction: v.Get("direction"), Outcome: v.Get("outcome")}
 	o.Depth, _ = strconv.Atoi(v.Get("depth"))
 	if kind := v.Get("anchor_kind"); kind != "" {
+		if kind == "scroll" {
+			return httpx.Invalid(map[string]string{"anchor": "Start from a page, an event or a purchase."})
+		}
 		m := goals.Matcher{Kind: kind, Match: v.Get("anchor")}
 		if msg := m.Validate(); msg != "" {
 			return httpx.Invalid(map[string]string{"anchor": msg})

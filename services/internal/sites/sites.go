@@ -44,7 +44,11 @@ type Site struct {
 	RespectGPC         bool      `json:"respect_gpc"`
 	VitalsEnabled      bool      `json:"vitals_enabled"`
 	AIEnabled          bool      `json:"ai_enabled"`
-	CreatedAt          time.Time `json:"created_at"`
+	// ShareToken is the secret in the public dashboard link; nil when the
+	// site isn't shared. Only returned to members.
+	ShareToken   *string   `json:"share_token"`
+	ShareRevenue bool      `json:"share_revenue"`
+	CreatedAt    time.Time `json:"created_at"`
 }
 
 type Service struct {
@@ -153,14 +157,14 @@ func newPublicID() string {
 
 const siteColumns = `s.id, s.organization_id, s.public_id, s.name, s.timezone, s.currency, s.identity_mode,
 	s.first_party_ttl_days, s.k_threshold, s.raw_retention_days, s.agg_retention_months, s.respect_gpc,
-	s.vitals_enabled, s.ai_enabled, s.created_at,
+	s.vitals_enabled, s.ai_enabled, s.share_token, s.share_revenue, s.created_at,
 	COALESCE((SELECT array_agg(d.hostname ORDER BY d.created_at, d.hostname) FROM site_domains d WHERE d.site_id = s.id), '{}')`
 
 func scanSite(row pgx.Row) (Site, error) {
 	var st Site
 	err := row.Scan(&st.ID, &st.OrgID, &st.PublicID, &st.Name, &st.Timezone, &st.Currency, &st.IdentityMode,
 		&st.FirstPartyTTLDays, &st.KThreshold, &st.RawRetentionDays, &st.AggRetentionMonths, &st.RespectGPC,
-		&st.VitalsEnabled, &st.AIEnabled, &st.CreatedAt, &st.Domains)
+		&st.VitalsEnabled, &st.AIEnabled, &st.ShareToken, &st.ShareRevenue, &st.CreatedAt, &st.Domains)
 	return st, err
 }
 
@@ -173,6 +177,67 @@ func (s *Service) Get(ctx context.Context, sc tenant.Scope) (Site, error) {
 		return Site{}, httpx.ErrNotFound
 	}
 	return st, err
+}
+
+// ByShareToken returns the site behind a public dashboard link.
+func (s *Service) ByShareToken(ctx context.Context, token string) (Site, error) {
+	if len(token) < 20 || len(token) > 64 {
+		return Site{}, httpx.ErrNotFound
+	}
+	st, err := scanSite(s.pool.QueryRow(ctx, `SELECT `+siteColumns+` FROM sites s
+		WHERE s.share_token = $1 AND s.deleted_at IS NULL`, token))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Site{}, httpx.ErrNotFound
+	}
+	return st, err
+}
+
+// ShareInput turns the public dashboard on or off. Regenerate replaces the
+// link, so the old one stops working.
+type ShareInput struct {
+	Enabled    bool `json:"enabled"`
+	Revenue    bool `json:"revenue"`
+	Regenerate bool `json:"regenerate"`
+}
+
+// SetShare updates the public dashboard settings.
+func (s *Service) SetShare(ctx context.Context, sc tenant.Scope, in ShareInput) (Site, error) {
+	err := db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+		var q string
+		args := []any{sc.SiteID, sc.OrgID}
+		switch {
+		case !in.Enabled:
+			q = `UPDATE sites SET share_token = NULL, share_revenue = false WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`
+		case in.Regenerate:
+			q = `UPDATE sites SET share_token = $3, share_revenue = $4 WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`
+			args = append(args, newShareToken(), in.Revenue)
+		default:
+			q = `UPDATE sites SET share_token = COALESCE(share_token, $3), share_revenue = $4
+				WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`
+			args = append(args, newShareToken(), in.Revenue)
+		}
+		tag, err := tx.Exec(ctx, q, args...)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return httpx.ErrNotFound
+		}
+		return audit.Record(ctx, tx, audit.Entry{OrgID: sc.OrgID, ActorID: sc.UserID, Action: "site.share",
+			TargetType: "site", TargetID: sc.SiteID.String(),
+			Metadata: map[string]any{"enabled": in.Enabled, "revenue": in.Enabled && in.Revenue, "regenerated": in.Regenerate}})
+	})
+	if err != nil {
+		return Site{}, err
+	}
+	return s.Get(ctx, sc)
+}
+
+// newShareToken is 128 random bits: unguessable, so the link is the secret.
+func newShareToken() string {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	return strings.ToLower(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(b))
 }
 
 func (s *Service) List(ctx context.Context, sc tenant.Scope) ([]Site, error) {
@@ -221,7 +286,7 @@ func (in UpdateInput) validate() map[string]string {
 		f["identity_mode"] = "Choose cookieless or first_party."
 	}
 	checkRange(f, "first_party_ttl_days", in.FirstPartyTTLDays, 1, 395)
-	checkRange(f, "k_threshold", in.KThreshold, 2, 1000)
+	checkRange(f, "k_threshold", in.KThreshold, 1, 1000)
 	checkRange(f, "raw_retention_days", in.RawRetentionDays, 1, 760)
 	checkRange(f, "agg_retention_months", in.AggRetentionMonths, 1, 25)
 	return f

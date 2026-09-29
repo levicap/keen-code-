@@ -31,10 +31,12 @@ const (
 )
 
 // Matcher selects events: a custom event name, a page path (exact, or a
-// prefix when it ends with "*"), or a Stripe purchase.
+// prefix when it ends with "*"), a Stripe purchase, or scrolling at least
+// Depth percent of a page (Match is the page, or empty for any page).
 type Matcher struct {
-	Kind  string `json:"kind"` // "event" | "page" | "purchase"
+	Kind  string `json:"kind"` // "event" | "page" | "purchase" | "scroll"
 	Match string `json:"match"`
+	Depth int    `json:"depth,omitempty"` // scroll only, 1-100
 }
 
 var eventNameRE = regexp.MustCompile(`^[\p{L}\p{N}_\-:. ]{1,64}$`)
@@ -48,6 +50,19 @@ func (m *Matcher) normalize() string {
 		if !eventNameRE.MatchString(m.Match) {
 			return "Use the event name as sent by keen.track (letters, numbers, spaces, _ - : .)."
 		}
+	case "scroll":
+		if m.Depth < 1 || m.Depth > 100 {
+			return "Choose a scroll depth between 1 and 100%."
+		}
+		if m.Match == "" {
+			return ""
+		}
+		if !strings.HasPrefix(m.Match, "/") || len(m.Match) > 512 || strings.ContainsAny(m.Match, "?# ") {
+			return "Use a path like /pricing or /blog/*, or leave it empty for any page."
+		}
+		if strings.Contains(strings.TrimSuffix(m.Match, "*"), "*") {
+			return "Only a trailing * is supported."
+		}
 	case "page":
 		if !strings.HasPrefix(m.Match, "/") || len(m.Match) > 512 || strings.ContainsAny(m.Match, "?# ") {
 			return "Use a path like /pricing, or /blog/* to match a section."
@@ -56,7 +71,7 @@ func (m *Matcher) normalize() string {
 			return "Only a trailing * is supported."
 		}
 	default:
-		return "Choose event, page or purchase."
+		return "Choose event, page, purchase or scroll."
 	}
 	return ""
 }
@@ -106,7 +121,7 @@ func cleanName(name string) (string, string) {
 }
 
 func (s *Service) Goals(ctx context.Context, sc tenant.Scope) ([]Goal, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id, name, kind, match, created_at FROM goals
+	rows, err := s.pool.Query(ctx, `SELECT id, name, kind, match, depth, created_at FROM goals
 		WHERE site_id = $1 AND organization_id = $2 ORDER BY created_at`, sc.SiteID, sc.OrgID)
 	if err != nil {
 		return nil, err
@@ -114,7 +129,7 @@ func (s *Service) Goals(ctx context.Context, sc tenant.Scope) ([]Goal, error) {
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Goal, error) {
 		var g Goal
 		var kind string
-		err := r.Scan(&g.ID, &g.Name, &kind, &g.Match, &g.CreatedAt)
+		err := r.Scan(&g.ID, &g.Name, &kind, &g.Match, &g.Depth, &g.CreatedAt)
 		g.Kind = kind
 		if kind == "event" && g.Match == PurchaseKey {
 			g.Kind = "purchase"
@@ -148,8 +163,8 @@ func (s *Service) CreateGoal(ctx context.Context, sc tenant.Scope, g Goal) (Goal
 		if n >= maxGoals {
 			return httpx.Invalid(map[string]string{"name": fmt.Sprintf("A site can have at most %d goals.", maxGoals)})
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO goals (id, site_id, organization_id, name, kind, match)
-			VALUES ($1, $2, $3, $4, $5, $6) RETURNING created_at`, g.ID, sc.SiteID, sc.OrgID, g.Name, kind, g.Match).
+		if err := tx.QueryRow(ctx, `INSERT INTO goals (id, site_id, organization_id, name, kind, match, depth)
+			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING created_at`, g.ID, sc.SiteID, sc.OrgID, g.Name, kind, g.Match, g.Depth).
 			Scan(&g.CreatedAt); err != nil {
 			return err
 		}

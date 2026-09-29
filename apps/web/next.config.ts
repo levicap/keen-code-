@@ -57,7 +57,7 @@ const nextConfig: NextConfig = {
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
     return [
       { source: "/(.*)", headers: securityHeaders },
-      ...["/app/:path*", "/app", "/login", "/forgot-password", "/reset-password", "/invite", "/signup/complete"].map((source) => ({
+      ...["/app/:path*", "/app", "/login", "/forgot-password", "/reset-password", "/invite", "/signup/complete", "/share/:path*"].map((source) => ({
         source,
         headers: noindex,
       })),

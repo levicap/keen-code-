@@ -4,7 +4,7 @@ import { SITE_NAME } from "@/lib/site";
 // The social preview (Slack, LinkedIn, X, iMessage…) for every page that
 // doesn't set its own. Rendered at build time; no external fonts or images.
 
-export const alt = `${SITE_NAME} — know which traffic generates revenue, without tracking people`;
+export const alt = `${SITE_NAME}: see which traffic makes you money, without tracking anyone`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -46,12 +46,12 @@ export default function OpengraphImage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
           <div style={{ fontSize: 68, fontWeight: 800, lineHeight: 1.08, letterSpacing: -2, maxWidth: 980 }}>
-            Know which traffic generates revenue
+            See which traffic makes you money
           </div>
-          <div style={{ fontSize: 40, fontWeight: 700, color: "#9d99f8" }}>without tracking people.</div>
+          <div style={{ fontSize: 40, fontWeight: 700, color: "#9d99f8" }}>without tracking anyone.</div>
         </div>
         <div style={{ display: "flex", gap: 28, fontSize: 24, color: "#c7c8d4" }}>
-          {["No cookies by default", "Stripe revenue attribution", "Funnels & journeys", "Script under 1 KB"].map((t) => (
+          {["No cookies by default", "Stripe revenue attribution", "Funnels & journeys", "About 1 KB script"].map((t) => (
             <div key={t} style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <div style={{ width: 10, height: 10, borderRadius: 5, background: "#1da391" }} />
               {t}

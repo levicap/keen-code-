@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import { api } from "./api";
 
 export type Period = "today" | "yesterday" | "7d" | "30d" | "90d" | "12m";
@@ -44,7 +44,7 @@ export type Point = { t: number; visitors: number | null; pageviews: number | nu
 export type Timeseries = { interval: "hour" | "day"; points: Point[] };
 export type Row = { value: string; visitors: number; sessions: number; pageviews: number };
 export type Breakdown<R = Row> = { rows: R[]; other?: R; other_groups?: number; suppressed: boolean };
-export type PageRow = { value: string; visitors: number; pageviews: number; entries: number; exits: number };
+export type PageRow = { value: string; visitors: number; pageviews: number; entries: number; exits: number; scroll_depth: number | null };
 export type GeoLocation = { country: string; region?: string; visitors: number };
 export type Realtime = {
   visitors: number;
@@ -91,10 +91,19 @@ export function queryString(period: Period, filters: Partial<Record<Dimension, s
   return q.toString();
 }
 
-function useStat<T>(siteId: string, path: string, query: string, opts: { refetchInterval?: number } = {}) {
+// StatsBase switches the stats hooks to another API base, e.g. a public
+// dashboard's /api/v1/share/<token>. Unset, they read /api/v1/sites/<id>.
+const StatsBase = createContext<string | null>(null);
+export const StatsBaseProvider = StatsBase.Provider;
+function useStatsBase(siteId: string) {
+  return useContext(StatsBase) ?? `/api/v1/sites/${siteId}`;
+}
+
+function useStat<T>(siteId: string, path: string, query: string, opts: { refetchInterval?: number; enabled?: boolean } = {}) {
+  const base = useStatsBase(siteId);
   return useQuery({
-    queryKey: ["stats", siteId, path, query],
-    queryFn: () => api<T>("GET", `/api/v1/sites/${siteId}/${path}${query ? `?${query}` : ""}`),
+    queryKey: ["stats", siteId, path, query, base],
+    queryFn: () => api<T>("GET", `${base}/${path}${query ? `?${query}` : ""}`),
     placeholderData: keepPreviousData, // refetch keeps the previous frame
     ...opts,
   });
@@ -104,6 +113,25 @@ export const useOverview = (siteId: string, q: string) => useStat<Overview>(site
 export const useTimeseries = (siteId: string, q: string) => useStat<Timeseries>(siteId, "stats/timeseries", q);
 export const useBreakdown = (siteId: string, dim: Dimension, q: string, limit = 10) =>
   useStat<Breakdown>(siteId, `stats/breakdown/${dim}`, `${q}&limit=${limit}`);
+export type LiveVisit = {
+  key: string;
+  country: string;
+  region: string;
+  device: string;
+  page: string;
+  source: string;
+  pageviews: number;
+  started: string;
+  last_seen: string;
+};
+// Visits active right now, one per row. Only enabled when the site shows
+// small groups (minimum group size 1); otherwise { enabled: false }.
+export const useLiveVisits = (siteId: string) =>
+  useStat<{ enabled: boolean; visits: LiveVisit[] }>(siteId, "stats/realtime/visits", "", { refetchInterval: 10_000 });
+
+// A realtime snapshot, polled (the dashboard itself uses the live stream).
+export const useRealtimeSnapshot = (siteId: string) =>
+  useStat<Realtime>(siteId, "stats/realtime", "", { refetchInterval: 30_000 });
 export const usePages = (siteId: string, q: string, limit = 25) =>
   useStat<Breakdown<PageRow>>(siteId, "stats/pages", `${q}&limit=${limit}`);
 export const useInstallStatus = (siteId: string, poll: boolean) =>
@@ -162,7 +190,7 @@ export type RevenueOverview = {
 };
 export type RevenueRow = { value: string; revenue: number; customers: number; payments: number; visitors: number };
 export type RevenueSeries = { currency: string; points: { t: number; revenue: number | null }[] };
-export type Matcher = { kind: "event" | "page" | "purchase"; match: string };
+export type Matcher = { kind: "event" | "page" | "purchase" | "scroll"; match: string; depth?: number };
 export type Goal = Matcher & { id: string; name: string; created_at: string };
 export type GoalStat = {
   id: string;
@@ -237,15 +265,17 @@ export type RevenueDimension = keyof typeof REVENUE_DIMENSIONS;
 
 export const useStripeStatus = (siteId: string) =>
   useQuery({ queryKey: ["stripe", siteId], queryFn: () => api<StripeStatus>("GET", `/api/v1/sites/${siteId}/stripe`) });
-export const useRevenue = (siteId: string, q: string, enabled = true) =>
-  useQuery({
-    queryKey: ["stats", siteId, "stats/revenue", q],
-    queryFn: () => api<RevenueOverview>("GET", `/api/v1/sites/${siteId}/stats/revenue?${q}`),
+export function useRevenue(siteId: string, q: string, enabled = true) {
+  const base = useStatsBase(siteId);
+  return useQuery({
+    queryKey: ["stats", siteId, "stats/revenue", q, base],
+    queryFn: () => api<RevenueOverview>("GET", `${base}/stats/revenue?${q}`),
     placeholderData: keepPreviousData,
     enabled,
   });
-export const useRevenueSeries = (siteId: string, q: string) =>
-  useStat<RevenueSeries>(siteId, "stats/revenue/timeseries", q);
+}
+export const useRevenueSeries = (siteId: string, q: string, enabled = true) =>
+  useStat<RevenueSeries>(siteId, "stats/revenue/timeseries", q, { enabled });
 export const useRevenueBreakdown = (siteId: string, dim: RevenueDimension, q: string, limit = 10, enabled = true) =>
   useQuery({
     queryKey: ["stats", siteId, `stats/revenue/breakdown/${dim}`, q, limit],

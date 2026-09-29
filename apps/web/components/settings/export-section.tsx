@@ -15,8 +15,8 @@ export function ExportSection({ siteId, canManage }: { siteId: string; canManage
     <Card className="rounded-xl p-6 shadow-sm">
       <h3 className="font-semibold">Export</h3>
       <p className="mt-1 text-sm text-muted">
-        Everything stored for this site — raw events within the retention period, daily aggregates, revenue, performance data,
-        insights and settings — as CSV and JSON in a zip file. Downloads are available for 7 days.
+        Everything stored for this site (raw events within the retention period, daily aggregates, revenue, performance data,
+        insights and settings) as CSV and JSON in a zip file. Downloads are available for 7 days.
       </p>
       {!canManage ? (
         <p className="mt-4 text-sm text-muted">Only admins can export data.</p>

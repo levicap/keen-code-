@@ -225,7 +225,7 @@ export function LocationCard({
           </div>
         </>
       )}
-      <p className="mt-3 text-[11px] text-muted">Everyone in this area combined — never data about one person.</p>
+      <p className="mt-3 text-[11px] text-muted">Everyone in this area combined, never data about one person.</p>
     </div>
   );
 }

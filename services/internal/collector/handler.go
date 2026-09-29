@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promauto"
 
 	"keen/internal/attribution"
+	"keen/internal/botfilter"
 	"keen/internal/geo"
 	"keen/internal/httpx"
 	"keen/internal/identity"
@@ -49,6 +51,7 @@ type Handler struct {
 	Sink        Sink
 	Vitals      VitalsSink // nil disables Core Web Vitals
 	Geo         geo.Locator
+	DataCenters botfilter.DataCenters // nil: no data-center filtering
 	TrustProxy  bool
 	VisitorRate ratelimit.Limiter // per site and client
 	SiteRate    ratelimit.Limiter // per site
@@ -154,8 +157,16 @@ func (h *Handler) resolve(w http.ResponseWriter, r *http.Request) (*resolved, bo
 		drop(w, "bot")
 		return nil, false
 	}
+	if botfilter.IsSpamReferrer(p.Referrer) {
+		drop(w, "referrer_spam")
+		return nil, false
+	}
 
 	ip := httpx.ClientAddr(r, h.TrustProxy)
+	if h.DataCenters != nil && h.DataCenters.IsDataCenter(ip) {
+		drop(w, "datacenter")
+		return nil, false
+	}
 	if !h.SiteRate.Allow(site.ID.String()) || !h.VisitorRate.Allow(h.Hasher.Hash(site.ID.String(), ip)) {
 		drop(w, "rate_limited")
 		return nil, false
@@ -189,6 +200,19 @@ func (h *Handler) resolve(w http.ResponseWriter, r *http.Request) (*resolved, bo
 	return &resolved{site: site, p: p, sess: sess, path: path, now: now}, true
 }
 
+// ScrollEvent is sent by the tracker when a visitor leaves a page, with how
+// far down they scrolled.
+const ScrollEvent = "$scroll"
+
+// scrollDepth reads the tracker's {d: 1..100}.
+func scrollDepth(props map[string]any) (int, bool) {
+	f, ok := props["d"].(float64)
+	if !ok || f < 1 || f > 100 || f != float64(int(f)) {
+		return 0, false
+	}
+	return int(f), true
+}
+
 func (h *Handler) event(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	res, ok := h.resolve(w, r)
@@ -197,7 +221,15 @@ func (h *Handler) event(w http.ResponseWriter, r *http.Request) {
 	}
 	name := "pageview"
 	var props map[string]string
-	if n := res.p.Name; n != "" && n != "pageview" {
+	if res.p.Name == ScrollEvent {
+		// Automatic scroll depth: one validated percentage, nothing else.
+		d, ok := scrollDepth(res.p.Props)
+		if !ok {
+			drop(w, "invalid_event")
+			return
+		}
+		name, props = ScrollEvent, map[string]string{"depth": strconv.Itoa(d)}
+	} else if n := res.p.Name; n != "" && n != "pageview" {
 		if !validEventName(n) {
 			drop(w, "invalid_event")
 			return

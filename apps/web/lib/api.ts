@@ -78,6 +78,8 @@ export type Site = {
   respect_gpc: boolean;
   vitals_enabled: boolean;
   ai_enabled: boolean;
+  share_token: string | null; // public dashboard link secret; null when not shared
+  share_revenue: boolean;
   created_at: string;
 };
 

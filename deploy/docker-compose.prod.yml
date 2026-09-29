@@ -106,6 +106,8 @@ services:
       <<: *env
       KEEN_TRUST_PROXY: "true" # Caddy sets X-Forwarded-For
       KEEN_GEOIP_PATH: ${KEEN_GEOIP_PATH:-}
+      # Drop traffic from data centers (bots, scrapers): DB-IP "IP to ASN Lite".
+      KEEN_ASN_PATH: ${KEEN_ASN_PATH:-}
     volumes: ["./data:/data:ro"]
 
   worker:

@@ -37,7 +37,7 @@ func parseQuery(r *http.Request, site sites.Site, now time.Time) (analytics.Quer
 	}
 	local := now.In(tz)
 	today := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, tz)
-	q := analytics.Query{TZ: tz, K: site.KThreshold, Filters: analytics.ParseFilters(r.URL.Query())}
+	q := analytics.Query{TZ: tz, K: effectiveK(r, site), Filters: analytics.ParseFilters(r.URL.Query())}
 	interval := "day"
 
 	switch period := r.URL.Query().Get("period"); period {
@@ -150,11 +150,32 @@ func (a *API) statsRealtime(w http.ResponseWriter, r *http.Request, _ *auth.Sess
 	if err != nil {
 		return err
 	}
-	res, err := a.analytics.Realtime(r.Context(), sc, site.KThreshold, time.Now())
+	res, err := a.analytics.Realtime(r.Context(), sc, effectiveK(r, site), time.Now())
 	if err != nil {
 		return err
 	}
 	return writeSafe(w, res)
+}
+
+// statsLiveVisits lists the visits active right now, one row each. It is
+// only available when the site owner has turned small-group hiding off
+// (minimum group size 1); otherwise it reports that it is disabled.
+func (a *API) statsLiveVisits(w http.ResponseWriter, r *http.Request, _ *auth.Session, sc tenant.Scope) error {
+	site, err := a.sites.Get(r.Context(), sc)
+	if err != nil {
+		return err
+	}
+	if effectiveK(r, site) > 1 {
+		httpx.JSON(w, http.StatusOK, map[string]any{"enabled": false, "visits": []any{}})
+		return nil
+	}
+	res, err := a.analytics.LiveVisits(r.Context(), sc, time.Now())
+	if err != nil {
+		return err
+	}
+	return writeSafe(w, privacy.Map(res, func(v []analytics.LiveVisit) map[string]any {
+		return map[string]any{"enabled": true, "visits": v}
+	}))
 }
 
 const (
@@ -182,7 +203,7 @@ func (a *API) statsRealtimeStream(w http.ResponseWriter, r *http.Request, _ *aut
 	tick := time.NewTicker(streamInterval)
 	defer tick.Stop()
 	for {
-		snap, err := a.analytics.Realtime(ctx, sc, site.KThreshold, time.Now())
+		snap, err := a.analytics.Realtime(ctx, sc, effectiveK(r, site), time.Now())
 		if err != nil {
 			if ctx.Err() == nil {
 				a.log.Error("realtime stream", "site_id", sc.SiteID, "err", err)

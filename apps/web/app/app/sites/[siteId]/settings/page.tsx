@@ -110,6 +110,7 @@ function Settings() {
             <GeneralSection site={site.data} disabled={!canEdit} />
             <DomainsSection site={site.data} disabled={!canEdit} />
             <PrivacySection site={site.data} disabled={!canEdit} />
+            <ShareSection site={site.data} disabled={!canEdit} />
             {canEdit && <DangerZone site={site.data} />}
           </>
         )}
@@ -279,6 +280,83 @@ function Section({ title, description, children }: { title: string; description?
   );
 }
 
+// Public dashboard: a read-only link to this site's traffic reports.
+function ShareSection({ site, disabled }: { site: Site; disabled: boolean }) {
+  const qc = useQueryClient();
+  const submit = useSubmit();
+  const [copied, setCopied] = useState(false);
+  const shared = !!site.share_token;
+  const url = shared && typeof window !== "undefined" ? `${window.location.origin}/share/${site.share_token}` : "";
+  const put = (body: { enabled: boolean; revenue?: boolean; regenerate?: boolean }) =>
+    submit.run(async () => {
+      const updated = await api<Site>("PUT", `/api/v1/sites/${site.id}/share`, { revenue: site.share_revenue, ...body });
+      qc.setQueryData(keys.site(site.id), updated);
+    });
+
+  return (
+    <Section
+      title="Public dashboard"
+      description="Share a read-only view of this site’s traffic with anyone who has the link. No account needed."
+    >
+      {submit.error && <Alert>{submit.error}</Alert>}
+      <label className={cx("flex items-start gap-3 text-sm", disabled && "opacity-60")}>
+        <input
+          type="checkbox"
+          className="mt-1"
+          disabled={disabled || submit.pending}
+          checked={shared}
+          onChange={(e) => put({ enabled: e.target.checked })}
+        />
+        <span>
+          <span className="font-medium">Enable the public dashboard</span>
+          <span className="block text-muted">
+            Visitors, pages, sources, locations and devices. Goals, funnels, the AI analyst and settings are never shared. Groups
+            under 5 visitors are always hidden on the public page, even if this site shows smaller groups to you.
+          </span>
+        </span>
+      </label>
+      {shared && (
+        <div className="mt-4 flex flex-col gap-4">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input readOnly value={url} aria-label="Public dashboard link" onFocus={(e) => e.target.select()} className="font-mono text-xs" />
+            <Button
+              variant="secondary"
+              onClick={() => navigator.clipboard?.writeText(url).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
+            >
+              {copied ? "Copied" : "Copy link"}
+            </Button>
+            <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-lg px-3 text-sm font-semibold text-accent hover:bg-accent/10">
+              Open
+            </a>
+          </div>
+          <label className={cx("flex items-start gap-3 text-sm", disabled && "opacity-60")}>
+            <input
+              type="checkbox"
+              className="mt-1"
+              disabled={disabled || submit.pending}
+              checked={site.share_revenue}
+              onChange={(e) => put({ enabled: true, revenue: e.target.checked })}
+            />
+            <span>
+              <span className="font-medium">Include revenue</span>
+              <span className="block text-muted">Show revenue, conversion rate and revenue per visitor on the public page.</span>
+            </span>
+          </label>
+          {!disabled && (
+            <p className="text-sm text-muted">
+              Shared the link with the wrong person?{" "}
+              <button type="button" className="font-medium text-accent hover:underline" onClick={() => put({ enabled: true, regenerate: true })}>
+                Create a new link
+              </button>{" "}
+              The current one stops working immediately.
+            </p>
+          )}
+        </div>
+      )}
+    </Section>
+  );
+}
+
 function useSiteUpdate(siteId: string) {
   const qc = useQueryClient();
   const submit = useSubmit();
@@ -436,7 +514,7 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
             checked={mode === "first_party"}
             onChange={() => setMode("first_party")}
             title="First-party storage"
-            body="A random ID is kept in this site's own localStorage (never shared with other sites) so a purchase can be credited to the visit that first brought someone in, days earlier. Storing an identifier on a visitor's device may require consent in some jurisdictions — check the rules that apply to you."
+            body="A random ID is kept in this site's own localStorage (never shared with other sites) so a purchase can be credited to the visit that first brought someone in, days earlier. Storing an identifier on a visitor's device may require consent in some jurisdictions, so check the rules that apply to you."
           />
           {mode === "first_party" && (
             <div className="ml-7 w-48">
@@ -452,9 +530,9 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
             label="Minimum group size"
             htmlFor="k"
             error={u.fields.k_threshold}
-            hint="Segments with fewer visitors show “Not enough data”."
+            hint="Segments with fewer visitors show “Not enough data”. Default 5; 1 turns hiding off."
           >
-            <Input id="k" type="number" min={2} max={1000} value={k} onChange={(e) => setK(Number(e.target.value))} />
+            <Input id="k" type="number" min={1} max={1000} value={k} onChange={(e) => setK(Number(e.target.value))} />
           </Field>
           <Field label="Raw event retention (days)" htmlFor="raw" error={u.fields.raw_retention_days} hint="Default 90.">
             <Input id="raw" type="number" min={1} max={760} value={rawDays} onChange={(e) => setRawDays(Number(e.target.value))} />
@@ -463,6 +541,17 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
             <Input id="agg" type="number" min={1} max={25} value={aggMonths} onChange={(e) => setAggMonths(Number(e.target.value))} />
           </Field>
         </fieldset>
+        {k === 1 && (
+          <div role="alert" className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+            <p className="font-semibold text-warning">Small-group hiding is off</p>
+            <p className="mt-1 text-muted">
+              Reports, the Realtime globe and the AI analyst will show groups of a single visitor, for example one visitor from a
+              given country on a given page. Combined with filters, that can describe an identifiable person. Your Privacy center
+              will say that small groups are not hidden, so update your own privacy policy accordingly. Set 2 or more to turn
+              hiding back on.
+            </p>
+          </div>
+        )}
 
         <label className={cx("flex items-start gap-3 text-sm", disabled && "opacity-60")}>
           <input type="checkbox" className="mt-1" disabled={disabled} checked={gpc} onChange={(e) => setGpc(e.target.checked)} />

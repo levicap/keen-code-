@@ -11,6 +11,6 @@ export const KEEN_SITE_ID = process.env.NEXT_PUBLIC_KEEN_SITE_ID ?? "4v6pq6ngkrl
 export const KEEN_HOST = (process.env.NEXT_PUBLIC_KEEN_HOST ?? "https://c.getkeen.cc").replace(/\/+$/, "");
 
 export const SITE_NAME = "Keen Analytics";
-export const TAGLINE = "Privacy-first revenue analytics";
+export const TAGLINE = "See which traffic makes you money";
 export const DESCRIPTION =
-  "Cookieless, privacy-first web analytics that shows which traffic sources, campaigns and pages bring revenue. Connect Stripe, find where visitors drop off, and get answers with checked numbers — without tracking people.";
+  "Simple, cookie-free analytics that shows which traffic brings revenue. Connect Stripe, spot where people drop off and get clear answers, without tracking anyone.";

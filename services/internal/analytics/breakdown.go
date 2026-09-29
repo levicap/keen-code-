@@ -70,6 +70,11 @@ type PageRow struct {
 	Pageviews uint64 `json:"pageviews"`
 	Entries   uint64 `json:"entries"` // sessions that started on the page
 	Exits     uint64 `json:"exits"`   // sessions whose last pageview was the page
+	// ScrollDepth is the average furthest scroll, in percent, over visits
+	// that reported one for this page; nil when none did.
+	ScrollDepth *float64 `json:"scroll_depth"`
+	scrollSum   float64
+	scrollN     uint64
 }
 
 // Pages lists pages with visitors, pageviews, entries and exits.
@@ -106,6 +111,25 @@ func (e *Engine) Pages(ctx context.Context, sc tenant.Scope, q Query, limit int)
 		GROUP BY page`, p); err != nil {
 		return zero, err
 	}
+	var scrolls []struct {
+		Page string  `ch:"page"`
+		Sum  float64 `ch:"sum"`
+		N    uint64  `ch:"n"`
+	}
+	// One sample per visit and page: the deepest scroll reported.
+	scrollWhere, sp := q.where("name = '$scroll'")
+	if err := s.Select(ctx, &scrolls, `
+		SELECT page, toFloat64(sum(depth)) AS sum, count() AS n FROM (
+			SELECT pathname AS page, max(toUInt8OrZero(props['depth'])) AS depth
+			FROM events WHERE `+scrollWhere+`
+			GROUP BY session_id, pathname
+		) WHERE depth > 0 GROUP BY page`, sp); err != nil {
+		return zero, err
+	}
+	scrollBy := make(map[string]int, len(scrolls))
+	for i, r := range scrolls {
+		scrollBy[r.Page] = i
+	}
 	endsBy := make(map[string]int, len(ends))
 	for i, r := range ends {
 		endsBy[r.Page] = i
@@ -116,13 +140,34 @@ func (e *Engine) Pages(ctx context.Context, sc tenant.Scope, q Query, limit int)
 		if i, ok := endsBy[b.Page]; ok {
 			r.Entries, r.Exits = ends[i].Entries, ends[i].Exits
 		}
+		if i, ok := scrollBy[b.Page]; ok {
+			r.scrollSum, r.scrollN = scrolls[i].Sum, scrolls[i].N
+		}
 		rows = append(rows, r)
 	}
-	return suppressRows(rows, q.K, limit, func(r PageRow) uint64 { return r.Visitors },
+	res := suppressRows(rows, q.K, limit, func(r PageRow) uint64 { return r.Visitors },
 		func(dst *PageRow, src PageRow) {
 			dst.Visitors += src.Visitors
 			dst.Pageviews += src.Pageviews
 			dst.Entries += src.Entries
 			dst.Exits += src.Exits
-		}, func() PageRow { return PageRow{} }), nil
+			dst.scrollSum += src.scrollSum
+			dst.scrollN += src.scrollN
+		}, func() PageRow { return PageRow{} })
+	return privacy.Map(res, func(b privacy.BreakdownResult[PageRow]) privacy.BreakdownResult[PageRow] {
+		for i := range b.Rows {
+			b.Rows[i].setScroll()
+		}
+		if b.Other != nil {
+			b.Other.setScroll()
+		}
+		return b
+	}), nil
+}
+
+func (r *PageRow) setScroll() {
+	if r.scrollN > 0 {
+		avg := r.scrollSum / float64(r.scrollN)
+		r.ScrollDepth = &avg
+	}
 }

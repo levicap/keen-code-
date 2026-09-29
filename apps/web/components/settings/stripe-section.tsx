@@ -31,7 +31,7 @@ export function StripeSection({ siteId, disabled }: { siteId: string; disabled: 
         <h2 className="font-medium">Stripe</h2>
         <p className="mt-1 text-sm text-muted">
           Connect Stripe to attribute revenue to the visits that led to it. Keen Analytics stores only amounts, currencies,
-          products and a hashed customer reference — never names, emails or card details.
+          products and a hashed customer reference. Never names, emails or card details.
         </p>
       </div>
       <div className="mt-5">

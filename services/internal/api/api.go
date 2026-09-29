@@ -182,6 +182,7 @@ func (a *API) routes() {
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/pages", tenant.Viewer, a.statsPages)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/realtime", tenant.Viewer, a.statsRealtime)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/realtime/stream", tenant.Viewer, a.statsRealtimeStream)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/realtime/visits", tenant.Viewer, a.statsLiveVisits)
 
 	// Goals and funnels
 	rt.site("GET", "/api/v1/sites/{siteID}/goals", tenant.Viewer, a.listGoals)
@@ -194,6 +195,17 @@ func (a *API) routes() {
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/funnels/{funnelID}", tenant.Viewer, a.statsFunnel)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/journeys", tenant.Viewer, a.statsJourneys)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/geo-flows", tenant.Viewer, a.statsGeoFlows)
+
+	// Public dashboards (read-only share links)
+	rt.site("PUT", "/api/v1/sites/{siteID}/share", tenant.Admin, a.setShare)
+	rt.shared(a, "/api/v1/share/{token}", false, a.shareInfo)
+	rt.shared(a, "/api/v1/share/{token}/stats/overview", false, a.statsOverview)
+	rt.shared(a, "/api/v1/share/{token}/stats/timeseries", false, a.statsTimeseries)
+	rt.shared(a, "/api/v1/share/{token}/stats/breakdown/{dim}", false, a.statsBreakdown)
+	rt.shared(a, "/api/v1/share/{token}/stats/pages", false, a.statsPages)
+	rt.shared(a, "/api/v1/share/{token}/stats/realtime", false, a.statsRealtime)
+	rt.shared(a, "/api/v1/share/{token}/stats/revenue", true, a.statsRevenue)
+	rt.shared(a, "/api/v1/share/{token}/stats/revenue/timeseries", true, a.statsRevenueTimeseries)
 
 	// Core Web Vitals
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/vitals", tenant.Viewer, a.statsVitals)

@@ -13,6 +13,7 @@ same information for that site's settings.
 | Paid click | Whether a click ID (gclid, fbclid…) was present | A boolean; the ID itself is never sent |
 | Country, region | Looked up from the IP address in memory, in a local database | ISO codes |
 | Device, browser, OS | Parsed from the user agent and screen width in memory | Families only (e.g. "mobile", "Chrome", "iOS") |
+| Scroll depth | Tracker keeps the furthest point reached on each page and sends it when the visitor leaves the page | One percentage (1–100) per page view; no scroll positions or timings |
 | Custom events | `keen.track(name, props)` or server-side events | Name and ≤ 10 properties; values that look like emails, phone or card numbers are dropped |
 | Core Web Vitals | Optional `v.js` | LCP, INP, CLS, FCP, TTFB per page view |
 | Visitor | See below | A 64-bit hash |
@@ -58,12 +59,42 @@ The Stripe customer is stored only as `HMAC(site key, customer ID)`. Names, emai
 and card details are never read into storage. Webhook bodies are verified, reduced to these
 fields, and discarded; they are never logged.
 
+## Collected from dashboard account holders
+
+These are Keen Analytics customers, not visitors of their websites.
+
+| Data | Why |
+|---|---|
+| Email, name, optional company | Sign-in, account emails, naming the workspace |
+| Date of birth | Checking that account holders are at least 18; not shown elsewhere or shared |
+| Password hash (argon2id) or Google account ID | Sign-in |
+| When the Terms were accepted | Record of agreement |
+
+Accounts created with Google or through an invitation may have no date of birth. All of it is
+deleted with the account.
+
+## Bot filtering
+
+Before anything is stored, the collector drops requests from:
+
+- **Bots**: known crawler and automation user agents, and browsers driven by automation.
+- **Referrer spam**: referrers on a built-in list of spam domains (and their subdomains).
+- **Data centers**: cloud and hosting networks (AWS, Google Cloud, Azure, DigitalOcean, OVH,
+  Hetzner…), when `KEEN_ASN_PATH` points to an ASN database such as DB-IP "IP to ASN Lite". The
+  network is looked up in memory; nothing about it is stored. Cloudflare and VPN networks are
+  not filtered, so real people using them still count.
+
 ## Small-group protection
 
 Every report, insight and AI tool result applies the site's minimum group size *k* (default
 5). Segments with fewer than *k* visitors (or customers, for revenue) are merged or hidden, with
 complementary suppression so they can't be derived by subtraction. See
 [architecture.md](architecture.md#small-group-protection-k-threshold).
+
+A site owner can lower *k*, down to 1, which turns the protection off for that site: reports can
+then show a single visitor. The dashboard warns before saving, and the site's Privacy center and
+generated privacy-policy text stop claiming that small groups are hidden. New sites still start
+at 5.
 
 Data exports are the exception: they contain the site's underlying pseudonymous records and are
 available only to the site's admins.

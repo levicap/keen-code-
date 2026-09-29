@@ -73,3 +73,40 @@ func TestFunnelWindowAndJourneys(t *testing.T) {
 	}
 	u.must(http.StatusUnprocessableEntity, "GET", base+"/stats/journeys?anchor_kind=page&anchor=pricing", nil)
 }
+
+func TestScrollDepth(t *testing.T) {
+	e := newEnv(t)
+	u := e.signup("scroll@example.com")
+	site := u.createSite("scroll.example")
+	siteID, publicID := site["id"].(string), site["public_id"].(string)
+	base := "/api/v1/sites/" + siteID
+
+	in := e.collector(fixedGeo{})
+	for i := range 6 {
+		ip := fmt.Sprintf("203.0.113.%d", i+1)
+		depth := 40.0
+		if i < 3 {
+			depth = 90
+		}
+		in.send("https://scroll.example", ip, `{"s":"`+publicID+`","p":"/pricing"}`)
+		in.send("https://scroll.example", ip, fmt.Sprintf(`{"s":"%s","n":"$scroll","p":"/pricing","pr":{"d":%v}}`, publicID, depth))
+	}
+	in.send("https://scroll.example", "198.51.100.1", `{"s":"`+publicID+`","n":"$scroll","p":"/","pr":{"d":250}}`) // invalid: dropped
+	in.flush()
+
+	pages := u.must(http.StatusOK, "GET", base+"/stats/pages?period=today", nil).Body["rows"].([]any)
+	row := pages[0].(map[string]any)
+	if row["value"] != "/pricing" || row["pageviews"].(float64) != 6 || row["scroll_depth"].(float64) != 65 {
+		t.Fatalf("pages = %v", pages)
+	}
+	u.must(http.StatusCreated, "POST", base+"/goals", map[string]any{"name": "Read pricing", "kind": "scroll", "match": "/pricing", "depth": 75})
+	u.must(http.StatusUnprocessableEntity, "POST", base+"/goals", map[string]any{"name": "Bad", "kind": "scroll", "depth": 0})
+	goals := u.must(http.StatusOK, "GET", base+"/stats/goals?period=today", nil).Body["goals"].([]any)
+	if g := goals[0].(map[string]any); g["kind"] != "scroll" || g["visitors"].(float64) != 3 {
+		t.Fatalf("scroll goal = %v", g)
+	}
+	// Scroll events never show up as journey steps.
+	if j := u.must(http.StatusOK, "GET", base+"/stats/journeys?period=today&depth=2", nil); strings.Contains(j.Raw, "$scroll") {
+		t.Fatalf("journeys show scroll events: %s", j.Raw)
+	}
+}

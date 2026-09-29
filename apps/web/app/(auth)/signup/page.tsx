@@ -7,12 +7,20 @@ import { Alert, Button, Field, Input } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useSubmit } from "@/lib/forms";
 
+// The latest date of birth for someone who is 18 today (YYYY-MM-DD, local).
+function latestBirthDate() {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 18);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export default function SignupPage() {
   const { pending, error, fields, run } = useSubmit();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
   const [terms, setTerms] = useState(false);
+  const [birthDate, setBirthDate] = useState("");
   const [sent, setSent] = useState(false);
 
   if (sent) {
@@ -36,7 +44,7 @@ export default function SignupPage() {
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          await api("POST", "/api/v1/auth/signup", { email, name, company, accepted_terms: terms });
+          await api("POST", "/api/v1/auth/signup", { email, name, company, birth_date: birthDate, accepted_terms: terms });
           setSent(true);
         });
       }}
@@ -57,6 +65,18 @@ export default function SignupPage() {
           maxLength={80}
           value={company}
           onChange={(e) => setCompany(e.target.value)}
+        />
+      </Field>
+      <Field label="Date of birth" hint="You must be at least 18." htmlFor="birth-date" error={fields.birth_date}>
+        <Input
+          id="birth-date"
+          type="date"
+          required
+          autoComplete="bday"
+          max={latestBirthDate()}
+          min="1900-01-01"
+          value={birthDate}
+          onChange={(e) => setBirthDate(e.target.value)}
         />
       </Field>
       <Field label="Work email" htmlFor="email" error={fields.email}>

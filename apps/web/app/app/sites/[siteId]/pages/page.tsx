@@ -46,6 +46,9 @@ function Pages() {
                 <th className="px-4 py-2 text-right font-medium">Pageviews</th>
                 <th className="px-4 py-2 text-right font-medium">Entries</th>
                 <th className="px-4 py-2 text-right font-medium">Exits</th>
+                <th className="px-4 py-2 text-right font-medium" title="How far down the page visitors scroll, on average">
+                  Scroll
+                </th>
                 <th className="px-4 py-2 text-right font-medium" title="Exits as a share of pageviews">
                   Exit rate
                 </th>
@@ -73,6 +76,7 @@ function Pages() {
                   <td className="px-4 py-2 text-right">{fmtInt(r.pageviews)}</td>
                   <td className="px-4 py-2 text-right">{fmtInt(r.entries)}</td>
                   <td className="px-4 py-2 text-right">{fmtInt(r.exits)}</td>
+                  <td className="px-4 py-2 text-right text-muted">{r.scroll_depth === null ? "—" : `${Math.round(r.scroll_depth)}%`}</td>
                   <td className="px-4 py-2 text-right text-muted">{r.pageviews ? fmtPct(r.exits / r.pageviews) : "—"}</td>
                   {connected && (
                     <td className="px-4 py-2 text-right">{revBy.has(r.value) ? fmtMoney(revBy.get(r.value)!.revenue, currency) : "—"}</td>
@@ -91,6 +95,9 @@ function Pages() {
                   <td className="px-4 py-2 text-right">{fmtInt(data.data.other.pageviews)}</td>
                   <td className="px-4 py-2 text-right">{fmtInt(data.data.other.entries)}</td>
                   <td className="px-4 py-2 text-right">{fmtInt(data.data.other.exits)}</td>
+                  <td className="px-4 py-2 text-right">
+                    {data.data.other.scroll_depth == null ? "" : `${Math.round(data.data.other.scroll_depth)}%`}
+                  </td>
                   <td className="px-4 py-2" />
                   {connected && <td className="px-4 py-2" />}
                   {connected && <td className="px-4 py-2" />}

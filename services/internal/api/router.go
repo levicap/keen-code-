@@ -23,6 +23,7 @@ const (
 	Org                   // path has {orgID}; caller must be a member
 	Site                  // path has {siteID}; caller must be a member of its org
 	Webhook               // no session; the request must carry a valid third-party signature
+	Shared                // no session; path has {token}, a site's public dashboard link (read-only)
 )
 
 type Route struct {

@@ -40,19 +40,18 @@ export default function DocsPage() {
           <p className="text-sm font-semibold tracking-wide text-accent uppercase">Integration guide</p>
           <h1 className="mt-2 text-4xl font-extrabold tracking-tight">Install Keen Analytics</h1>
           <p className="mt-4 text-lg text-muted">
-            Add Keen Analytics to any website in a couple of minutes: paste one script tag, or install the{" "}
-            <code className="text-text">keen-analytics</code> package in your JavaScript app. Both load the same tiny tracker —
-            no cookies, no fingerprinting, no personal data.
+            Two minutes, two ways: paste one script tag, or install the <code className="text-text">keen-analytics</code>{" "}
+            package. Either way you get the same tiny tracker, with no cookies and no personal data.
           </p>
 
           <Section id="before" title="Before you start">
             <p>You need two values from your dashboard:</p>
             <ul className="mt-2 list-disc space-y-1 pl-6">
               <li>
-                <b>Site ID</b> — in <b>Settings → Installation</b>. It’s public; it only identifies which site the data belongs to.
+                <b>Site ID</b>: in <b>Settings → Installation</b>. It’s public; it only identifies which site the data belongs to.
               </li>
               <li>
-                <b>Collector URL</b> — where the tracker sends data: <code>{HOST}</code>
+                <b>Collector URL</b>: where the tracker sends data: <code>{HOST}</code>
               </li>
             </ul>
             <p className="mt-3 text-sm text-muted">
@@ -66,20 +65,19 @@ export default function DocsPage() {
 
           <Section id="script" title="Option 1: script tag">
             <p>
-              The simplest way, and the one to use for WordPress, Webflow, Shopify, static sites or anything with an HTML{" "}
-              <code>&lt;head&gt;</code>. Paste this into every page:
+              The easiest option, for WordPress, Webflow, Shopify, static sites or anything with a <code>&lt;head&gt;</code>.
+              Paste this on every page:
             </p>
             <CodeBlock lang="html" code={`<script defer data-site="${SITE}" src="${HOST}/js/a.js"></script>`} />
             <p>
-              That’s it: page views are counted, including navigation in single-page apps. The script is under 1 KB and loads
-              without blocking your page.
+              That’s it. Page views are counted, even in single-page apps, and your page won’t slow down.
             </p>
           </Section>
 
           <Section id="npm" title="Option 2: npm package">
             <p>
-              For apps built with a bundler (React, Next.js, Vue, Angular, Svelte…). The package has no dependencies, ships
-              TypeScript types, and is safe to import during server-side rendering — it does nothing until it runs in a browser.
+              For React, Next.js, Vue, Angular, Svelte and other JavaScript apps. No dependencies, TypeScript included, and safe
+              with server-side rendering.
             </p>
             <CodeBlock lang="sh" code={`npm install keen-analytics\n# or: pnpm add keen-analytics / yarn add keen-analytics`} />
           </Section>
@@ -174,7 +172,7 @@ init({ site: "${SITE}", host: "${HOST}" });`}
           </Section>
 
           <Section id="events" title="Custom events">
-            <p>Count actions that matter — signups, downloads, button clicks — and use them as goals and funnel steps.</p>
+            <p>Count actions that matter (signups, downloads, button clicks) and use them as goals and funnel steps.</p>
             <CodeBlock
               lang="ts"
               code={`import { track } from "keen-analytics";
@@ -198,20 +196,19 @@ track("Signup", { plan: "pro" });`}
 
           <Section id="revenue" title="Revenue attribution">
             <p>
-              Connect Stripe in <b>Settings → Integrations</b> to see which sources, campaigns and pages bring paying customers.
+              Connect Stripe in <b>Settings → Integrations</b> to see which traffic brings paying customers.
             </p>
             <ul className="mt-2 list-disc space-y-1 pl-6">
               <li>
-                <b>Stripe Payment Links</b> (<code>buy.stripe.com</code>) on your pages are credited to the visit automatically —
-                nothing to add.
+                <b>Stripe Payment Links</b> (<code>buy.stripe.com</code>) on your pages work automatically.
               </li>
               <li>
                 For checkouts you create on your server, follow the Stripe guide in <b>Settings → Integrations</b>.
               </li>
             </ul>
             <p className="mt-3">
-              <code>ref()</code> returns a short-lived token for the current visit (or <code>null</code> if tracking is blocked).
-              It identifies no person.
+              <code>ref()</code> gives you a short-lived token for the current visit (or <code>null</code> if tracking is blocked).
+              It doesn’t identify anyone.
             </p>
             <CodeBlock
               lang="ts"
@@ -293,10 +290,8 @@ const token = await ref();`}
 
           <Section id="privacy" title="What is collected">
             <p>
-              The tracker sends the page path (no query string except <code>utm_*</code> and <code>ref</code>), the referring
-              website’s domain, the screen width, and your custom events. The collector derives the country or region, and a
-              coarse device and browser type, then discards the IP address and user agent. There are no cookies and nothing is
-              shared across sites. See the <Link href="/#privacy" className="font-medium text-accent hover:underline">privacy principles</Link>{" "}
+              Just the page path, the referring site, the screen width, how far down each page was scrolled, and your custom events. From the visit we work out the
+              country and device type, then throw away the IP address. No cookies, and nothing shared between sites. See the <Link href="/#privacy" className="font-medium text-accent hover:underline">privacy principles</Link>{" "}
               for details.
             </p>
           </Section>

@@ -125,7 +125,7 @@ function Funnels({ siteId, onExplore }: { siteId: string; onExplore: (m: Matcher
           <Card className="flex flex-col items-center p-10 text-center">
             <p className="font-medium">Build your first funnel</p>
             <p className="mt-1 max-w-md text-sm text-muted">
-              A funnel shows how many visitors move through steps in order — for example Pricing → Sign up → Purchase — and where
+              A funnel shows how many visitors move through steps in order (for example Pricing → Sign up → Purchase) and where
               they drop off.
             </p>
             {canEdit && (

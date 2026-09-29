@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"keen/internal/auth"
@@ -25,6 +26,7 @@ func (a *API) signup(w http.ResponseWriter, r *http.Request) error {
 		Name          string `json:"name"`
 		Company       string `json:"company"`
 		AcceptedTerms bool   `json:"accepted_terms"`
+		BirthDate     string `json:"birth_date"` // YYYY-MM-DD
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		return err
@@ -41,10 +43,14 @@ func (a *API) signup(w http.ResponseWriter, r *http.Request) error {
 	if utf8.RuneCountInString(company) > 80 {
 		return httpx.Invalid(map[string]string{"company": "Use at most 80 characters."})
 	}
+	birth, msg := auth.ParseBirthDate(in.BirthDate, time.Now())
+	if msg != "" {
+		return httpx.Invalid(map[string]string{"birth_date": msg})
+	}
 	if !in.AcceptedTerms {
 		return httpx.Invalid(map[string]string{"accepted_terms": "Accept the Terms and Privacy Policy to create an account."})
 	}
-	if err := a.auth.StartSignup(r.Context(), email, name, company, a.clientKey(r)); err != nil {
+	if err := a.auth.StartSignup(r.Context(), email, name, company, birth, a.clientKey(r)); err != nil {
 		return err
 	}
 	httpx.JSON(w, http.StatusAccepted, map[string]string{"status": "check_email"})

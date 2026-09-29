@@ -90,7 +90,7 @@ docker compose up --build        # whole stack: dashboard :3000, API :8080, coll
 ```sh
 pnpm test:go                # unit tests, including repository-wide privacy guards
 pnpm test:go:integration    # API, collector, analyst tools and insights against Postgres and ClickHouse, incl. the cross-tenant suite
-pnpm tracker:test           # tracker size budget (<1 KB gzipped) and forbidden-API checks
+pnpm tracker:test           # tracker size budget (1.2 KB gzipped) and forbidden-API checks
 pnpm lint:web && pnpm build:web
 ```
 

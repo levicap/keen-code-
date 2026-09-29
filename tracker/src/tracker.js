@@ -3,6 +3,7 @@
 // Sends: event name, pathname (no query string or fragment), referring
 // hostname (first pageview only), viewport width, utm_source/medium/campaign
 // and ref parameters, whether an ad click ID was present (never its value),
+// how far down each page was scrolled (one percentage, sent when leaving it),
 // and custom event properties the site chooses to send.
 //
 // Never: cookies, fingerprinting, keystrokes, mouse movement, form values,
@@ -49,7 +50,7 @@
     return /^(localhost|127\.|\[::1\])/.test(loc.hostname) || loc.protocol == "file:" || nav.webdriver;
   }
 
-  function body(name, props) {
+  function body(name, props, path) {
     var utm = {};
     new URLSearchParams(loc.search).forEach(function (v, k) {
       if (/^(utm_(source|medium|campaign)|ref)$/.test(k)) utm[k] = v.slice(0, 100);
@@ -58,7 +59,7 @@
       s: site,
       n: name,
       h: loc.hostname,
-      p: loc.pathname,
+      p: path || loc.pathname,
       r: referrer,
       w: w.innerWidth,
       u: utm,
@@ -68,9 +69,9 @@
     });
   }
 
-  function send(name, props) {
+  function send(name, props, path) {
     if (blocked()) return;
-    var b = body(name, props);
+    var b = body(name, props, path);
     referrer = "";
     nav.sendBeacon(base + "/e", b);
   }
@@ -102,10 +103,27 @@
       });
   }
 
+  // Scroll depth: the furthest point seen on a page, in percent, sent once as
+  // "$scroll" when the visitor leaves it (navigation or hidden tab).
+  var depth = 0;
+  function measure() {
+    depth = Math.max(depth, Math.min(100, Math.round(((w.scrollY + w.innerHeight) / d.documentElement.scrollHeight) * 100) || 0));
+  }
+  function flush() {
+    if (lastPath && depth) send("$scroll", { d: depth }, lastPath);
+    depth = 0;
+  }
+  w.addEventListener("scroll", measure, { passive: true });
+  d.addEventListener("visibilitychange", function () {
+    if (d.hidden) flush();
+  });
+
   function pageview() {
     if (lastPath != loc.pathname) {
+      flush();
       lastPath = loc.pathname;
       send("pageview");
+      measure();
       decorate(d.querySelectorAll(payLinks));
     }
   }

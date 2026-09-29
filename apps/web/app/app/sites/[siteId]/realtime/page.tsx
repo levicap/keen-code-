@@ -6,9 +6,10 @@ import { useRef, useState } from "react";
 import type { Centroids, GlobeHandle } from "@/components/globe/globe";
 import { locationKey, locationLabel } from "@/components/globe/globe";
 import { Alert, Spinner } from "@/components/ui";
+import { LiveVisitors } from "@/components/globe/live-visitors";
 import { LocationCard } from "@/components/globe/location-card";
 import { useRealtime } from "@/lib/realtime";
-import { flag, fmtInt, type GeoLocation, type Realtime } from "@/lib/stats";
+import { flag, fmtInt, useLiveVisits, type GeoLocation, type Realtime } from "@/lib/stats";
 
 // MapLibre needs the browser (WebGL); load the globe only on the client.
 const Globe = dynamic(() => import("@/components/globe/globe"), {
@@ -29,6 +30,10 @@ export default function RealtimePage() {
   const locations = data?.geo.locations ?? [];
 
   const top = locations[0]?.visitors ?? 0;
+  // One row per visit, only when the owner turned small-group hiding off.
+  const live = useLiveVisits(siteId).data;
+  const [panel, setPanel] = useState<"visitors" | "places">("visitors");
+  const showVisitors = !!live?.enabled && panel === "visitors";
 
   const list = (
     <>
@@ -122,14 +127,44 @@ export default function RealtimePage() {
 
       {/* Countries and visitors (a bottom sheet on phones) */}
       <div
-        className={`absolute flex flex-col p-3 max-md:inset-x-3 max-md:bottom-24 max-md:max-h-[38%] md:top-5 md:right-5 md:bottom-24 md:w-72 ${glass} ${selected ? "max-md:hidden" : ""}`}
+        className={`absolute flex flex-col p-3 max-md:inset-x-3 max-md:bottom-24 max-md:max-h-[38%] md:top-5 md:right-5 md:bottom-24 ${live?.enabled ? "md:w-96" : "md:w-72"} ${glass} ${selected ? "max-md:hidden" : ""}`}
       >
-        <div className="flex items-baseline justify-between px-2 pt-1 pb-2">
-          <h2 className="text-sm font-semibold">Where they are</h2>
-          <span className="text-[11px] text-muted">{locations.length} locations</span>
+        <div className="flex items-center justify-between gap-2 px-2 pt-1 pb-2">
+          {live?.enabled ? (
+            <div role="tablist" aria-label="Realtime" className="inline-flex rounded-lg bg-surface-2/70 p-0.5 text-xs font-semibold">
+              {(["visitors", "places"] as const).map((t) => (
+                <button
+                  key={t}
+                  role="tab"
+                  aria-selected={panel === t}
+                  onClick={() => setPanel(t)}
+                  className={`rounded-md px-2.5 py-1 ${panel === t ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text"}`}
+                >
+                  {t === "visitors" ? "Visitors" : "Places"}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <h2 className="text-sm font-semibold">Where they are</h2>
+          )}
+          <span className="text-[11px] text-muted">
+            {showVisitors ? `${live!.visits.length} live` : `${locations.length} locations`}
+          </span>
         </div>
-        <ul className="flex-1 space-y-0.5 overflow-y-auto">{list}</ul>
-        <p className="px-2 pt-2 text-[11px] text-muted">Country or region only · small groups combined</p>
+        {showVisitors ? (
+          <div className="flex-1 overflow-y-auto">
+            <LiveVisitors visits={live!.visits} />
+          </div>
+        ) : (
+          <ul className="flex-1 space-y-0.5 overflow-y-auto">{list}</ul>
+        )}
+        <p className="px-2 pt-2 text-[11px] text-muted">
+          {showVisitors
+            ? "Names are made up and change every visit."
+            : live?.enabled
+              ? "Country or region only"
+              : "Country or region only · small groups combined"}
+        </p>
       </div>
 
       {/* Active pages and sources */}

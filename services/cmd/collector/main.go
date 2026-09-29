@@ -15,6 +15,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"keen/internal/apikeys"
+	"keen/internal/botfilter"
 	"keen/internal/ch"
 	"keen/internal/collector"
 	"keen/internal/config"
@@ -64,6 +65,14 @@ func run() error {
 	if cfg.GeoIPPath == "" {
 		log.Warn("KEEN_GEOIP_PATH not set; countries will be recorded as unknown")
 	}
+	dataCenters, err := botfilter.OpenDataCenters(cfg.ASNPath)
+	if err != nil {
+		return fmt.Errorf("open ASN database: %w", err)
+	}
+	defer dataCenters.Close()
+	if cfg.ASNPath == "" {
+		log.Warn("KEEN_ASN_PATH not set; traffic from data centers will not be filtered")
+	}
 
 	sessions := collector.NewMemorySessions(2_000_000)
 	sites := collector.NewSiteCache(pool, box, log)
@@ -89,6 +98,7 @@ func run() error {
 		Sink:        writer,
 		Vitals:      vitals,
 		Geo:         locator,
+		DataCenters: dataCenters,
 		TrustProxy:  cfg.TrustProxy,
 		VisitorRate: ratelimit.NewMemory(120, 60),
 		SiteRate:    ratelimit.NewMemory(30_000, 5_000),

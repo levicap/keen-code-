@@ -11,7 +11,7 @@ export function InstallSnippet({ site }: { site: Site }) {
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted">
         Paste this into the <code className="font-mono text-text">&lt;head&gt;</code> of every page on{" "}
-        <span className="font-medium text-text">{site.domains[0]}</span>. It’s under 1 KB, sets no cookies and
+        <span className="font-medium text-text">{site.domains[0]}</span>. It’s about 1 KB, sets no cookies and
         collects no personal data.
       </p>
       <div className="relative">

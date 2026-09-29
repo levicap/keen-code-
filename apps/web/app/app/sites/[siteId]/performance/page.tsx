@@ -87,7 +87,7 @@ function Performance() {
       ) : (
         <div className={cx("flex flex-col gap-6 transition-opacity", vitals.isPlaceholderData && "opacity-60")}>
           <p className="text-sm text-muted">
-            75th percentile of {fmtInt(summary.page_loads)} page loads from {fmtInt(summary.sessions)} sessions — the value
+            75th percentile of {fmtInt(summary.page_loads)} page loads from {fmtInt(summary.sessions)} sessions: the value
             three quarters of visits were at or better than.
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

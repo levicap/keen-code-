@@ -257,7 +257,7 @@ type user struct {
 func (e *env) signup(email string) *user {
 	e.t.Helper()
 	c := e.client()
-	c.must(http.StatusAccepted, "POST", "/api/v1/auth/signup", map[string]any{"email": email, "name": "Test", "accepted_terms": true})
+	c.must(http.StatusAccepted, "POST", "/api/v1/auth/signup", map[string]any{"email": email, "name": "Test", "accepted_terms": true, "birth_date": "1990-01-15"})
 	r := c.must(http.StatusCreated, "POST", "/api/v1/auth/signup/complete",
 		map[string]string{"token": e.lastToken(email), "password": "a long password 1"})
 	u := &user{client: c, Email: email, ID: r.Body["user"].(map[string]any)["id"].(string)}

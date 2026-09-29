@@ -38,7 +38,7 @@ export function APIKeysSection({ siteId, canManage }: { siteId: string; canManag
           {secret && (
             <div className="mt-4">
               <Alert kind="success">
-                <p className="font-medium">Copy this key now — it won’t be shown again.</p>
+                <p className="font-medium">Copy this key now. It won’t be shown again.</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <code className="rounded bg-surface px-2 py-1 font-mono text-xs break-all">{secret}</code>
                   <Button

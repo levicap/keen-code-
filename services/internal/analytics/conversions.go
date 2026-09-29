@@ -17,6 +17,18 @@ func matchSQL(m goals.Matcher, param string, p ch.Params) string {
 	switch m.Kind {
 	case "purchase":
 		return "name = '$purchase'"
+	case "scroll":
+		// Depth is validated to 1-100 before a matcher is stored.
+		cond := fmt.Sprintf("(name = '$scroll' AND toUInt8OrZero(props['depth']) >= %d", max(1, min(100, m.Depth)))
+		if prefix, ok := strings.CutSuffix(m.Match, "*"); ok {
+			p[param] = prefix
+			return cond + fmt.Sprintf(" AND startsWith(pathname, {%s:String}))", param)
+		}
+		if m.Match != "" {
+			p[param] = m.Match
+			return cond + fmt.Sprintf(" AND pathname = {%s:String})", param)
+		}
+		return cond + ")"
 	case "page":
 		if prefix, ok := strings.CutSuffix(m.Match, "*"); ok {
 			p[param] = prefix

@@ -57,7 +57,7 @@ func TestSignupDoesNotRevealExistingAccounts(t *testing.T) {
 	e := newEnv(t)
 	e.signup("bob@example.com")
 	c := e.client()
-	r := c.must(http.StatusAccepted, "POST", "/api/v1/auth/signup", map[string]any{"email": "bob@example.com", "accepted_terms": true})
+	r := c.must(http.StatusAccepted, "POST", "/api/v1/auth/signup", map[string]any{"email": "bob@example.com", "accepted_terms": true, "birth_date": "1990-01-15"})
 	if r.Body["status"] != "check_email" {
 		t.Fatalf("unexpected body %s", r.Raw)
 	}
@@ -69,7 +69,7 @@ func TestSignupDoesNotRevealExistingAccounts(t *testing.T) {
 func TestSignupTokenIsSingleUse(t *testing.T) {
 	e := newEnv(t)
 	c := e.client()
-	c.must(http.StatusAccepted, "POST", "/api/v1/auth/signup", map[string]any{"email": "carol@example.com", "accepted_terms": true})
+	c.must(http.StatusAccepted, "POST", "/api/v1/auth/signup", map[string]any{"email": "carol@example.com", "accepted_terms": true, "birth_date": "1990-01-15"})
 	tok := e.lastToken("carol@example.com")
 	// A too-short password must not burn the token.
 	c.must(http.StatusUnprocessableEntity, "POST", "/api/v1/auth/signup/complete", map[string]string{"token": tok, "password": "short"})
@@ -141,7 +141,7 @@ func TestSiteLifecycle(t *testing.T) {
 	if upd["k_threshold"].(float64) != 10 || upd["identity_mode"] != "first_party" {
 		t.Fatalf("update not applied: %v", upd)
 	}
-	u.must(http.StatusUnprocessableEntity, "PATCH", "/api/v1/sites/"+id, map[string]any{"k_threshold": 1})
+	u.must(http.StatusUnprocessableEntity, "PATCH", "/api/v1/sites/"+id, map[string]any{"k_threshold": 0})
 	u.must(http.StatusBadRequest, "PATCH", "/api/v1/sites/"+id, map[string]any{"unknown_field": true})
 
 	u.must(http.StatusOK, "POST", "/api/v1/sites/"+id+"/domains", map[string]string{"domain": "shop.frank.io"})

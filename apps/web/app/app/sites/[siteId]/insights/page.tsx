@@ -47,7 +47,7 @@ export default function InsightsPage() {
       )}
       {insights.data.length === 0 ? (
         <Card className="p-6 text-sm text-muted">
-          No insights yet. They appear once there’s at least a full week of data with enough visitors to draw conclusions — for
+          No insights yet. They appear once there’s at least a full week of data with enough visitors to draw conclusions, for
           example a significant change in revenue or conversion, a source that brings unusually valuable customers, or a day that
           breaks the usual pattern.
         </Card>

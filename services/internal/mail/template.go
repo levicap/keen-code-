@@ -61,7 +61,7 @@ func plainText(e Email) string {
 	if e.Note != "" {
 		b.WriteString(e.Note + "\n\n")
 	}
-	b.WriteString("— Keen Analytics\n")
+	b.WriteString("Keen Analytics\n")
 	if e.Footer != "" {
 		b.WriteString("\n" + e.Footer + "\n")
 	}

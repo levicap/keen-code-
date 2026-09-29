@@ -73,7 +73,7 @@ function Geo() {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight">Geography</h1>
-          <p className="text-sm text-muted">Aggregate traffic by country or region — patterns, never individual routes.</p>
+          <p className="text-sm text-muted">Aggregate traffic by country or region: patterns, never individual routes.</p>
         </div>
         <FilterPicker siteId={siteId} />
       </div>
@@ -227,7 +227,7 @@ function Geo() {
             <p className="mt-2">
               Positions are country or region centres, never a visitor’s location. Every flow needs at least {data?.threshold ?? "k"}{" "}
               visitors or customers; conversion counts need the site’s privacy threshold too. A flow is a group sharing two
-              attributes — it never follows a person. Payment routes need Stripe and count only payments in {data?.currency}.
+              attributes; it never follows a person. Payment routes need Stripe and count only payments in {data?.currency}.
             </p>
           </details>
         </aside>

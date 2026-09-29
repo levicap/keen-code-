@@ -26,49 +26,61 @@ function Eyebrow({ children }: { children: ReactNode }) {
 const FEATURES: { title: string; body: string; icon: string; tone: string }[] = [
   {
     title: "Revenue attribution",
-    body: "Connect Stripe and see which sources, campaigns, landing pages and countries bring paying customers — without a tracking cookie.",
+    body: "See which sources, campaigns and pages bring paying customers.",
     icon: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
     tone: "bg-good/10 text-good",
   },
   {
     title: "Funnels & journeys",
-    body: "Find where visitors drop off, with conversion windows you choose, and follow the most common paths to — or away from — a conversion.",
+    body: "Spot where people drop off, and the paths that lead to a sale.",
     icon: "M3 4h18l-7 8v6l-4 2v-8L3 4z",
     tone: "bg-accent-soft text-accent",
   },
   {
     title: "Live 3D globe",
-    body: "Who’s on your site right now, what they’re reading and where they came from — grouped by country or region.",
+    body: "See who’s on your site right now and what they’re reading.",
     icon: "M12 21a9 9 0 100-18 9 9 0 000 18zm-9-9h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18",
     tone: "bg-accent-soft text-accent",
   },
   {
     title: "Geographic flows",
-    body: "Map how countries, traffic sources and payment countries connect, sized by visitors, conversions or conversion rate.",
+    body: "See which countries send traffic, and where your customers pay from.",
     icon: "M4 17c3-6 7-8 16-9M9 20c2-3 5-5 11-5M4 17a1 1 0 100 .1M20 8a1 1 0 100 .1",
     tone: "bg-series-3/10 text-series-3",
   },
   {
     title: "AI analyst",
-    body: "Ask questions in plain language and chat through follow-ups. Every number in an answer is checked against your data.",
+    body: "Ask a question, get an answer. Every number is checked against your data.",
     icon: "M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2z",
     tone: "bg-accent-soft text-accent",
   },
   {
     title: "Automatic insights",
-    body: "Unusual changes in visitors, conversions or revenue, and what drove them — a source, a device, a country or a page.",
+    body: "Get told when something changes, and why.",
     icon: "M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z",
     tone: "bg-warning/10 text-warning",
   },
   {
+    title: "Scroll depth, automatically",
+    body: "See how far people read every page. No setup, and turn it into a goal without code.",
+    icon: "M12 4v16m0 0l-5-5m5 5l5-5M5 4h14",
+    tone: "bg-series-2/10 text-series-2",
+  },
+  {
+    title: "Bot filtering built in",
+    body: "Bots, referrer spam and data-center traffic are left out, so you only count real people.",
+    icon: "M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7l8-4zM9 12l2 2 4-4",
+    tone: "bg-accent-soft text-accent",
+  },
+  {
     title: "Speed that converts",
-    body: "Optional Core Web Vitals from real visits, compared with conversion — see whether slow pages are costing you customers.",
+    body: "Find out if slow pages are costing you sales.",
     icon: "M13 10V3L4 14h7v7l9-11h-7z",
     tone: "bg-series-2/10 text-series-2",
   },
   {
     title: "Private by design",
-    body: "IP addresses are used in memory and never stored. Small groups are hidden in every report, so no one can be singled out.",
+    body: "No IP addresses stored, and small groups hidden by default, so no one stands out.",
     icon: "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z",
     tone: "bg-good/10 text-good",
   },
@@ -88,14 +100,14 @@ const STACK: { name: string; how: string }[] = [
 const STEPS: { n: string; title: string; body: string }[] = [
   {
     n: "1",
-    title: "Add Keen Analytics",
-    body: "One script tag in your site’s head, or npm install keen-analytics in your React, Vue or Angular app. Under 1 KB either way.",
+    title: "Add the script",
+    body: "One line on your site, or npm install keen-analytics. About 1 KB.",
   },
-  { n: "2", title: "Connect Stripe", body: "Paste a restricted, read-only key. Keen Analytics registers the webhook and starts attributing payments." },
+  { n: "2", title: "Connect Stripe", body: "Paste a read-only key. We handle the rest." },
   {
     n: "3",
-    title: "See what makes money",
-    body: "Sources, campaigns and pages ranked by revenue, funnels that show where visitors drop off, and an AI analyst that shows its numbers.",
+    title: "See what works",
+    body: "Find out which traffic turns into revenue.",
   },
 ];
 
@@ -153,17 +165,13 @@ export default function Home() {
         {/* Hero */}
         <section className="relative overflow-hidden pt-16 pb-12 text-center sm:pt-20 lg:pt-24">
           <div className="mx-auto max-w-4xl space-y-6 px-4 sm:px-6 lg:px-8">
-            <div className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3.5 py-1.5 text-xs font-bold tracking-wide text-accent uppercase">
-              <span aria-hidden className="size-2 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
-              Privacy-first revenue analytics
-            </div>
             <h1 className="text-4xl leading-[1.12] font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-              Know which traffic generates revenue —{" "}
-              <span className="bg-gradient-to-r from-accent to-sky-500 bg-clip-text text-transparent">without tracking people</span>
+              See which traffic makes you money,{" "}
+              <span className="bg-gradient-to-r from-accent to-sky-500 bg-clip-text text-transparent">without tracking anyone</span>
             </h1>
             <p className="mx-auto max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-              Keen Analytics connects your sources, campaigns and landing pages to Stripe revenue, shows where visitors drop off before
-              buying, and answers your questions with checked numbers. No tracking cookies, no fingerprinting, no IP addresses stored.
+              Keen Analytics links your visits to your Stripe revenue. See which channels bring customers, where people drop off, and
+              get straight answers to your questions. No cookies, no fingerprinting.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
               <PrimaryCTA className="inline-flex items-center gap-2 rounded-full bg-accent px-7 py-3.5 text-sm font-bold text-on-accent shadow-lg shadow-accent/25 transition-all hover:bg-accent-strong hover:shadow-xl" />
@@ -182,8 +190,8 @@ export default function Home() {
             <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 pt-6 text-xs font-medium text-muted sm:text-sm">
               <Check>No cookies by default</Check>
               <Check>No cross-site tracking</Check>
-              <Check>Script under 1 KB</Check>
-              <Check>Works with React, Vue, Angular &amp; more</Check>
+              <Check>About 1 KB</Check>
+              <Check>Works with any stack</Check>
             </div>
           </div>
         </section>
@@ -197,10 +205,10 @@ export default function Home() {
                 className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(80,72,229,0.14)_0%,rgba(56,189,248,0.05)_50%,transparent_75%)]"
               />
               <div className="relative z-10 mx-auto mb-6 max-w-xl text-center">
-                <Eyebrow>Live traffic</Eyebrow>
-                <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">See where visitors are, right now</h2>
+                <Eyebrow>Live</Eyebrow>
+                <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Watch visitors arrive</h2>
                 <p className="mt-1.5 text-xs text-muted sm:text-sm">
-                  Countries and regions only, computed in memory — never individual points, and nothing that identifies a device.
+                  Grouped by country or region. Never a single person.
                 </p>
               </div>
               <div className="relative z-10">
@@ -214,11 +222,11 @@ export default function Home() {
         <section id="features" className="scroll-mt-20 border-t border-border/70 bg-surface py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto mb-12 max-w-2xl space-y-2 text-center">
-              <Eyebrow>Features</Eyebrow>
-              <h2 className="text-3xl font-extrabold tracking-tight">Everything you need. Nothing you don’t.</h2>
-              <p className="text-sm text-muted">From first visit to paying customer — every insight aggregated, none about a person.</p>
+              <Eyebrow>What you get</Eyebrow>
+              <h2 className="text-3xl font-extrabold tracking-tight">Everything you need, nothing you don’t</h2>
+              <p className="text-sm text-muted">From first visit to first payment, in one place.</p>
             </div>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-5">
               {FEATURES.map((p) => (
                 <div
                   key={p.title}
@@ -243,12 +251,11 @@ export default function Home() {
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2">
               <div className="space-y-4">
                 <Eyebrow>Integrations</Eyebrow>
-                <h2 className="text-3xl font-extrabold tracking-tight">Works with your stack</h2>
+                <h2 className="text-3xl font-extrabold tracking-tight">Fits your stack</h2>
                 <p className="text-sm leading-relaxed text-muted sm:text-base">
-                  Paste one script tag, or install the <code className="rounded bg-surface px-1.5 py-0.5 text-text">keen-analytics</code>{" "}
-                  package: a dependency-free npm module with TypeScript types that’s safe to import during server-side rendering.
-                  Page changes in single-page apps are counted automatically, and your backend can send conversions through the
-                  server-side events API.
+                  Paste one script tag, or install our{" "}
+                  <code className="rounded bg-surface px-1.5 py-0.5 text-text">keen-analytics</code> package for React, Vue, Angular
+                  and more. Your backend can send events too.
                 </p>
                 <div className="flex flex-wrap gap-3 pt-1">
                   <Link
@@ -284,7 +291,7 @@ export default function Home() {
               <div className="relative space-y-3 overflow-hidden rounded-2xl border border-white/10 bg-[#16171d] p-6 font-mono text-xs text-[#eaebf0] shadow-lg lg:col-span-6">
                 <div className="flex items-center justify-between border-b border-white/10 pb-2 text-[11px] text-white/60">
                   <span>index.html</span>
-                  <span className="text-emerald-300">&lt; 1 KB · 0 cookies</span>
+                  <span className="text-emerald-300">~1 KB · 0 cookies</span>
                 </div>
                 <div className="overflow-x-auto leading-relaxed whitespace-nowrap">
                   <span className="text-pink-400">&lt;script</span> <span className="text-indigo-300">defer</span>{" "}
@@ -307,7 +314,7 @@ export default function Home() {
               </div>
               <div className="grid grid-cols-3 gap-4 text-center lg:col-span-6">
                 {[
-                  { v: "< 1 KB", l: "Tracking script", c: "" },
+                  { v: "~1 KB", l: "Tracking script", c: "" },
                   { v: "0", l: "Cookies set by default", c: "text-accent" },
                   { v: "0", l: "IP addresses stored", c: "text-good" },
                 ].map((s) => (
@@ -326,7 +333,7 @@ export default function Home() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto mb-10 max-w-xl text-center">
               <Eyebrow>How it works</Eyebrow>
-              <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Set up in minutes</h2>
+              <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Up and running in minutes</h2>
             </div>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
               {STEPS.map((s) => (
@@ -348,8 +355,8 @@ export default function Home() {
         <section className="relative overflow-hidden bg-gradient-to-r from-[#16171d] via-[#1e1b4b] to-[#16171d] py-14 text-white">
           <div className="relative z-10 mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 sm:px-6 md:flex-row lg:px-8">
             <div>
-              <h3 className="text-xl font-bold tracking-tight sm:text-2xl">Ready for analytics that respect your visitors?</h3>
-              <p className="mt-1 text-xs text-white/70 sm:text-sm">Install in minutes. Free to start.</p>
+              <h3 className="text-xl font-bold tracking-tight sm:text-2xl">Ready to see what’s working?</h3>
+              <p className="mt-1 text-xs text-white/70 sm:text-sm">Set up in minutes. Free to start.</p>
             </div>
             <PrimaryCTA className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#5b50ff] px-6 py-3 text-sm font-bold text-white shadow-md transition-all hover:bg-[#4a3ff0]" />
           </div>

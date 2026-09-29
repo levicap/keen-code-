@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"keen/internal/auth"
 )
@@ -21,8 +22,14 @@ func TestSignupRequiresTermsAndKeepsCompany(t *testing.T) {
 	if !strings.Contains(r.Raw, "accepted_terms") {
 		t.Fatalf("expected a terms error, got %s", r.Raw)
 	}
+	// Date of birth is required, and the person must be 18 or older.
+	r = c.must(http.StatusUnprocessableEntity, "POST", "/api/v1/auth/signup",
+		map[string]any{"email": "dan@example.com", "accepted_terms": true, "birth_date": time.Now().AddDate(-17, 0, 0).Format(time.DateOnly)})
+	if !strings.Contains(r.Raw, "birth_date") {
+		t.Fatalf("expected an age error, got %s", r.Raw)
+	}
 	c.must(http.StatusAccepted, "POST", "/api/v1/auth/signup",
-		map[string]any{"email": "dan@example.com", "name": "Dan", "company": "Acme Ltd", "accepted_terms": true})
+		map[string]any{"email": "dan@example.com", "name": "Dan", "company": "Acme Ltd", "accepted_terms": true, "birth_date": "1990-01-15"})
 	c.must(http.StatusCreated, "POST", "/api/v1/auth/signup/complete",
 		map[string]string{"token": e.lastToken("dan@example.com"), "password": "a long password 1"})
 	if me := c.must(http.StatusOK, "GET", "/api/v1/auth/me", nil).Body["user"].(map[string]any); me["company"] != "Acme Ltd" {

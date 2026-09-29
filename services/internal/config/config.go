@@ -18,7 +18,11 @@ type Config struct {
 	CollectorAddr string // listen address of the collector
 
 	// GeoIPPath points to a MaxMind-format city database; empty disables geolocation.
-	GeoIPPath   string
+	GeoIPPath string
+	// ASNPath points to a MaxMind-format ASN database (e.g. DB-IP "IP to ASN
+	// Lite"); it lets the collector drop traffic from data centers. Empty
+	// disables that filter.
+	ASNPath     string
 	MetricsAddr string // internal-only Prometheus listener; empty disables it
 
 	PostgresURL   string
@@ -73,6 +77,7 @@ func Load() (Config, error) {
 		APIAddr:       get("KEEN_API_ADDR", ":8080"),
 		CollectorAddr: get("KEEN_COLLECTOR_ADDR", ":8081"),
 		GeoIPPath:     get("KEEN_GEOIP_PATH", ""),
+		ASNPath:       get("KEEN_ASN_PATH", ""),
 		MetricsAddr:   getAllowEmpty("KEEN_METRICS_ADDR", "127.0.0.1:9464"),
 		PostgresURL:   get("KEEN_PG_URL", "postgres://keen:keen@localhost:5432/keen?sslmode=disable"),
 		ClickHouseURL: get("KEEN_CH_URL", "clickhouse://keen:keen@localhost:9000/keen"),

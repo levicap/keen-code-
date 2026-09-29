@@ -9,7 +9,8 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = join(here, "..", "services", "internal", "collector", "static");
 const read = (f) => readFileSync(join(outDir, f), "utf8");
-const BUDGET = 1024;
+// About 1.2 KB: the core tracker plus automatic scroll depth.
+const BUDGET = 1200;
 
 for (const file of ["a.js", "a.p.js"]) {
   test(`${file} is under ${BUDGET} bytes gzipped`, () => {
@@ -21,12 +22,16 @@ for (const file of ["a.js", "a.p.js"]) {
   test(`${file} uses no tracking or fingerprinting APIs`, () => {
     const src = read(file);
     const forbidden = [
-      /document\.cookie/, /keydown|keyup|keypress|\binput\b["']?\s*,/, /mousemove|pointermove|scroll["']/,
+      /document\.cookie/, /keydown|keyup|keypress|\binput\b["']?\s*,/, /mousemove|pointermove/,
       /getContext|toDataURL|AudioContext|OfflineAudioContext|WebGL/i, /\.value\b/, /innerText|innerHTML|textContent/,
       /MutationObserver/, /navigator\.(plugins|languages|hardwareConcurrency|deviceMemory|userAgentData)/,
       /screen\.(width|height|colorDepth)/, /getBattery|enumerateDevices|RTCPeerConnection/,
     ];
     for (const re of forbidden) assert.doesNotMatch(src, re);
+    // Scroll depth is the one scroll listener allowed: passive, and it only
+    // keeps the furthest percentage reached on the page.
+    assert.equal((src.match(/"scroll"/g) ?? []).length, 1, "exactly one scroll listener");
+    assert.match(src, /passive:!0/);
   });
 }
 

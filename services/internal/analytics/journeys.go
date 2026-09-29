@@ -122,8 +122,8 @@ func (e *Engine) Journeys(ctx context.Context, sc tenant.Scope, q Query, o Journ
 				SELECT converted, path, %s AS idx FROM (
 					SELECT session_id,
 						max(%s) AS converted,
-						arrayMap(x -> x.2, arraySort(x -> x.1, groupArray(500)(
-							(toUnixTimestamp64Micro(ts), if(name = 'pageview', pathname, concat('@', name)))))) AS raw,
+						arrayMap(x -> x.2, arraySort(x -> x.1, groupArrayIf(500)(
+							(toUnixTimestamp64Micro(ts), if(name = 'pageview', pathname, concat('@', name))), name != '$scroll'))) AS raw,
 						arrayFilter((x, i) -> i = 1 OR x != raw[i - 1], raw, arrayEnumerate(raw)) AS path
 					FROM events WHERE %s
 					GROUP BY session_id

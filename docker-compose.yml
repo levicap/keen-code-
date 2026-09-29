@@ -109,6 +109,8 @@ services:
     environment:
       <<: *service-env
       KEEN_GEOIP_PATH: ${KEEN_GEOIP_PATH:-}
+      # Drop traffic from data centers (bots, scrapers): DB-IP "IP to ASN Lite".
+      KEEN_ASN_PATH: ${KEEN_ASN_PATH:-}
       # Trust X-Forwarded-For only for local testing (the live traffic simulator
       # sends one per simulated visitor): KEEN_TRUST_PROXY=true docker compose up.
       KEEN_TRUST_PROXY: ${KEEN_TRUST_PROXY:-false}
