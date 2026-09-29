@@ -13,8 +13,8 @@ const ICONS: Record<string, ReactNode> = {
   overview: <path d="M4 20V10m6 10V4m6 16v-7m4 7H3" />,
   realtime: (
     <>
-      <circle cx="12" cy="12" r="2" />
-      <path d="M16.2 7.8a6 6 0 010 8.4M7.8 16.2a6 6 0 010-8.4M19 5a10 10 0 010 14M5 19A10 10 0 015 5" />
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18" />
     </>
   ),
   traffic: <path d="M3 11l18-8-8 18-2-8-8-2z" />,

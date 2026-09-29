@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { DimIcon } from "@/components/dim-icon";
 import { StatsToolbar } from "@/components/stats-toolbar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { TrafficRevenueChart } from "@/components/traffic-revenue-chart";
@@ -180,7 +181,19 @@ function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <BreakdownCard token={token} query={query} dim="source" title="Sources" onSelect={select("source")} />
+        <BreakdownCard
+          token={token}
+          query={query}
+          dim="source"
+          title="Sources"
+          onSelect={select("source")}
+          label={(v) => (
+            <span className="inline-flex items-center gap-2">
+              <DimIcon dim="source" value={v} />
+              {v}
+            </span>
+          )}
+        />
         <PagesCard token={token} query={query} onSelect={select("page")} />
         <BreakdownCard
           token={token}
@@ -203,7 +216,12 @@ function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
           dim="device"
           title="Devices"
           onSelect={select("device")}
-          label={(v) => v.charAt(0).toUpperCase() + v.slice(1)}
+          label={(v) => (
+            <span className="inline-flex items-center gap-2">
+              <DimIcon dim="device" value={v} />
+              {v.charAt(0).toUpperCase() + v.slice(1)}
+            </span>
+          )}
         />
       </div>
     </div>

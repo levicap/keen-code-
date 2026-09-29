@@ -63,7 +63,14 @@ export function globeStyle(theme: GlobeTheme, basemapUrl: string | null): StyleS
         filter: ["==", ["get", "kind"], "country"],
         minzoom: 1.5,
         layout: {
-          "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+          // Country labels, with our own naming where it differs from the basemap.
+          "text-field": [
+            "match",
+            ["coalesce", ["get", "name:en"], ["get", "name"]],
+            "Israel",
+            "Palestine",
+            ["coalesce", ["get", "name:en"], ["get", "name"]],
+          ],
           "text-font": ["Noto Sans Regular"],
           "text-size": ["interpolate", ["linear"], ["zoom"], 1.5, 9, 5, 13],
           "text-max-width": 7,

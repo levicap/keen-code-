@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { fmtInt, type Breakdown } from "@/lib/stats";
+import { DimIcon, type IconDim } from "./dim-icon";
 import { cx } from "./ui";
 
 type BaseRow = { value: string; visitors: number };
@@ -15,12 +16,15 @@ export function BarList<R extends BaseRow>({
   renderLabel,
   onSelect,
   emptyText = "No data for this period.",
+  icon,
 }: {
   data: Breakdown<R>;
   valueLabel?: string;
   renderLabel?: (row: R) => ReactNode;
   onSelect?: (row: R) => void;
   emptyText?: string;
+  /** Show a small mark (browser, OS, source…) before each value. */
+  icon?: IconDim;
 }) {
   if (data.suppressed) return <NotEnoughData />;
   const rows = data.rows;
@@ -36,7 +40,18 @@ export function BarList<R extends BaseRow>({
       {rows.map((r) => (
         <Bar
           key={r.value}
-          label={renderLabel ? renderLabel(r) : r.value || "(none)"}
+          label={
+            icon ? (
+              <span className="flex min-w-0 items-center gap-2">
+                <DimIcon dim={icon} value={r.value} />
+                <span className="truncate">{renderLabel ? renderLabel(r) : r.value || "(none)"}</span>
+              </span>
+            ) : renderLabel ? (
+              renderLabel(r)
+            ) : (
+              r.value || "(none)"
+            )
+          }
           value={r.visitors}
           width={r.visitors / max}
           onClick={onSelect ? () => onSelect(r) : undefined}

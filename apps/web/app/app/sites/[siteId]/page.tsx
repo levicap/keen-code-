@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { DimIcon, ICON_DIMS, type IconDim } from "@/components/dim-icon";
 import { BarList, NotEnoughData } from "@/components/bar-list";
 import { InstallSnippet } from "@/components/snippet";
 import { TrafficRevenueChart } from "@/components/traffic-revenue-chart";
@@ -660,7 +661,17 @@ function PlatformsCard({
       ) : d.rows.length === 0 ? (
         <Empty>No data</Empty>
       ) : (
-        <ShareList rows={d.rows} total={total} onSelect={(v) => onSelect(dim, v)} />
+        <ShareList
+          rows={d.rows}
+          total={total}
+          onSelect={(v) => onSelect(dim, v)}
+          label={(v) => (
+            <>
+              <DimIcon dim={dim} value={v} />
+              <span className="truncate">{v || "(none)"}</span>
+            </>
+          )}
+        />
       )}
     </Panel>
   );
@@ -767,7 +778,7 @@ function BreakdownCard({
       ) : data.data.rows.length === 0 && !data.data.other && !data.data.suppressed ? (
         <Empty>No data</Empty>
       ) : (
-        <BarList data={data.data} onSelect={(r) => onSelect(r.value)} />
+        <BarList data={data.data} onSelect={(r) => onSelect(r.value)} icon={ICON_DIMS.has(dim) ? (dim as IconDim) : undefined} />
       )}
     </Panel>
   );

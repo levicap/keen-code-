@@ -3,6 +3,7 @@
 import { useParams, useRouter, useSearchParams, usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { NotEnoughData } from "@/components/bar-list";
+import { DimIcon, ICON_DIMS, type IconDim } from "@/components/dim-icon";
 import { StatsToolbar } from "@/components/stats-toolbar";
 import { Alert, Card, Spinner, cx } from "@/components/ui";
 import { countryName, DIMENSIONS, flag, fmtInt, useBreakdown, useStatsParams, type Dimension } from "@/lib/stats";
@@ -39,6 +40,11 @@ function Traffic() {
         </span>
         {countryName(v)}
       </>
+    ) : ICON_DIMS.has(dim) ? (
+      <span className="inline-flex items-center gap-2">
+        <DimIcon dim={dim as IconDim} value={v} />
+        {v || "(none)"}
+      </span>
     ) : (
       v || "(none)"
     );
