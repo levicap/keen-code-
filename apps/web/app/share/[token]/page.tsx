@@ -13,7 +13,6 @@ import { ApiError, api } from "@/lib/api";
 import {
   StatsBaseProvider,
   countryName,
-  flag,
   fmtDuration,
   fmtInt,
   fmtMoney,
@@ -28,6 +27,7 @@ import {
   useTimeseries,
   type Dimension,
 } from "@/lib/stats";
+import { Flag } from "@/components/flag";
 
 // A site's public dashboard: read-only, no account needed. The API behind
 // /api/v1/share/<token> serves traffic reports (revenue if the owner opted
@@ -204,7 +204,7 @@ function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
           label={(v) => (
             <>
               <span aria-hidden className="mr-1.5">
-                {flag(v)}
+                <Flag code={v} />
               </span>
               {countryName(v)}
             </>

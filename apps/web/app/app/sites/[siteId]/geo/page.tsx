@@ -10,7 +10,8 @@ import { LAYER_STYLE, VIEWS, type Flow, type Layer, type Point } from "@/compone
 import { StatsToolbar } from "@/components/stats-toolbar";
 import { Alert, Card, Select, Spinner, cx } from "@/components/ui";
 import { useSite } from "@/lib/queries";
-import { countryName, flag, fmtInt, fmtMoney, fmtPct, useGeoFlows, useGoals, useStatsParams, type GeoFlows } from "@/lib/stats";
+import { countryName, fmtInt, fmtMoney, fmtPct, useGeoFlows, useGoals, useStatsParams, type GeoFlows } from "@/lib/stats";
+import { Flag } from "@/components/flag";
 
 const FlowMap = dynamic(() => import("@/components/geo/flow-map"), {
   ssr: false,
@@ -345,7 +346,7 @@ function buildFlows(
     const at = place(c, code);
     if (!at) continue;
     const rate = v.conversions !== null && v.visitors ? v.conversions / v.visitors : null;
-    points.push({ id: code, country: code, ...at, value: v.visitors, title: `${flag(code)} ${name(code)}`, lines: metricText(v.visitors, v.conversions, rate) });
+    points.push({ id: code, country: code, ...at, value: v.visitors, title: name(code), lines: metricText(v.visitors, v.conversions, rate) });
   }
   return { flows, points, sources, top: top.slice(0, 12), significant, byCountry };
 }
@@ -403,7 +404,7 @@ function FocusPanel({
       <div className="mb-3 flex items-start justify-between">
         <h2 className="text-lg font-bold tracking-tight">
           <span aria-hidden className="mr-1.5">
-            {flag(code)}
+            <Flag code={code} />
           </span>
           {countryName(code)}
         </h2>

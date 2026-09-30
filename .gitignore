@@ -24,3 +24,6 @@ Thumbs.db
 
 deploy/data/
 apps/web/public/maplibre/
+
+# Country flags copied from flag-icons at build time (scripts/copy-flags.mjs)
+apps/web/public/flags/

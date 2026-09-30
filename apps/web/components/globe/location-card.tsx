@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { cx } from "@/components/ui";
 import {
-  flag,
   fmtDuration,
   fmtInt,
   fmtMoney,
@@ -17,6 +16,7 @@ import {
   type GeoLocation,
 } from "@/lib/stats";
 import { avatarSvg } from "./avatar";
+import { Flag } from "@/components/flag";
 
 // LocationCard describes the group of visitors in one country or region:
 // who they are in aggregate (top device, OS, source), what they read, and
@@ -126,7 +126,7 @@ export function LocationCard({
           <div className="flex items-start justify-between gap-2">
             <h3 className="truncate text-lg font-bold tracking-tight">
               <span aria-hidden className="mr-1.5">
-                {flag(location.country)}
+                <Flag code={location.country} />
               </span>
               {label}
             </h3>

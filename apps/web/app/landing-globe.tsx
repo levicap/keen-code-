@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { Spinner } from "@/components/ui";
 import type { GeoLocation } from "@/lib/stats";
+import { Flag } from "@/components/flag";
 
 // The dashboard's real 3D globe (MapLibre + self-hosted OpenStreetMap tiles),
 // shown here with sample data. It only loads in the browser (WebGL).
@@ -32,12 +33,12 @@ const SAMPLE: GeoLocation[] = [
 
 const TOTAL = SAMPLE.reduce((s, l) => s + l.visitors, 0);
 
-const BADGES: { country: string; name: string; flag: string; className: string }[] = [
-  { country: "US", name: "United States", flag: "🇺🇸", className: "top-6 left-3 sm:left-8" },
-  { country: "DE", name: "Germany", flag: "🇩🇪", className: "top-6 right-3 sm:right-8" },
-  { country: "JP", name: "Japan", flag: "🇯🇵", className: "hidden md:flex top-1/2 -translate-y-1/2 left-6" },
-  { country: "IN", name: "India", flag: "🇮🇳", className: "bottom-16 right-3 sm:right-8" },
-  { country: "AU", name: "Australia", flag: "🇦🇺", className: "bottom-5 left-3 sm:left-12" },
+const BADGES: { country: string; name: string; className: string }[] = [
+  { country: "US", name: "United States", className: "top-6 left-3 sm:left-8" },
+  { country: "DE", name: "Germany", className: "top-6 right-3 sm:right-8" },
+  { country: "JP", name: "Japan", className: "hidden md:flex top-1/2 -translate-y-1/2 left-6" },
+  { country: "IN", name: "India", className: "bottom-16 right-3 sm:right-8" },
+  { country: "AU", name: "Australia", className: "bottom-5 left-3 sm:left-12" },
 ];
 
 export function LandingGlobe() {
@@ -54,7 +55,7 @@ export function LandingGlobe() {
             className={`pointer-events-none absolute z-20 flex items-center gap-2.5 rounded-2xl border border-border bg-surface/90 px-3.5 py-2 shadow-lg backdrop-blur-md ${b.className}`}
           >
             <span aria-hidden className="text-lg">
-              {b.flag}
+              <Flag code={b.country} className="h-4 w-[21px]" />
             </span>
             <div className="text-left text-[11px] leading-tight">
               <div className="font-bold">{b.name}</div>

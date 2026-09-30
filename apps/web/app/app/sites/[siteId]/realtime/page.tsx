@@ -9,7 +9,8 @@ import { Alert, Spinner } from "@/components/ui";
 import { LiveVisitors, visitName } from "@/components/globe/live-visitors";
 import { LocationCard } from "@/components/globe/location-card";
 import { useRealtime } from "@/lib/realtime";
-import { flag, fmtInt, useLiveVisits, type GeoLocation, type Realtime } from "@/lib/stats";
+import { fmtInt, useLiveVisits, type GeoLocation, type Realtime } from "@/lib/stats";
+import { Flag } from "@/components/flag";
 
 // MapLibre needs the browser (WebGL); load the globe only on the client.
 const Globe = dynamic(() => import("@/components/globe/globe"), {
@@ -66,7 +67,7 @@ export default function RealtimePage() {
             />
             <span className="relative truncate">
               <span aria-hidden className="mr-1.5">
-                {flag(l.country)}
+                <Flag code={l.country} />
               </span>
               {locationLabel(l, centroids)}
             </span>

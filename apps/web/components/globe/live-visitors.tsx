@@ -1,8 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { countryName, flag, type LiveVisit } from "@/lib/stats";
+import { countryName, type LiveVisit } from "@/lib/stats";
 import { avatarSvg } from "./avatar";
+import { Flag } from "@/components/flag";
 
 // The live visitor list. Each row is one visit happening now, which is only
 // served when the site owner turned small-group hiding off. Names are made up
@@ -95,10 +96,10 @@ export function LiveVisitors({ visits, highlight }: { visits: LiveVisit[]; highl
               // Flag emoji where the system draws them (macOS, phones); a
               // neat two-letter badge where it doesn't (Windows).
               <span
-                className="absolute -right-1.5 -bottom-1 rounded-[4px] bg-surface px-0.5 text-[10px] leading-[13px] font-bold shadow-sm ring-1 ring-border"
+                className="absolute -right-1.5 -bottom-0.5 flex rounded-[3px] ring-2 ring-surface"
                 title={countryName(v.country)}
               >
-                {flag(v.country)}
+                <Flag code={v.country} />
               </span>
             )}
           </span>

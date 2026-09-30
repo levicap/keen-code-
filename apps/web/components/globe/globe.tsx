@@ -5,7 +5,7 @@ import type { Feature } from "geojson";
 import { addProtocol, Map as MLMap, Marker, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource } from "maplibre-gl";
 import { Protocol } from "pmtiles";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { countryName, flag, fmtInt, type GeoLocation } from "@/lib/stats";
+import { countryName, fmtInt, type GeoLocation } from "@/lib/stats";
 // A standing person, drawn in the marker's text colour (the accent), with a
 // glow where its feet meet the globe. Decorative: each marker is a group of
 // visitors at a country or region, never one person.
@@ -16,6 +16,7 @@ const FIGURE_SVG =
   `<path d="M11 20.5c0-2.5 2-4.5 4.5-4.5h9c2.5 0 4.5 2 4.5 4.5V36a2.5 2.5 0 0 1-5 0v-8.5h-.5V56a3 3 0 0 1-6 0V43h-1v13a3 3 0 0 1-6 0V27.5H10V36a2.5 2.5 0 0 1-5 0Z" transform="translate(3 0)" fill="currentColor"/>` +
   `</svg>`;
 import { globeStyle, spaceColor, type GlobeTheme } from "./style";
+import { Flag } from "@/components/flag";
 
 export type Centroids = {
   countries: Record<string, [number, number, string]>;
@@ -423,7 +424,7 @@ export default function Globe({
           <div className="flex items-center gap-2 font-semibold">
             {tooltip.country && (
               <span aria-hidden className="text-base leading-none">
-                {flag(tooltip.country)}
+                <Flag code={tooltip.country} />
               </span>
             )}
             <span className="truncate">{tooltip.text}</span>

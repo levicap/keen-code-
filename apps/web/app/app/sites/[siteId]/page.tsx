@@ -16,7 +16,6 @@ import {
   DIMENSIONS,
   PERIODS,
   countryName,
-  flag,
   fmtDuration,
   fmtInt,
   fmtMoney,
@@ -42,6 +41,7 @@ import {
   type VitalKey,
   type VitalsResponse,
 } from "@/lib/stats";
+import { Flag } from "@/components/flag";
 
 export default function SiteOverviewPage() {
   return (
@@ -583,7 +583,7 @@ function LocationsCard({
           label={(v) => (
             <>
               <span aria-hidden className="text-base leading-none">
-                {flag(v)}
+                <Flag code={v} />
               </span>
               <span className="truncate">{countryName(v)}</span>
             </>

@@ -6,7 +6,8 @@ import { NotEnoughData } from "@/components/bar-list";
 import { DimIcon, ICON_DIMS, type IconDim } from "@/components/dim-icon";
 import { StatsToolbar } from "@/components/stats-toolbar";
 import { Alert, Card, Spinner, cx } from "@/components/ui";
-import { countryName, DIMENSIONS, flag, fmtInt, useBreakdown, useStatsParams, type Dimension } from "@/lib/stats";
+import { countryName, DIMENSIONS, fmtInt, useBreakdown, useStatsParams, type Dimension } from "@/lib/stats";
+import { Flag } from "@/components/flag";
 
 const TRAFFIC_DIMS: Dimension[] = ["source", "medium", "campaign", "referrer", "landing_page", "country", "region", "device", "browser", "os"];
 
@@ -36,7 +37,7 @@ function Traffic() {
     dim === "country" ? (
       <>
         <span aria-hidden className="mr-1.5">
-          {flag(v)}
+          <Flag code={v} />
         </span>
         {countryName(v)}
       </>
