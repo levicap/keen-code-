@@ -142,11 +142,7 @@ export default function Home() {
           <nav aria-label="Main" className="hidden items-center gap-9 md:flex">
             {[
               ["#features", "Features"],
-              ["#globe", "Live globe"],
-              ["#integrations", "Integrations"],
-              ["#how", "How it works"],
               ["#pricing", "Pricing"],
-              ["#privacy", "Privacy"],
               ["/docs", "Docs"],
             ].map(([href, label]) => (
               <a key={href} href={href} className="text-sm font-semibold text-muted transition-colors hover:text-accent">
