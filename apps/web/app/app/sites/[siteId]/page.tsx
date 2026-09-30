@@ -4,8 +4,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { DimIcon, ICON_DIMS, type IconDim } from "@/components/dim-icon";
-import { BarList, NotEnoughData } from "@/components/bar-list";
 import { InstallSnippet } from "@/components/snippet";
 import { TrafficRevenueChart } from "@/components/traffic-revenue-chart";
 import { Alert, Card, Spinner, cx } from "@/components/ui";
@@ -19,28 +17,18 @@ import {
   fmtDuration,
   fmtInt,
   fmtMoney,
-  fmtMoneyTick,
   fmtPct,
-  fmtVital,
-  rate,
-  useBreakdown,
   useGoalStats,
   useInstallStatus,
   useOverview,
   useRevenue,
-  useRevenueBreakdown,
   useRevenueSeries,
   useStatsParams,
   useRevenueConnected,
   useTimeseries,
-  useVitals,
   type Dimension,
   type Period,
-  type Rating,
-  type VitalKey,
-  type VitalsResponse,
 } from "@/lib/stats";
-import { Flag } from "@/components/flag";
 import { useOnline } from "@/lib/realtime";
 import { Board } from "@/components/board/board";
 
@@ -227,23 +215,11 @@ function Controls({
   );
 }
 
-// Speed score: the average share of page loads rated good on the three Core
-// Web Vitals (LCP, INP, CLS), as 0–100.
-function speedScore(v: VitalsResponse | undefined): number | null {
-  if (!v || v.summary.suppressed) return null;
-  const goods = (["lcp", "inp", "cls"] as VitalKey[])
-    .map((k) => v.summary.metrics[k])
-    .filter((m) => m && m.samples > 0 && m.good !== null);
-  if (goods.length === 0) return null;
-  return Math.round((goods.reduce((s, m) => s + (m.good as number), 0) / goods.length) * 100);
-}
-
 function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null }) {
   const siteId = site.id;
-  const { query, addFilter } = useStatsParams();
+  const { query } = useStatsParams();
   const overview = useOverview(siteId, query);
   const series = useTimeseries(siteId, interval ? `${query}&interval=${interval}` : query);
-  const vitals = useVitals(siteId, query);
   const { connected } = useRevenueConnected(siteId);
   const revenue = useRevenue(siteId, query, connected);
   const revSeries = useRevenueSeries(siteId, query);
@@ -255,7 +231,6 @@ function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null 
   const rev = connected ? revenue.data : undefined;
   const currency = rev?.currency ?? revSeries.data?.currency ?? site.currency;
   const fading = overview.isPlaceholderData || series.isPlaceholderData;
-  const select = (dim: Dimension) => (value: string) => addFilter(dim, value);
   const loading = <T,>(v: T | undefined, f: (x: T) => string | null) => (v === undefined ? undefined : f(v));
   const showRevenueBars = connected && series.data?.interval === "day" && !!revSeries.data;
   const peak = series.data ? Math.max(0, ...series.data.points.map((p) => p.visitors ?? 0)) : 0;
@@ -361,27 +336,7 @@ function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null 
 
       <Board site={site} query={query} />
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-        <LocationsCard siteId={siteId} query={query} total={cur?.visitors ?? null} onSelect={select("country")} />
-        <PlatformsCard siteId={siteId} query={query} total={cur?.visitors ?? null} onSelect={addFilter} />
-        <SpeedCard siteId={siteId} site={site} vitals={vitals.data} />
-        <BreakdownCard
-          siteId={siteId}
-          title="Top pages"
-          dim="page"
-          query={query}
-          href={`/pages?${query}`}
-          onSelect={select("page")}
-        />
-        <BreakdownCard
-          siteId={siteId}
-          title="Sources"
-          dim="source"
-          query={query}
-          href={`/traffic?${query}`}
-          onSelect={select("source")}
-        />
-        <RevenueCard siteId={siteId} query={query} connected={connected} />
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <GoalsCard siteId={siteId} query={query} />
         <InsightsCard siteId={siteId} timezone={site.timezone} />
       </div>
@@ -495,335 +450,6 @@ function Empty({ children }: { children: ReactNode }) {
     <div className="flex flex-1 flex-col items-center justify-center py-8 text-center text-xs font-medium text-muted">
       {children}
     </div>
-  );
-}
-
-// ShareList: ranked rows with count and share of the period's visitors.
-function ShareList({
-  rows,
-  total,
-  onSelect,
-  label,
-}: {
-  rows: { value: string; visitors: number }[];
-  total: number | null;
-  onSelect?: (value: string) => void;
-  label?: (value: string) => ReactNode;
-}) {
-  return (
-    <ul className="flex flex-col gap-1 text-xs">
-      {rows.map((r) => (
-        <li key={r.value}>
-          <button
-            type="button"
-            onClick={onSelect ? () => onSelect(r.value) : undefined}
-            className="flex w-full items-center justify-between gap-3 rounded-md px-1.5 py-1.5 text-left hover:bg-surface-2"
-          >
-            <span className="flex min-w-0 items-center gap-2.5 font-medium">{label ? label(r.value) : r.value || "(none)"}</span>
-            <span className="flex shrink-0 items-center gap-3 tabular-nums">
-              <span className="font-semibold">{fmtInt(r.visitors)}</span>
-              {total ? <span className="w-11 text-right text-muted">{fmtPct(r.visitors / total)}</span> : null}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function LocationsCard({
-  siteId,
-  query,
-  total,
-  onSelect,
-}: {
-  siteId: string;
-  query: string;
-  total: number | null;
-  onSelect: (v: string) => void;
-}) {
-  const data = useBreakdown(siteId, "country", query, 5);
-  const d = data.data;
-  const countries = d ? d.rows.length + (d.other_groups ?? 0) : 0;
-  return (
-    <Panel
-      title="Locations"
-      href={`/app/sites/${siteId}/traffic?${query}`}
-      footer={
-        d && !d.suppressed ? (
-          <>
-            <span>
-              Total {countries} {countries === 1 ? "country" : "countries"}
-            </span>
-            <Link href={`/app/sites/${siteId}/realtime`} className="font-medium text-accent hover:underline">
-              Live globe
-            </Link>
-          </>
-        ) : undefined
-      }
-    >
-      {!d ? (
-        <Spinner />
-      ) : d.suppressed ? (
-        <NotEnoughData />
-      ) : d.rows.length === 0 ? (
-        <Empty>No data</Empty>
-      ) : (
-        <ShareList
-          rows={d.rows}
-          total={total}
-          onSelect={onSelect}
-          label={(v) => (
-            <>
-              <span aria-hidden className="text-base leading-none">
-                <Flag code={v} />
-              </span>
-              <span className="truncate">{countryName(v)}</span>
-            </>
-          )}
-        />
-      )}
-    </Panel>
-  );
-}
-
-function PlatformsCard({
-  siteId,
-  query,
-  total,
-  onSelect,
-}: {
-  siteId: string;
-  query: string;
-  total: number | null;
-  onSelect: (d: Dimension, v: string) => void;
-}) {
-  const [dim, setDim] = useState<"browser" | "os">("browser");
-  const data = useBreakdown(siteId, dim, query, 5);
-  const devices = useBreakdown(siteId, "device", query, 5).data;
-  const deviceShare = (name: string) => {
-    const sum = devices?.rows.reduce((s, r) => s + r.visitors, 0) ?? 0;
-    const v = devices?.rows.find((r) => r.value === name)?.visitors ?? 0;
-    return sum ? fmtPct(v / sum) : null;
-  };
-  const d = data.data;
-  const desktop = deviceShare("desktop");
-  const mobile = deviceShare("mobile");
-  return (
-    <Panel
-      title="Devices & platforms"
-      action={
-        <div
-          role="tablist"
-          aria-label="Breakdown"
-          className="inline-flex rounded-lg bg-surface-2 p-0.5 text-[11px] font-semibold"
-        >
-          {(["browser", "os"] as const).map((x) => (
-            <button
-              key={x}
-              role="tab"
-              aria-selected={dim === x}
-              onClick={() => setDim(x)}
-              className={cx(
-                "rounded-md px-2 py-0.5",
-                dim === x ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text",
-              )}
-            >
-              {x === "browser" ? "Browsers" : "OS"}
-            </button>
-          ))}
-        </div>
-      }
-      footer={
-        desktop || mobile ? (
-          <>
-            <span>
-              {desktop ?? "0%"} desktop · {mobile ?? "0%"} mobile
-            </span>
-            <Link href={`/app/sites/${siteId}/traffic?${query}`} className="font-medium text-accent hover:underline">
-              See all
-            </Link>
-          </>
-        ) : undefined
-      }
-    >
-      {!d ? (
-        <Spinner />
-      ) : d.suppressed ? (
-        <NotEnoughData />
-      ) : d.rows.length === 0 ? (
-        <Empty>No data</Empty>
-      ) : (
-        <ShareList
-          rows={d.rows}
-          total={total}
-          onSelect={(v) => onSelect(dim, v)}
-          label={(v) => (
-            <>
-              <DimIcon dim={dim} value={v} />
-              <span className="truncate">{v || "(none)"}</span>
-            </>
-          )}
-        />
-      )}
-    </Panel>
-  );
-}
-
-const RATING_TEXT: Record<Rating, string> = { good: "text-good", needs_improvement: "text-warning", poor: "text-danger" };
-
-function SpeedCard({ siteId, site, vitals }: { siteId: string; site: Site; vitals: VitalsResponse | undefined }) {
-  const score = speedScore(vitals);
-  const metrics = vitals?.summary.suppressed ? undefined : vitals?.summary.metrics;
-  const circumference = 2 * Math.PI * 15.9155;
-  const color =
-    score === null
-      ? "var(--chart-grid)"
-      : score >= 75
-        ? "var(--rating-good)"
-        : score >= 50
-          ? "var(--rating-ni)"
-          : "var(--rating-poor)";
-  return (
-    <Panel
-      title="Speed & Web Vitals"
-      href={site.vitals_enabled ? `/app/sites/${siteId}/performance` : undefined}
-      footer={site.vitals_enabled ? <span>75th percentile of real page loads (Core Web Vitals)</span> : undefined}
-    >
-      {!site.vitals_enabled ? (
-        <Empty>
-          <Link
-            href={`/app/sites/${siteId}/settings`}
-            className="font-semibold text-text underline underline-offset-4 hover:text-accent"
-          >
-            Turn on Web Vitals
-          </Link>
-          <p className="mt-1.5 max-w-60 text-[11px] font-normal">
-            Measure real visitors’ page speed with the optional v.js script.
-          </p>
-        </Empty>
-      ) : (
-        <div className="grid grid-cols-2 gap-3 pt-1">
-          <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-surface-2 p-3 text-center">
-            <div className="relative flex size-16 items-center justify-center">
-              <svg aria-hidden className="size-full -rotate-90" viewBox="0 0 36 36">
-                <circle cx="18" cy="18" r="15.9155" fill="none" stroke="var(--chart-grid)" strokeWidth="3" />
-                <circle
-                  cx="18"
-                  cy="18"
-                  r="15.9155"
-                  fill="none"
-                  stroke={color}
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={circumference * (1 - (score ?? 0) / 100)}
-                />
-              </svg>
-              <span className={cx("absolute text-sm font-bold tabular-nums", score === null && "text-muted")}>
-                {score ?? "—"}
-              </span>
-            </div>
-            <span className="mt-1 text-[11px] font-medium text-muted">Speed score</span>
-          </div>
-          <dl className="flex flex-col justify-center gap-1.5 text-xs">
-            {(["lcp", "inp", "cls", "ttfb"] as VitalKey[]).map((k) => {
-              const p75 = metrics?.[k]?.p75;
-              const r = p75 != null && vitals ? rate(k, p75, vitals.thresholds) : null;
-              return (
-                <div key={k} className="flex items-center justify-between">
-                  <dt className="font-medium text-muted uppercase">{k}</dt>
-                  <dd className={cx("font-semibold tabular-nums", r ? RATING_TEXT[r] : "text-muted")}>
-                    {p75 == null ? "—" : fmtVital(k, p75)}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        </div>
-      )}
-    </Panel>
-  );
-}
-
-function BreakdownCard({
-  siteId,
-  title,
-  dim,
-  query,
-  href,
-  onSelect,
-}: {
-  siteId: string;
-  title: ReactNode;
-  dim: Dimension;
-  query: string;
-  href: string;
-  onSelect: (value: string) => void;
-}) {
-  const data = useBreakdown(siteId, dim, query, 6);
-  return (
-    <Panel title={title} href={`/app/sites/${siteId}${href}`}>
-      {data.error ? (
-        <Alert>{data.error.message}</Alert>
-      ) : !data.data ? (
-        <Spinner />
-      ) : data.data.rows.length === 0 && !data.data.other && !data.data.suppressed ? (
-        <Empty>No data</Empty>
-      ) : (
-        <BarList data={data.data} onSelect={(r) => onSelect(r.value)} icon={ICON_DIMS.has(dim) ? (dim as IconDim) : undefined} />
-      )}
-    </Panel>
-  );
-}
-
-function RevenueCard({ siteId, query, connected }: { siteId: string; query: string; connected: boolean }) {
-  const rev = useRevenue(siteId, query, connected);
-  const bySource = useRevenueBreakdown(siteId, "source", query, 6, connected);
-  if (!connected) {
-    return (
-      <Panel title="Revenue">
-        <Empty>
-          <Link
-            href={`/app/sites/${siteId}/settings?tab=integrations`}
-            className="text-xs font-semibold text-text underline underline-offset-4 hover:text-accent"
-          >
-            Connect Stripe
-          </Link>
-          <p className="mt-1.5 max-w-60 text-[11px] leading-normal font-normal">
-            Connect Stripe in settings to see which sources bring paying customers.
-          </p>
-        </Empty>
-      </Panel>
-    );
-  }
-  const currency = rev.data?.currency ?? "EUR";
-  const rows = bySource.data?.rows ?? [];
-  const max = Math.max(1, ...rows.map((r) => r.revenue));
-  return (
-    <Panel title="Revenue by source" href={`/app/sites/${siteId}/revenue?${query}`}>
-      {!bySource.data ? (
-        <Spinner />
-      ) : bySource.data.suppressed ? (
-        <NotEnoughData />
-      ) : rows.length === 0 ? (
-        <Empty>No revenue in this period</Empty>
-      ) : (
-        <ul className="flex flex-col gap-1 text-sm">
-          {rows.map((r) => (
-            <li key={r.value} className="relative flex items-center justify-between gap-2 rounded px-2 py-1.5">
-              <span
-                aria-hidden
-                className="absolute inset-y-0 left-0 rounded bg-series-2/15"
-                style={{ width: `${(r.revenue / max) * 100}%` }}
-              />
-              <span className="relative truncate">{r.value || "(none)"}</span>
-              <span className="relative shrink-0 font-medium tabular-nums">{fmtMoneyTick(r.revenue, currency)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
   );
 }
 

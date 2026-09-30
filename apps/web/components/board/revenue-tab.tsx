@@ -1,0 +1,92 @@
+"use client";
+
+import Link from "next/link";
+import { DimIcon } from "@/components/dim-icon";
+import { Spinner, cx } from "@/components/ui";
+import { NotEnoughData } from "@/components/bar-list";
+import { fmtInt, fmtMoney, fmtPct, useRevenueBreakdown, useRevenueConnected, useStatsParams, type RevenueRow } from "@/lib/stats";
+
+// wholeMoney formats minor units as whole currency amounts ("€3,842"), so
+// the revenue column reads consistently.
+function wholeMoney(minor: number, currency: string) {
+  try {
+    const digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(minor / 10 ** digits);
+  } catch {
+    return fmtMoney(minor, currency);
+  }
+}
+
+// RevenueTab: which traffic sources bring money. Clicking a source filters
+// the whole dashboard by it.
+export function RevenueTab({ siteId, query, search, currency }: { siteId: string; query: string; search: string; currency: string }) {
+  const { connected, isPending } = useRevenueConnected(siteId);
+  const data = useRevenueBreakdown(siteId, "source", query, 25, connected);
+  const { addFilter } = useStatsParams();
+
+  if (isPending) return <Spinner />;
+  if (!connected)
+    return (
+      <p className="px-6 py-14 text-center text-sm text-muted">
+        <Link href={`/app/sites/${siteId}/settings?tab=integrations`} className="font-semibold text-accent hover:underline">
+          Connect Stripe or RevenueCat
+        </Link>{" "}
+        to see which sources bring paying customers.
+      </p>
+    );
+  if (!data.data) return <Spinner />;
+  if (data.data.suppressed) return <NotEnoughData />;
+
+  const s = search.trim().toLowerCase();
+  const rows = data.data.rows.filter((r) => !s || (r.value || "Direct").toLowerCase().includes(s));
+  const max = Math.max(1, ...rows.map((r) => r.revenue));
+  if (rows.length === 0) return <p className="px-6 py-14 text-center text-sm text-muted">No revenue in this period.</p>;
+
+  const rpv = (r: RevenueRow) => (r.visitors ? fmtMoney(Math.round(r.revenue / r.visitors), currency) : "–");
+  const conv = (r: RevenueRow) => (r.visitors ? fmtPct(r.customers / r.visitors) : "–");
+
+  return (
+    <div className={cx("overflow-x-auto transition-opacity", data.isPlaceholderData && "opacity-60")}>
+      <table className="w-full min-w-[640px] text-sm">
+        <thead>
+          <tr className="text-left text-xs text-muted">
+            <th className="px-3 py-2 font-semibold">Source</th>
+            <th className="px-3 py-2 text-right font-semibold">Visitors</th>
+            <th className="px-3 py-2 text-right font-semibold">Revenue</th>
+            <th className="px-3 py-2 text-right font-semibold">Customers</th>
+            <th className="px-3 py-2 text-right font-semibold">Conversion</th>
+            <th className="px-3 py-2 text-right font-semibold">Revenue/visitor</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const name = r.value || "Direct";
+            return (
+              <tr
+                key={name}
+                tabIndex={0}
+                title="Filter the dashboard by this source"
+                onClick={() => addFilter("source", r.value || "Direct")}
+                onKeyDown={(e) => e.key === "Enter" && addFilter("source", r.value || "Direct")}
+                className="cursor-pointer border-t border-border/60 hover:bg-surface-2/60 focus-visible:bg-surface-2/60 focus-visible:outline-none"
+              >
+                <td className="relative px-3 py-2.5">
+                  <span aria-hidden className="absolute inset-y-1.5 left-0 rounded-md bg-series-2/15" style={{ width: `${(r.revenue / max) * 70}%` }} />
+                  <span className="relative flex items-center gap-2 pl-1 font-medium">
+                    <DimIcon dim="source" value={name} />
+                    {name}
+                  </span>
+                </td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{r.visitors ? fmtInt(r.visitors) : "–"}</td>
+                <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{wholeMoney(r.revenue, currency)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{fmtInt(r.customers)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{conv(r)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{rpv(r)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

@@ -23,10 +23,12 @@ import {
 } from "@/lib/people";
 import { countryName, fmtCompact, fmtMoney, goalsQuery, type GoalStat, useFunnelStats, useFunnels, useGoals } from "@/lib/stats";
 import { FunnelFlow, GoalLinesChart, GOAL_COLORS } from "./charts";
+import { RevenueTab } from "./revenue-tab";
 
-type Tab = "goal" | "funnel" | "user" | "journey";
+type Tab = "goal" | "revenue" | "funnel" | "user" | "journey";
 const TABS: { id: Tab; label: string }[] = [
   { id: "goal", label: "Goal" },
+  { id: "revenue", label: "Revenue" },
   { id: "funnel", label: "Funnel" },
   { id: "user", label: "User" },
   { id: "journey", label: "Journey" },
@@ -107,6 +109,7 @@ export function Board({ site, query }: { site: Site; query: string }) {
       </div>
 
       {tab === "goal" && <GoalTab site={site} query={query} search={search} />}
+      {tab === "revenue" && <RevenueTab siteId={site.id} query={query} search={search} currency={site.currency} />}
       {tab === "funnel" && <FunnelTab siteId={site.id} query={query} />}
       {tab === "user" &&
         (perVisitor ? (
