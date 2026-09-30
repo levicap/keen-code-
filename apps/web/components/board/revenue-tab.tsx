@@ -29,9 +29,9 @@ export function RevenueTab({ siteId, query, search, currency }: { siteId: string
     return (
       <p className="px-6 py-14 text-center text-sm text-muted">
         <Link href={`/app/sites/${siteId}/settings?tab=integrations`} className="font-semibold text-accent hover:underline">
-          Connect Stripe or RevenueCat
+          Connect
         </Link>{" "}
-        to see which sources bring paying customers.
+        a revenue source to see which traffic brings paying customers.
       </p>
     );
   if (!data.data) return <Spinner />;

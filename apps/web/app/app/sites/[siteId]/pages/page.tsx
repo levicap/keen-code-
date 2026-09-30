@@ -117,7 +117,7 @@ function Pages() {
       <p className="mt-3 text-xs text-muted">
         {connected
           ? "Revenue and conversion are credited to the page where each customer first landed; small groups show “—”."
-          : "Connect Stripe in Settings to see revenue and conversion per landing page."}
+          : "Connect a revenue source in Settings to see revenue and conversion per landing page."}
       </p>
     </>
   );

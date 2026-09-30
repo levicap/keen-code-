@@ -54,13 +54,13 @@ function Revenue() {
       <StatsToolbar />
       {!revenueSource.connected && !hasRevenue && (
         <Card className="mb-6 flex flex-col items-start gap-3 border-accent p-6">
-          <h2 className="font-medium">Connect Stripe to see which traffic makes money</h2>
+          <h2 className="font-medium">Connect a revenue source to see which traffic makes money</h2>
           <p className="max-w-2xl text-sm text-muted">
-            Keen Analytics links each payment to the visit that started it, using a short-lived token that identifies no one. You
-            need a restricted key with read access; setup takes about two minutes.
+            Keen Analytics links each payment to the visit that started it, using a short-lived token that identifies no one. Setup
+            takes about two minutes.
           </p>
-          <Link href={`/app/sites/${siteId}/settings#stripe`}>
-            <Button>Connect Stripe</Button>
+          <Link href={`/app/sites/${siteId}/settings?tab=integrations`}>
+            <Button>Connect</Button>
           </Link>
         </Card>
       )}

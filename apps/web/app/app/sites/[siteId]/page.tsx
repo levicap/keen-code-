@@ -362,7 +362,7 @@ function Metric({
   href,
 }: {
   label: ReactNode;
-  value: string | null | undefined; // undefined: loading; null: not enough data; "connect": Stripe not connected
+  value: string | null | undefined; // undefined: loading; null: not enough data; "connect": no revenue source connected
   current?: number | null;
   previous?: number | null;
   upIsGood?: boolean;
@@ -388,7 +388,7 @@ function Metric({
             href={connectHref!}
             className="text-base font-semibold text-accent underline underline-offset-2 hover:text-accent-strong"
           >
-            Connect Stripe
+            Connect
           </Link>
         ) : (
           (value ?? "—")

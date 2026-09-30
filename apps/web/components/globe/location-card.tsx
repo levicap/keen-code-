@@ -182,7 +182,7 @@ export function LocationCard({
 
       <div className="my-3 h-px bg-border" />
       {!connected ? (
-        <p className="text-[13px] text-muted">Connect Stripe to see how this area converts compared with the site average.</p>
+        <p className="text-[13px] text-muted">Connect a revenue source to see how this area converts compared with the site average.</p>
       ) : (
         <>
           <div className="flex items-center justify-between text-[13px]">
