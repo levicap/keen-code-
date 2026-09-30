@@ -16,39 +16,48 @@ const ONLINE_FALLBACK_MS = 5_000;
 // API streams the count (server-sent events) whenever it changes, within a
 // second or two of a visitor arriving. base is the stats base path
 // (/api/v1/sites/<id> or /api/v1/share/<token>). The stream closes while the
-// tab is hidden. If it can't connect, the count is polled instead.
+// tab is hidden. Until the stream delivers, and whenever it fails, the count
+// is polled instead, so the number never waits on the stream.
 export function useOnline(base: string) {
   const [streamed, setStreamed] = useState<number | undefined>(undefined);
-  const [fallback, setFallback] = useState(false);
+  const [live, setLive] = useState(false);
 
   useEffect(() => {
     let es: EventSource | null = null;
-    let failures = 0;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     const open = () => {
       es?.close();
-      es = new EventSource(`${API_URL}${base}/stats/online/stream`, { withCredentials: true });
-      es.addEventListener("online", (e) => {
-        failures = 0;
-        setFallback(false);
+      clearTimeout(retry);
+      const source = new EventSource(`${API_URL}${base}/stats/online/stream`, { withCredentials: true });
+      es = source;
+      source.addEventListener("online", (e) => {
+        setLive(true);
         setStreamed(Number((e as MessageEvent<string>).data));
       });
-      // The browser reconnects on its own when the server ends the stream;
-      // repeated failures (a proxy that buffers, a blocked request) switch
-      // to polling until the next successful message.
-      es.onerror = () => {
-        if (++failures >= 3) setFallback(true);
+      source.onerror = () => {
+        setLive(false);
+        // After the server ends the stream the browser reconnects by itself;
+        // an error response (404, 5xx, blocked request) closes it for good,
+        // so try again later while polling fills in.
+        if (source.readyState === EventSource.CLOSED && es === source) {
+          es = null;
+          if (!document.hidden) retry = setTimeout(open, 30_000);
+        }
       };
     };
     const onVisibility = () => {
       if (document.hidden) {
         es?.close();
         es = null;
+        clearTimeout(retry);
+        setLive(false);
       } else if (!es) open();
     };
     if (!document.hidden) open();
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       es?.close();
+      clearTimeout(retry);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [base]);
@@ -58,9 +67,9 @@ export function useOnline(base: string) {
     queryFn: async () => (await api<Realtime>("GET", `${base}/stats/realtime`)).visitors,
     refetchInterval: ONLINE_FALLBACK_MS,
     staleTime: 0,
-    enabled: fallback,
+    enabled: !live,
   });
-  return { data: fallback ? (polled.data ?? streamed) : streamed };
+  return { data: live ? streamed : (polled.data ?? streamed) };
 }
 
 // useRealtime loads a realtime snapshot now and then every
