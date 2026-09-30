@@ -413,6 +413,9 @@ export default function Home() {
             <a href="#faq" className="transition-colors hover:text-accent">
               FAQ
             </a>
+            <Link href="/terms" className="transition-colors hover:text-accent">
+              Terms
+            </Link>
             {SHOW_PRICING && (<a href="#pricing" className="transition-colors hover:text-accent">Pricing</a>)}
             <Link href="/docs" className="transition-colors hover:text-accent">
               Install guide
