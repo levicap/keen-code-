@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import { DimIcon } from "@/components/dim-icon";
 import { Flag } from "@/components/flag";
 import { avatarSvg } from "@/components/globe/avatar";
@@ -16,10 +17,11 @@ import {
   useGoalSeries,
   usePeople,
   useTimeline,
+  type GoalSeries,
   type Person,
   type TimelineEvent,
 } from "@/lib/people";
-import { countryName, fmtCompact, fmtMoney, goalsQuery, useFunnelStats, useFunnels, useGoals } from "@/lib/stats";
+import { countryName, fmtCompact, fmtMoney, goalsQuery, type GoalStat, useFunnelStats, useFunnels, useGoals } from "@/lib/stats";
 import { FunnelFlow, GoalLinesChart, GOAL_COLORS } from "./charts";
 
 type Tab = "goal" | "funnel" | "user" | "journey";
@@ -146,9 +148,22 @@ function Empty({ children }: { children: ReactNode }) {
 
 function GoalTab({ site, query, search }: { site: Site; query: string; search: string }) {
   const series = useGoalSeries(site.id, query);
+  // If the daily series can't be loaded (for example an API that predates
+  // it), fall back to per-goal totals so goals never look missing.
+  const totals = useQuery({
+    queryKey: ["stats", site.id, "stats/goals", query],
+    queryFn: () => api<{ goals: GoalStat[] }>("GET", `/api/v1/sites/${site.id}/stats/goals?${query}`),
+    enabled: !!series.error,
+  });
+  const fallback = !!series.error;
   const [picked, setPicked] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
-  const all = useMemo(() => [...(series.data?.goals ?? [])].sort((a, b) => (b.visitors ?? -1) - (a.visitors ?? -1)), [series.data]);
+  const all = useMemo(() => {
+    const list: GoalSeries[] = fallback
+      ? (totals.data?.goals ?? []).map((g) => ({ id: g.id, name: g.name, kind: g.kind, visitors: g.visitors, points: [] }))
+      : (series.data?.goals ?? []);
+    return [...list].sort((a, b) => (b.visitors ?? -1) - (a.visitors ?? -1));
+  }, [fallback, series.data, totals.data]);
   const colorOf = (id: string) => {
     const i = all.findIndex((g) => g.id === id);
     return i >= 0 && i < GOAL_COLORS.length ? GOAL_COLORS[i] : null;
@@ -156,7 +171,8 @@ function GoalTab({ site, query, search }: { site: Site; query: string; search: s
   const shown = all.filter((g) => g.name.toLowerCase().includes(search.trim().toLowerCase()));
   const max = Math.max(1, ...all.map((g) => g.visitors ?? 0));
 
-  if (series.isPending) return <Spinner />;
+  if (series.isPending || (fallback && totals.isPending)) return <Spinner />;
+  if (fallback && totals.error) return <Empty>Couldn&rsquo;t load goals: {totals.error.message}</Empty>;
   if (all.length === 0)
     return (
       <Empty>
@@ -169,7 +185,13 @@ function GoalTab({ site, query, search }: { site: Site; query: string; search: s
     );
   return (
     <div className={cx("grid gap-4 lg:grid-cols-[1fr_22rem]", series.isPlaceholderData && "opacity-60")}>
-      <GoalLinesChart goals={shown} colorOf={colorOf} highlight={hovered ?? picked} timezone={site.timezone} />
+      {fallback ? (
+        <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-dashed border-border px-6 text-center text-sm text-muted">
+          The daily goal chart needs the latest API version. Totals are shown on the right.
+        </div>
+      ) : (
+        <GoalLinesChart goals={shown} colorOf={colorOf} highlight={hovered ?? picked} timezone={site.timezone} />
+      )}
       <ul className="flex max-h-[300px] flex-col gap-1.5 overflow-y-auto rounded-2xl border border-border bg-surface-2/40 p-2">
         {shown.map((g) => {
           const color = colorOf(g.id);
