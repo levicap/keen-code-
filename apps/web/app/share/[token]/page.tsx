@@ -98,7 +98,7 @@ function Share() {
           <Link href="/" className="flex items-center gap-1.5 font-medium hover:text-accent">
             Powered by
             {/* eslint-disable-next-line @next/next/no-img-element -- tiny static brand mark */}
-            <img src="/logo.png" alt="" width={16} height={16} className="size-4" />
+            <img src="/logo.svg" alt="" width={16} height={16} className="size-4" />
             <span className="font-semibold text-text">Keen Analytics</span>
           </Link>
         </div>

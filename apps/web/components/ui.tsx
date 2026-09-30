@@ -9,7 +9,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <Link href="/" className={cx("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- tiny static brand mark */}
-      <img src="/logo.png" alt="" width={28} height={28} className="size-7 shrink-0" />
+      <img src="/logo.svg" alt="" width={28} height={28} className="size-7 shrink-0" />
       <span>Keen Analytics</span>
     </Link>
   );

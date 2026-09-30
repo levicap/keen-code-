@@ -25,22 +25,12 @@ export default function OpengraphImage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <div
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 14,
-              background: "#ffffff",
-              display: "flex",
-              alignItems: "flex-end",
-              justifyContent: "center",
-              gap: 6,
-              paddingBottom: 12,
-            }}
-          >
-            {[18, 30, 24, 36].map((h, i) => (
-              <div key={i} style={{ width: 7, height: h, borderRadius: 4, background: i === 3 ? "#3b31c9" : "#5048e5" }} />
-            ))}
+          <div style={{ width: 60, height: 60, borderRadius: 14, background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <svg width="50" height="50" viewBox="0 0 1536 1536">
+              <path d="M447 260 C390 260 310 307 310 390 L310 1152 C310 1234 367 1285 447 1285 C527 1285 583 1234 583 1152 L583 390 C583 307 504 260 447 260 Z" fill="#1240EA" />
+              <path d="M583 668 L858 351 C876 330 898 321 928 321 L1229 321 C1255 321 1270 335 1274 353 C1278 372 1270 389 1256 403 L583 1014 Z" fill="#4B4EF1" />
+              <path d="M698 794 L863 686 C886 671 910 679 928 697 L1248 1017 C1265 1034 1264 1056 1254 1073 C1244 1090 1227 1098 1205 1098 L881 1098 C857 1098 837 1090 821 1074 L699 952 C668 921 665 886 681 854 C687 841 693 829 698 794 Z" fill="#6A54F0" />
+            </svg>
           </div>
           <div style={{ fontSize: 36, fontWeight: 700, letterSpacing: -0.5 }}>{SITE_NAME}</div>
         </div>
