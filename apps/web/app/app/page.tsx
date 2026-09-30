@@ -7,7 +7,8 @@ import { trackSignup } from "@/lib/self-track";
 import { Alert, Spinner, cx } from "@/components/ui";
 import type { Site } from "@/lib/api";
 import { useAllSites } from "@/lib/queries";
-import { useInstallStatus } from "@/lib/stats";
+import { fmtCompact, useInstallStatus, useTimeseries } from "@/lib/stats";
+import { monotonePath } from "@/components/traffic-revenue-chart";
 
 // A new Google sign-up lands on /app?welcome=google: count it once, then drop
 // the flag from the address so a reload doesn't count it again.
@@ -52,7 +53,7 @@ export default function ProjectsPage() {
           {canAdd && (
             <Link
               href="/app/sites/new"
-              className="group flex h-48 flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-border bg-surface/60 p-6 text-center transition-all hover:border-accent/50 hover:bg-surface"
+              className="group flex h-60 flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-border bg-surface/60 p-6 text-center transition-all hover:border-accent/50 hover:bg-surface"
             >
               <span className="flex size-10 items-center justify-center rounded-full bg-surface-2 text-muted transition-colors group-hover:bg-accent-soft group-hover:text-accent">
                 <svg className="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
@@ -71,13 +72,43 @@ export default function ProjectsPage() {
   );
 }
 
+// Sparkline: the project's daily visitors over the last 30 days.
+function Sparkline({ siteId }: { siteId: string }) {
+  const series = useTimeseries(siteId, "period=30d&interval=day");
+  const points = series.data?.points ?? [];
+  const values = points.map((p) => p.visitors ?? 0);
+  const total = values.reduce((a, b) => a + b, 0);
+  const max = Math.max(1, ...values);
+  const W = 300;
+  const H = 56;
+  const xy = values.map((v, i) => ({ x: values.length > 1 ? (i / (values.length - 1)) * W : W / 2, y: H - 2 - (v / max) * (H - 6) }));
+  const line = monotonePath(xy);
+  return (
+    <div className="flex items-end gap-3">
+      <div className="shrink-0">
+        <p className="text-lg font-bold tracking-tight tabular-nums">{series.data ? fmtCompact(total) : "–"}</p>
+        <p className="text-[11px] text-muted">visitors · 30 days</p>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-14 min-w-0 flex-1" aria-hidden>
+        {line && (
+          <>
+            <path d={`${line}L${W},${H}L0,${H}Z`} className="fill-series-1/12" />
+            <path d={line} fill="none" className="stroke-series-1" strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+          </>
+        )}
+        {!line && series.data && <line x1={0} x2={W} y1={H - 2} y2={H - 2} className="stroke-border" strokeWidth={2} vectorEffect="non-scaling-stroke" />}
+      </svg>
+    </div>
+  );
+}
+
 function ProjectCard({ site }: { site: Site }) {
   const status = useInstallStatus(site.id, false);
   const live = status.data?.has_events;
   const [copied, setCopied] = useState(false);
 
   return (
-    <article className="group relative flex h-48 flex-col justify-between rounded-3xl border border-border bg-surface p-6 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:border-accent/40 hover:shadow-md">
+    <article className="group relative flex h-60 flex-col justify-between rounded-3xl border border-border bg-surface p-6 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:border-accent/40 hover:shadow-md">
       <div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
@@ -106,8 +137,9 @@ function ProjectCard({ site }: { site: Site }) {
             </span>
           )}
         </div>
-        <p className="mt-4 truncate text-sm text-muted">{site.domains.join(", ")}</p>
+        <p className="mt-2 truncate text-sm text-muted">{site.domains.join(", ")}</p>
       </div>
+      <Sparkline siteId={site.id} />
       <div className="flex items-center justify-between border-t border-border/60 pt-2 font-mono text-xs text-muted">
         <span className="tracking-wider" title="Site ID used in the install snippet">
           {site.public_id}

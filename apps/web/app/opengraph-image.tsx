@@ -36,7 +36,7 @@ export default function OpengraphImage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
           <div style={{ fontSize: 68, fontWeight: 800, lineHeight: 1.08, letterSpacing: -2, maxWidth: 980 }}>
-            See which traffic makes you money
+            Traffic in. Revenue out.
           </div>
           <div style={{ fontSize: 40, fontWeight: 700, color: "#9d99f8" }}>without tracking anyone.</div>
         </div>

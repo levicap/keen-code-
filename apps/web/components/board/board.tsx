@@ -2,14 +2,24 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { DimIcon } from "@/components/dim-icon";
 import { Flag } from "@/components/flag";
 import { avatarSvg } from "@/components/globe/avatar";
 import { visitName } from "@/components/globe/live-visitors";
 import { Card, Spinner, cx } from "@/components/ui";
 import type { Site } from "@/lib/api";
-import { useConverters, useGoalSeries, usePeople, useTimeline, type Person, type TimelineEvent } from "@/lib/people";
-import { countryName, fmtCompact, fmtMoney, useFunnelStats, useFunnels, useGoals } from "@/lib/stats";
+import {
+  convertersQuery,
+  peopleQuery,
+  useConverters,
+  useGoalSeries,
+  usePeople,
+  useTimeline,
+  type Person,
+  type TimelineEvent,
+} from "@/lib/people";
+import { countryName, fmtCompact, fmtMoney, goalsQuery, useFunnelStats, useFunnels, useGoals } from "@/lib/stats";
 import { FunnelFlow, GoalLinesChart, GOAL_COLORS } from "./charts";
 
 type Tab = "goal" | "funnel" | "user" | "journey";
@@ -27,6 +37,31 @@ export function Board({ site, query }: { site: Site; query: string }) {
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const perVisitor = site.k_threshold <= 1;
+  const qc = useQueryClient();
+
+  // Warm the User and Journey tabs in the background once the rest of the
+  // overview has loaded, so opening them is instant instead of waiting on
+  // goals, then the goal's visitors, then drawing.
+  useEffect(() => {
+    if (!perVisitor) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const goals = await qc.fetchQuery({ ...goalsQuery(site.id), staleTime: 60_000 });
+        if (cancelled) return;
+        await Promise.all([
+          qc.prefetchQuery(peopleQuery(site.id, query)),
+          goals[0] ? qc.prefetchQuery(convertersQuery(site.id, goals[0].id, query)) : null,
+        ]);
+      } catch {
+        // The tabs load on their own if the prefetch fails.
+      }
+    }, 1200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [perVisitor, qc, site.id, query]);
 
   return (
     <Card className="rounded-3xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] sm:p-5">
@@ -249,24 +284,23 @@ function matches(p: Person, search: string) {
 
 function UserTab({ site, query, search, onOpen }: { site: Site; query: string; search: string; onOpen: (k: string) => void }) {
   const people = usePeople(site.id, query);
-  if (people.isPending) return <Spinner />;
+  const columns = ["Visitor", "Source", "Spent", "Last seen"];
+  if (people.isPending) return <SkeletonTable columns={columns} />;
   if (!people.data?.enabled) return <PerVisitorOff siteId={site.id} />;
   const list = (people.data.people ?? []).filter((p) => matches(p, search));
   const currency = people.data.currency ?? site.currency;
   return (
     <PeopleTable
       loading={people.isPlaceholderData}
-      columns={["Visitor", "Source", "Spent", "Last seen"]}
+      columns={columns}
       empty="No visitors in this period."
-      rows={list.map((p) => ({
-        person: p,
-        cells: [
+      people={list}
+      render={(p) => [
           <Who key="who" p={p} />,
           <Source key="src" source={p.source} />,
           <span key="spent" className="tabular-nums">{p.spent ? fmtMoney(p.spent, currency) : "–"}</span>,
           <When key="when" iso={p.last_seen} timezone={site.timezone} active={p.active} />,
-        ],
-      }))}
+      ]}
       onOpen={onOpen}
     />
   );
@@ -277,7 +311,8 @@ function JourneyTab({ site, query, search, onOpen }: { site: Site; query: string
   const [id, setId] = useState<string | null>(null);
   const current = id ?? goals.data?.[0]?.id ?? null;
   const people = useConverters(site.id, current, query);
-  if (goals.isPending) return <Spinner />;
+  const columns = ["Visitor", "Source", "Spent", "Time to complete", "Completed at"];
+  if (goals.isPending) return <SkeletonTable columns={columns} />;
   if (!goals.data?.length)
     return (
       <Empty>
@@ -294,24 +329,22 @@ function JourneyTab({ site, query, search, onOpen }: { site: Site; query: string
     <div className="flex flex-col gap-3">
       <Picker label="Goal" value={current} options={goals.data.map((g) => ({ value: g.id, label: g.name }))} onChange={setId} />
       {people.isPending ? (
-        <Spinner />
+        <SkeletonTable columns={columns} />
       ) : people.data && !people.data.enabled ? (
         <PerVisitorOff siteId={site.id} />
       ) : (
         <PeopleTable
           loading={people.isPlaceholderData}
-          columns={["Visitor", "Source", "Spent", "Time to complete", "Completed at"]}
+          columns={columns}
           empty="Nobody reached this goal in this period."
-          rows={list.map((p) => ({
-            person: p,
-            cells: [
+          people={list}
+          render={(p) => [
               <Who key="who" p={p} />,
               <Source key="src" source={p.source} />,
               <span key="spent" className="tabular-nums">{p.spent ? fmtMoney(p.spent, currency) : "–"}</span>,
               <span key="ttc">{p.completed_at ? humanDuration(new Date(p.completed_at).getTime() - new Date(p.first_seen).getTime()) : "–"}</span>,
               <When key="when" iso={p.completed_at ?? p.last_seen} timezone={site.timezone} active={p.active} />,
-            ],
-          }))}
+          ]}
           onOpen={onOpen}
         />
       )}
@@ -319,20 +352,28 @@ function JourneyTab({ site, query, search, onOpen }: { site: Site; query: string
   );
 }
 
+// Rows drawn at first; the rest appear with "Show more", which keeps the
+// first paint quick (each row has an avatar and several icons).
+const PAGE = 30;
+
 function PeopleTable({
   columns,
-  rows,
+  people,
+  render,
   empty,
   loading,
   onOpen,
 }: {
   columns: string[];
-  rows: { person: Person; cells: ReactNode[] }[];
+  people: Person[];
+  render: (p: Person) => ReactNode[];
   empty: string;
   loading: boolean;
   onOpen: (key: string) => void;
 }) {
-  if (rows.length === 0) return <Empty>{empty}</Empty>;
+  const [shown, setShown] = useState(PAGE);
+  if (people.length === 0) return <Empty>{empty}</Empty>;
+  const rows = people.slice(0, shown).map((person) => ({ person, cells: render(person) }));
   return (
     <div className={cx("max-h-[440px] overflow-auto transition-opacity", loading && "opacity-60")}>
       <table className="w-full min-w-[640px] text-sm">
@@ -363,6 +404,47 @@ function PeopleTable({
           ))}
         </tbody>
       </table>
+      {people.length > shown && (
+        <div className="flex justify-center py-3">
+          <button
+            type="button"
+            onClick={() => setShown((n) => n + PAGE)}
+            className="rounded-full border border-border px-4 py-1.5 text-sm font-medium text-muted hover:bg-surface-2 hover:text-text"
+          >
+            Show more ({people.length - shown} left)
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// SkeletonTable holds the table's shape while it loads, so the card doesn't
+// jump and it's clear something is coming.
+function SkeletonTable({ columns }: { columns: string[] }) {
+  return (
+    <div aria-busy="true" aria-label="Loading" className="overflow-hidden">
+      <div className="flex gap-3 px-3 py-2">
+        {columns.map((c, i) => (
+          <span key={c} className={cx("text-xs font-semibold text-muted", i === 0 ? "w-[45%]" : "flex-1")}>
+            {c}
+          </span>
+        ))}
+      </div>
+      {Array.from({ length: 5 }, (_, i) => (
+        <div key={i} className="flex animate-pulse items-center gap-3 border-t border-border/60 px-3 py-3 motion-reduce:animate-none">
+          <span className="flex w-[45%] items-center gap-3">
+            <span className="size-11 shrink-0 rounded-full bg-surface-2" />
+            <span className="flex flex-1 flex-col gap-2">
+              <span className="h-3 w-28 rounded bg-surface-2" />
+              <span className="h-2.5 w-48 max-w-full rounded bg-surface-2" />
+            </span>
+          </span>
+          {columns.slice(1).map((c) => (
+            <span key={c} className="h-3 flex-1 rounded bg-surface-2" />
+          ))}
+        </div>
+      ))}
     </div>
   );
 }

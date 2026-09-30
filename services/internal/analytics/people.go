@@ -164,10 +164,14 @@ func ParsePersonKey(key string) (uint64, bool) {
 func (e *Engine) People(ctx context.Context, sc tenant.Scope, q Query, currency string) (privacy.Safe[[]Person], error) {
 	where, p := q.where()
 	var rows []personRow
+	// The inner query picks the most recent visitors with a single cheap
+	// aggregate; the full profile is then built for those rows only.
 	if err := ch.For(e.conn, sc).Select(ctx, &rows, `
 		SELECT `+personCols+`, toDateTime64(0, 6) AS completed
-		FROM events WHERE `+where+`
-		GROUP BY visitor_id ORDER BY last_seen DESC LIMIT `+strconv.Itoa(peopleLimit), p); err != nil {
+		FROM events WHERE `+where+` AND visitor_id IN (
+			SELECT visitor_id FROM events WHERE `+where+`
+			GROUP BY visitor_id ORDER BY max(ts) DESC LIMIT `+strconv.Itoa(peopleLimit)+`)
+		GROUP BY visitor_id ORDER BY last_seen DESC`, p); err != nil {
 		return privacy.Safe[[]Person]{}, err
 	}
 	out, err := e.people(ctx, sc, q, currency, rows)
@@ -181,11 +185,15 @@ func (e *Engine) Converters(ctx context.Context, sc tenant.Scope, q Query, g goa
 	where, p := q.where()
 	cond := matchSQL(g.Matcher, "goal", p)
 	var rows []personRow
+	// The inner query reads only the goal's matching events to find the most
+	// recent converters; profiles are then built for those visitors only,
+	// instead of aggregating every visitor in the period.
 	if err := ch.For(e.conn, sc).Select(ctx, &rows, `
 		SELECT `+personCols+`, minIf(ts, `+cond+`) AS completed
-		FROM events WHERE `+where+`
-		GROUP BY visitor_id HAVING countIf(`+cond+`) > 0
-		ORDER BY completed DESC LIMIT `+strconv.Itoa(peopleLimit), p); err != nil {
+		FROM events WHERE `+where+` AND visitor_id IN (
+			SELECT visitor_id FROM events WHERE `+where+` AND `+cond+`
+			GROUP BY visitor_id ORDER BY min(ts) DESC LIMIT `+strconv.Itoa(peopleLimit)+`)
+		GROUP BY visitor_id ORDER BY completed DESC`, p); err != nil {
 		return privacy.Safe[[]Person]{}, err
 	}
 	out, err := e.people(ctx, sc, q, currency, rows)
@@ -209,24 +217,6 @@ func (e *Engine) people(ctx context.Context, sc tenant.Scope, q Query, currency 
 	idList := "[" + strings.Join(ids, ",") + "]"
 	s := ch.For(e.conn, sc)
 
-	var spent []struct {
-		Visitor uint64 `ch:"visitor_id"`
-		Spent   int64  `ch:"spent"`
-	}
-	if err := s.Select(ctx, &spent, `
-		SELECT a.visitor_id AS visitor_id, toInt64(sum(r.amount_minor)) AS spent
-		FROM (SELECT customer_ref, amount_minor FROM revenue_events FINAL WHERE `+ch.SiteFilter+` AND currency = {cur:String}) AS r
-		INNER JOIN (SELECT customer_ref, visitor_id FROM customer_attribution FINAL
-		            WHERE `+ch.SiteFilter+` AND has({ids:Array(UInt64)}, visitor_id)) AS a
-		ON r.customer_ref = a.customer_ref
-		GROUP BY a.visitor_id`, ch.Params{"cur": currency, "ids": idList}); err != nil {
-		return nil, err
-	}
-	spentBy := make(map[uint64]int64, len(spent))
-	for _, r := range spent {
-		spentBy[r.Visitor] = r.Spent
-	}
-
 	tz := q.TZ
 	if tz == nil {
 		tz = time.UTC
@@ -237,11 +227,32 @@ func (e *Engine) people(ctx context.Context, sc tenant.Scope, q Query, currency 
 	}
 	lastDay := time.Date(end.Year(), end.Month(), end.Day(), 0, 0, 0, 0, tz)
 	firstDay := lastDay.AddDate(0, 0, -6)
+
+	// Spend and recent activity are independent lookups: run them together.
+	var spent []struct {
+		Visitor uint64 `ch:"visitor_id"`
+		Spent   int64  `ch:"spent"`
+	}
 	var days []struct {
 		Visitor uint64   `ch:"visitor_id"`
 		Days    []string `ch:"days"`
 	}
-	if err := s.Select(ctx, &days, `
+	spentErr := make(chan error, 1)
+	go func() {
+		// Revenue rows are read only for these visitors' customers, not for
+		// the whole site.
+		spentErr <- s.Select(ctx, &spent, `
+			SELECT a.visitor_id AS visitor_id, toInt64(sum(r.amount_minor)) AS spent
+			FROM (SELECT customer_ref, visitor_id FROM customer_attribution FINAL
+			      WHERE `+ch.SiteFilter+` AND has({ids:Array(UInt64)}, visitor_id)) AS a
+			INNER JOIN (SELECT customer_ref, amount_minor FROM revenue_events FINAL
+			            WHERE `+ch.SiteFilter+` AND currency = {cur:String} AND customer_ref IN (
+			                SELECT customer_ref FROM customer_attribution FINAL
+			                WHERE `+ch.SiteFilter+` AND has({ids:Array(UInt64)}, visitor_id))) AS r
+			ON r.customer_ref = a.customer_ref
+			GROUP BY a.visitor_id`, ch.Params{"cur": currency, "ids": idList})
+	}()
+	daysErr := s.Select(ctx, &days, `
 		SELECT visitor_id, groupUniqArray(toString(toDate(ts, `+q.tzLiteral()+`))) AS days
 		FROM events WHERE `+ch.SiteFilter+` AND has({ids:Array(UInt64)}, visitor_id)
 		  AND ts >= {from:DateTime64(6)} AND ts < {to:DateTime64(6)}
@@ -249,8 +260,16 @@ func (e *Engine) people(ctx context.Context, sc tenant.Scope, q Query, currency 
 		"ids":  idList,
 		"from": firstDay.UTC().Format(chTime),
 		"to":   lastDay.AddDate(0, 0, 1).UTC().Format(chTime),
-	}); err != nil {
+	})
+	if err := <-spentErr; err != nil {
 		return nil, err
+	}
+	if daysErr != nil {
+		return nil, daysErr
+	}
+	spentBy := make(map[uint64]int64, len(spent))
+	for _, r := range spent {
+		spentBy[r.Visitor] = r.Spent
 	}
 	daysBy := make(map[uint64]map[string]bool, len(days))
 	for _, d := range days {

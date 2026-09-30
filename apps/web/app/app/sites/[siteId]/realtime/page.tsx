@@ -8,6 +8,8 @@ import { locationKey, locationLabel } from "@/components/globe/globe";
 import { Alert, Spinner } from "@/components/ui";
 import { LiveVisitors, visitName } from "@/components/globe/live-visitors";
 import { LocationCard } from "@/components/globe/location-card";
+import { LiveSummary } from "@/components/globe/live-summary";
+import { useSite } from "@/lib/queries";
 import { useOnline, useRealtime } from "@/lib/realtime";
 import { fmtInt, useLiveVisits, type GeoLocation, type Realtime } from "@/lib/stats";
 import { Flag } from "@/components/flag";
@@ -28,6 +30,8 @@ export default function RealtimePage() {
   // The headline count is live; the globe and lists refresh every 5 s.
   const count = useOnline(`/api/v1/sites/${siteId}`).data ?? data?.visitors;
   const globe = useRef<GlobeHandle | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const site = useSite(siteId).data;
   const [centroids, setCentroids] = useState<Centroids | null>(null);
   const [selected, setSelected] = useState<{ location: GeoLocation; label: string } | null>(null);
   const locations = data?.geo.locations ?? [];
@@ -90,7 +94,7 @@ export default function RealtimePage() {
 
   return (
     // Full-page globe: fills the window below the top bar, edge to edge.
-    <div className="fixed inset-x-0 top-16 bottom-0 z-0">
+    <div ref={root} className="fixed inset-x-0 top-16 bottom-0 z-0 bg-bg">
       <Globe
         locations={people ?? locations}
         onReady={(h, c) => {
@@ -107,20 +111,15 @@ export default function RealtimePage() {
         }}
       />
 
-      {/* Live counter */}
-      <div className={`pointer-events-none absolute top-5 left-5 px-4 py-3 ${glass}`}>
-        <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
-          <span className="relative flex size-2">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-60 motion-reduce:hidden" />
-            <span className="relative inline-flex size-2 rounded-full bg-good" />
-          </span>
-          Live now
-        </div>
-        <div className="mt-1 text-4xl font-bold tracking-tight tabular-nums" aria-live="polite">
-          {count !== undefined ? fmtInt(count) : "–"}
-        </div>
-        <div className="text-xs text-muted">{count === 1 ? "visitor" : "visitors"} · last 5 min</div>
-      </div>
+      {/* Live summary */}
+      <LiveSummary
+        site={site}
+        data={data}
+        count={count}
+        visits={live?.enabled ? live.visits : null}
+        fullscreenTarget={root}
+        className={`absolute top-5 left-5 z-20 max-md:left-3 max-md:top-3 ${glass}`}
+      />
 
       {error && (
         <div className="absolute top-5 left-1/2 w-[min(90vw,420px)] -translate-x-1/2">
@@ -130,7 +129,7 @@ export default function RealtimePage() {
 
       {/* Selected location */}
       {selected && (
-        <div className="absolute top-36 left-5 z-30 max-md:inset-x-3 max-md:top-auto max-md:bottom-24">
+        <div className="absolute top-[17.5rem] left-5 z-30 max-md:inset-x-3 max-md:top-auto max-md:bottom-24">
           <LocationCard
             siteId={siteId}
             location={{

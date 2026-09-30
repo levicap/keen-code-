@@ -52,21 +52,23 @@ export const useGoalSeries = (siteId: string, q: string) =>
     placeholderData: keepPreviousData,
   });
 
+// Query definitions shared by the hooks and the board's prefetch, so a
+// prefetched result is exactly what the tab reads.
+export const peopleQuery = (siteId: string, q: string) => ({
+  queryKey: ["stats", siteId, "people", q],
+  queryFn: () => api<People>("GET", `/api/v1/sites/${siteId}/stats/people?${q}`),
+});
+
+export const convertersQuery = (siteId: string, goalId: string, q: string) => ({
+  queryKey: ["stats", siteId, "converters", goalId, q],
+  queryFn: () => api<People>("GET", `/api/v1/sites/${siteId}/stats/goals/${goalId}/people?${q}`),
+});
+
 export const usePeople = (siteId: string, q: string, enabled = true) =>
-  useQuery({
-    queryKey: ["stats", siteId, "people", q],
-    queryFn: () => api<People>("GET", `/api/v1/sites/${siteId}/stats/people?${q}`),
-    placeholderData: keepPreviousData,
-    enabled,
-  });
+  useQuery({ ...peopleQuery(siteId, q), placeholderData: keepPreviousData, enabled });
 
 export const useConverters = (siteId: string, goalId: string | null, q: string) =>
-  useQuery({
-    queryKey: ["stats", siteId, "converters", goalId, q],
-    queryFn: () => api<People>("GET", `/api/v1/sites/${siteId}/stats/goals/${goalId}/people?${q}`),
-    placeholderData: keepPreviousData,
-    enabled: !!goalId,
-  });
+  useQuery({ ...convertersQuery(siteId, goalId ?? "", q), placeholderData: keepPreviousData, enabled: !!goalId });
 
 export const useTimeline = (siteId: string, key: string | null, q: string) =>
   useQuery({

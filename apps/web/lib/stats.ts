@@ -50,6 +50,7 @@ export type Realtime = {
   visitors: number;
   pages: Breakdown;
   sources: Breakdown;
+  devices: Breakdown;
   geo: { locations: GeoLocation[]; other_visitors: number | null };
   at: string;
 };
@@ -309,11 +310,11 @@ export const useRevenueBreakdown = (siteId: string, dim: RevenueDimension, q: st
     placeholderData: keepPreviousData,
     enabled,
   });
-export const useGoals = (siteId: string) =>
-  useQuery({
-    queryKey: ["goals", siteId],
-    queryFn: async () => (await api<{ goals: Goal[] }>("GET", `/api/v1/sites/${siteId}/goals`)).goals,
-  });
+export const goalsQuery = (siteId: string) => ({
+  queryKey: ["goals", siteId],
+  queryFn: async () => (await api<{ goals: Goal[] }>("GET", `/api/v1/sites/${siteId}/goals`)).goals,
+});
+export const useGoals = (siteId: string) => useQuery(goalsQuery(siteId));
 export const useGoalStats = (siteId: string, q: string) =>
   useStat<{ goals: GoalStat[] }>(siteId, "stats/goals", q);
 export const useFunnels = (siteId: string) =>

@@ -144,12 +144,11 @@ export default function Home() {
         <section className="relative overflow-hidden pt-16 pb-12 text-center sm:pt-20 lg:pt-24">
           <div className="mx-auto max-w-4xl space-y-6 px-4 sm:px-6 lg:px-8">
             <h1 className="text-4xl leading-[1.12] font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-              See which traffic makes you money,{" "}
+              Traffic in. Revenue out.,{" "}
               <span className="bg-gradient-to-r from-accent to-sky-500 bg-clip-text text-transparent">without tracking anyone</span>
             </h1>
             <p className="mx-auto max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-              Keen Analytics links your visits to your Stripe revenue. See which channels bring customers, where people drop off, and
-              get straight answers to your questions. No cookies, no fingerprinting.
+              Turn traffic into revenue insights. See what converts, without tracking anyone.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
               <PrimaryCTA className="inline-flex items-center gap-2 rounded-full bg-accent px-7 py-3.5 text-sm font-bold text-on-accent shadow-lg shadow-accent/25 transition-all hover:bg-accent-strong hover:shadow-xl" />

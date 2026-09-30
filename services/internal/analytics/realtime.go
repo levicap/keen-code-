@@ -33,6 +33,7 @@ type Realtime struct {
 	Visitors uint64                       `json:"visitors"`
 	Pages    privacy.BreakdownResult[Row] `json:"pages"`
 	Sources  privacy.BreakdownResult[Row] `json:"sources"`
+	Devices  privacy.BreakdownResult[Row] `json:"devices"`
 	Geo      GeoSnapshot                  `json:"geo"`
 	At       time.Time                    `json:"at"`
 }
@@ -66,6 +67,10 @@ func (e *Engine) Realtime(ctx context.Context, sc tenant.Scope, k int, now time.
 	if err != nil {
 		return privacy.Safe[Realtime]{}, err
 	}
+	devices, err := e.Breakdown(ctx, sc, q, "device", 5)
+	if err != nil {
+		return privacy.Safe[Realtime]{}, err
+	}
 	var geo []geoCount
 	if err := s.Select(ctx, &geo, `
 		SELECT country, region, uniq(visitor_id) AS visitors
@@ -76,9 +81,13 @@ func (e *Engine) Realtime(ctx context.Context, sc tenant.Scope, k int, now time.
 	snap := GeoSnapshotFrom(geo, k)
 	// The total visitor count is site-wide (not a segment); pages, sources and
 	// geo are each already suppressed.
-	return privacy.Join(privacy.Join(pages, sources, func(pg, src privacy.BreakdownResult[Row]) Realtime {
+	rt := privacy.Join(privacy.Join(pages, sources, func(pg, src privacy.BreakdownResult[Row]) Realtime {
 		return Realtime{Visitors: visitors, Pages: pg, Sources: src, At: now.UTC()}
-	}), snap, func(r Realtime, g GeoSnapshot) Realtime {
+	}), devices, func(r Realtime, d privacy.BreakdownResult[Row]) Realtime {
+		r.Devices = d
+		return r
+	})
+	return privacy.Join(rt, snap, func(r Realtime, g GeoSnapshot) Realtime {
 		r.Geo = g
 		return r
 	}), nil
