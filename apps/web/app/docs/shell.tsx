@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo, cx } from "@/components/ui";
 import { LandingHeaderActions } from "../landing-auth";
 
@@ -38,9 +37,6 @@ export function DocsShell({ current, toc, children }: { current: string; toc: To
             </nav>
           </div>
           <div className="flex items-center gap-4">
-            <div className="hidden lg:block">
-              <ThemeToggle />
-            </div>
             <LandingHeaderActions />
           </div>
         </div>

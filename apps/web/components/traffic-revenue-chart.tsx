@@ -10,7 +10,7 @@ const PAD = { top: 16, left: 44 };
 const PLOT_H = 320;
 const AXIS_H = 28; // x-axis labels
 
-function niceTicks(max: number): number[] {
+export function niceTicks(max: number): number[] {
   if (max <= 0) return [0, 1];
   const rough = max / 3;
   const pow = 10 ** Math.floor(Math.log10(rough));
@@ -37,7 +37,7 @@ function formatT(t: number, interval: "hour" | "day", tz: string, long = false) 
 
 // monotonePath draws a smooth curve through the points without overshooting
 // them (Fritsch–Carlson monotone cubic), so peaks and dips stay truthful.
-function monotonePath(p: XY[]): string {
+export function monotonePath(p: XY[]): string {
   if (p.length < 2) return "";
   if (p.length === 2) return `M${p[0].x},${p[0].y}L${p[1].x},${p[1].y}`;
   const n = p.length;

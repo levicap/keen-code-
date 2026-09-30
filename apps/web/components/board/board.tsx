@@ -1,0 +1,669 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { DimIcon } from "@/components/dim-icon";
+import { Flag } from "@/components/flag";
+import { avatarSvg } from "@/components/globe/avatar";
+import { visitName } from "@/components/globe/live-visitors";
+import { Card, Spinner, cx } from "@/components/ui";
+import type { Site } from "@/lib/api";
+import { useConverters, useGoalSeries, usePeople, useTimeline, type Person, type TimelineEvent } from "@/lib/people";
+import { countryName, fmtCompact, fmtMoney, useFunnelStats, useFunnels, useGoals } from "@/lib/stats";
+import { FunnelFlow, GoalLinesChart, GOAL_COLORS } from "./charts";
+
+type Tab = "goal" | "funnel" | "user" | "journey";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "goal", label: "Goal" },
+  { id: "funnel", label: "Funnel" },
+  { id: "user", label: "User" },
+  { id: "journey", label: "Journey" },
+];
+
+// Board sits under the overview chart: goals over time, a funnel, and, for
+// sites that show single visitors, the visitor list and who reached a goal.
+export function Board({ site, query }: { site: Site; query: string }) {
+  const [tab, setTab] = useState<Tab>("goal");
+  const [search, setSearch] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const perVisitor = site.k_threshold <= 1;
+
+  return (
+    <Card className="rounded-3xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] sm:p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="tablist" aria-label="Board" className="flex rounded-xl border border-border bg-surface-2/60 p-1">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => {
+                  setTab(t.id);
+                  setSearch("");
+                }}
+                className={cx(
+                  "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                  tab === t.id ? "bg-surface text-text shadow-sm ring-1 ring-border" : "text-muted hover:text-text",
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {tab !== "funnel" && (
+          <label className="relative">
+            <span className="sr-only">Search</span>
+            <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted">
+              <path d="M11 19a8 8 0 100-16 8 8 0 000 16zm10 2l-4.3-4.3" strokeLinecap="round" />
+            </svg>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={tab === "goal" ? "Search goals" : "Search"}
+              className="h-9 w-48 rounded-xl border border-border bg-surface-2/60 pr-3 pl-9 text-sm outline-none placeholder:text-muted focus:border-accent"
+            />
+          </label>
+        )}
+      </div>
+
+      {tab === "goal" && <GoalTab site={site} query={query} search={search} />}
+      {tab === "funnel" && <FunnelTab siteId={site.id} query={query} />}
+      {tab === "user" &&
+        (perVisitor ? (
+          <UserTab site={site} query={query} search={search} onOpen={setOpen} />
+        ) : (
+          <PerVisitorOff siteId={site.id} />
+        ))}
+      {tab === "journey" &&
+        (perVisitor ? (
+          <JourneyTab site={site} query={query} search={search} onOpen={setOpen} />
+        ) : (
+          <PerVisitorOff siteId={site.id} />
+        ))}
+      {open && <PersonSheet site={site} query={query} personKey={open} onClose={() => setOpen(null)} />}
+    </Card>
+  );
+}
+
+function PerVisitorOff({ siteId }: { siteId: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
+      <p className="font-semibold">Single visitors are hidden on this site</p>
+      <p className="max-w-md text-sm text-muted">
+        To protect privacy, groups smaller than the minimum group size are hidden, so reports never show one person. Set the minimum
+        group size to 1 to see visitors one by one.
+      </p>
+      <Link href={`/app/sites/${siteId}/settings`} className="mt-1 text-sm font-semibold text-accent hover:underline">
+        Open privacy settings
+      </Link>
+    </div>
+  );
+}
+
+function Empty({ children }: { children: ReactNode }) {
+  return <p className="px-6 py-14 text-center text-sm text-muted">{children}</p>;
+}
+
+// --- Goal ---
+
+function GoalTab({ site, query, search }: { site: Site; query: string; search: string }) {
+  const series = useGoalSeries(site.id, query);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const all = useMemo(() => [...(series.data?.goals ?? [])].sort((a, b) => (b.visitors ?? -1) - (a.visitors ?? -1)), [series.data]);
+  const colorOf = (id: string) => {
+    const i = all.findIndex((g) => g.id === id);
+    return i >= 0 && i < GOAL_COLORS.length ? GOAL_COLORS[i] : null;
+  };
+  const shown = all.filter((g) => g.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const max = Math.max(1, ...all.map((g) => g.visitors ?? 0));
+
+  if (series.isPending) return <Spinner />;
+  if (all.length === 0)
+    return (
+      <Empty>
+        No goals yet.{" "}
+        <Link href={`/app/sites/${site.id}/settings`} className="font-semibold text-accent hover:underline">
+          Add a goal
+        </Link>{" "}
+        to track signups, purchases or any page.
+      </Empty>
+    );
+  return (
+    <div className={cx("grid gap-4 lg:grid-cols-[1fr_22rem]", series.isPlaceholderData && "opacity-60")}>
+      <GoalLinesChart goals={shown} colorOf={colorOf} highlight={hovered ?? picked} timezone={site.timezone} />
+      <ul className="flex max-h-[300px] flex-col gap-1.5 overflow-y-auto rounded-2xl border border-border bg-surface-2/40 p-2">
+        {shown.map((g) => {
+          const color = colorOf(g.id);
+          const active = picked === g.id;
+          return (
+            <li key={g.id}>
+              <button
+                onClick={() => setPicked(active ? null : g.id)}
+                onMouseEnter={() => setHovered(g.id)}
+                onMouseLeave={() => setHovered(null)}
+                aria-pressed={active}
+                className={cx(
+                  "relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-lg px-3 py-2 text-left text-sm",
+                  active ? "ring-1 ring-accent" : "hover:bg-surface",
+                )}
+              >
+                <span
+                  aria-hidden
+                  className="absolute inset-y-0 left-0 rounded-lg opacity-20"
+                  style={{ width: `${((g.visitors ?? 0) / max) * 100}%`, background: color ?? "var(--muted)" }}
+                />
+                <span className="relative flex min-w-0 items-center gap-2">
+                  <span aria-hidden className="h-0.5 w-3 shrink-0 rounded-full" style={{ background: color ?? "var(--muted)" }} />
+                  <span className="truncate font-medium">{g.name}</span>
+                </span>
+                <span className="relative shrink-0 font-semibold tabular-nums">
+                  {g.visitors === null ? <span className="text-xs font-normal text-muted">Not enough data</span> : fmtCompact(g.visitors)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+        {shown.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted">No goal matches.</li>}
+      </ul>
+    </div>
+  );
+}
+
+// --- Funnel ---
+
+function Picker<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T | null;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <label className="flex h-9 items-center gap-1.5 self-start rounded-xl border border-border bg-surface-2/60 pr-1 pl-3 text-sm">
+      <span className="text-muted">{label}:</span>
+      <select
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="max-w-48 truncate bg-transparent py-1 font-semibold outline-none"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function FunnelTab({ siteId, query }: { siteId: string; query: string }) {
+  const funnels = useFunnels(siteId);
+  const [id, setId] = useState<string | null>(null);
+  const current = id ?? funnels.data?.[0]?.id ?? null;
+  const stats = useFunnelStats(siteId, current, query);
+  if (funnels.isPending) return <Spinner />;
+  if (!funnels.data?.length)
+    return (
+      <Empty>
+        No funnels yet.{" "}
+        <Link href={`/app/sites/${siteId}/funnels`} className="font-semibold text-accent hover:underline">
+          Create a funnel
+        </Link>{" "}
+        to see where visitors drop off.
+      </Empty>
+    );
+  const steps = stats.data?.steps ?? [];
+  const last = steps[steps.length - 1];
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Picker label="Funnel" value={current} options={funnels.data.map((f) => ({ value: f.id, label: f.name }))} onChange={setId} />
+        {last?.rate != null && (
+          <p className="text-right text-sm font-semibold">
+            {(last.rate * 100).toFixed(1)}% conversion rate
+          </p>
+        )}
+      </div>
+      <div className={cx("transition-opacity", stats.isPlaceholderData && "opacity-60")}>
+        {stats.isPending ? <Spinner /> : <FunnelFlow steps={steps} />}
+      </div>
+    </div>
+  );
+}
+
+// --- User and Journey ---
+
+function matches(p: Person, search: string) {
+  const s = search.trim().toLowerCase();
+  if (!s) return true;
+  return [visitName(p.key), countryName(p.country), p.source, p.device, p.os, p.browser].some((v) => v.toLowerCase().includes(s));
+}
+
+function UserTab({ site, query, search, onOpen }: { site: Site; query: string; search: string; onOpen: (k: string) => void }) {
+  const people = usePeople(site.id, query);
+  if (people.isPending) return <Spinner />;
+  if (!people.data?.enabled) return <PerVisitorOff siteId={site.id} />;
+  const list = (people.data.people ?? []).filter((p) => matches(p, search));
+  const currency = people.data.currency ?? site.currency;
+  return (
+    <PeopleTable
+      loading={people.isPlaceholderData}
+      columns={["Visitor", "Source", "Spent", "Last seen"]}
+      empty="No visitors in this period."
+      rows={list.map((p) => ({
+        person: p,
+        cells: [
+          <Who key="who" p={p} />,
+          <Source key="src" source={p.source} />,
+          <span key="spent" className="tabular-nums">{p.spent ? fmtMoney(p.spent, currency) : "–"}</span>,
+          <When key="when" iso={p.last_seen} timezone={site.timezone} active={p.active} />,
+        ],
+      }))}
+      onOpen={onOpen}
+    />
+  );
+}
+
+function JourneyTab({ site, query, search, onOpen }: { site: Site; query: string; search: string; onOpen: (k: string) => void }) {
+  const goals = useGoals(site.id);
+  const [id, setId] = useState<string | null>(null);
+  const current = id ?? goals.data?.[0]?.id ?? null;
+  const people = useConverters(site.id, current, query);
+  if (goals.isPending) return <Spinner />;
+  if (!goals.data?.length)
+    return (
+      <Empty>
+        Add a goal in{" "}
+        <Link href={`/app/sites/${site.id}/settings`} className="font-semibold text-accent hover:underline">
+          settings
+        </Link>{" "}
+        to see who reached it and how.
+      </Empty>
+    );
+  const list = (people.data?.people ?? []).filter((p) => matches(p, search));
+  const currency = people.data?.currency ?? site.currency;
+  return (
+    <div className="flex flex-col gap-3">
+      <Picker label="Goal" value={current} options={goals.data.map((g) => ({ value: g.id, label: g.name }))} onChange={setId} />
+      {people.isPending ? (
+        <Spinner />
+      ) : people.data && !people.data.enabled ? (
+        <PerVisitorOff siteId={site.id} />
+      ) : (
+        <PeopleTable
+          loading={people.isPlaceholderData}
+          columns={["Visitor", "Source", "Spent", "Time to complete", "Completed at"]}
+          empty="Nobody reached this goal in this period."
+          rows={list.map((p) => ({
+            person: p,
+            cells: [
+              <Who key="who" p={p} />,
+              <Source key="src" source={p.source} />,
+              <span key="spent" className="tabular-nums">{p.spent ? fmtMoney(p.spent, currency) : "–"}</span>,
+              <span key="ttc">{p.completed_at ? humanDuration(new Date(p.completed_at).getTime() - new Date(p.first_seen).getTime()) : "–"}</span>,
+              <When key="when" iso={p.completed_at ?? p.last_seen} timezone={site.timezone} active={p.active} />,
+            ],
+          }))}
+          onOpen={onOpen}
+        />
+      )}
+    </div>
+  );
+}
+
+function PeopleTable({
+  columns,
+  rows,
+  empty,
+  loading,
+  onOpen,
+}: {
+  columns: string[];
+  rows: { person: Person; cells: ReactNode[] }[];
+  empty: string;
+  loading: boolean;
+  onOpen: (key: string) => void;
+}) {
+  if (rows.length === 0) return <Empty>{empty}</Empty>;
+  return (
+    <div className={cx("max-h-[440px] overflow-auto transition-opacity", loading && "opacity-60")}>
+      <table className="w-full min-w-[640px] text-sm">
+        <thead className="sticky top-0 z-10 bg-surface">
+          <tr className="text-left text-xs font-semibold text-muted">
+            {columns.map((c, i) => (
+              <th key={c} className={cx("px-3 py-2 font-semibold", i === 0 && "w-[45%]")}>
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ person, cells }) => (
+            <tr
+              key={person.key}
+              tabIndex={0}
+              onClick={() => onOpen(person.key)}
+              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(person.key))}
+              className="cursor-pointer border-t border-border/60 hover:bg-surface-2/60 focus-visible:bg-surface-2/60 focus-visible:outline-none"
+            >
+              {cells.map((c, i) => (
+                <td key={i} className="px-3 py-3 align-middle">
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Avatar({ seed, size = "size-11" }: { seed: string; size?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cx("block shrink-0 overflow-hidden rounded-full bg-surface-2 [&>svg]:size-full", size)}
+      dangerouslySetInnerHTML={{ __html: avatarSvg(seed) }}
+    />
+  );
+}
+
+function Traits({ p }: { p: Person }) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+      {p.country && (
+        <span className="inline-flex items-center gap-1.5">
+          <Flag code={p.country} />
+          {countryName(p.country)}
+        </span>
+      )}
+      {p.device && (
+        <span className="inline-flex items-center gap-1.5 capitalize">
+          <DimIcon dim="device" value={p.device} />
+          {p.device}
+        </span>
+      )}
+      {p.os && (
+        <span className="inline-flex items-center gap-1.5">
+          <DimIcon dim="os" value={p.os} />
+          {p.os}
+        </span>
+      )}
+      {p.browser && (
+        <span className="inline-flex items-center gap-1.5">
+          <DimIcon dim="browser" value={p.browser} />
+          {p.browser}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Who({ p }: { p: Person }) {
+  return (
+    <span className="flex items-center gap-3">
+      <Avatar seed={p.key} />
+      <span className="min-w-0">
+        <span className="flex items-center gap-2">
+          <span className="truncate font-semibold text-text lowercase">{visitName(p.key)}</span>
+          {p.customer && (
+            <span className="rounded border border-series-3/50 px-1.5 py-0.5 text-[11px] font-medium text-series-3">Customer</span>
+          )}
+        </span>
+        <Traits p={p} />
+      </span>
+    </span>
+  );
+}
+
+function Source({ source }: { source: string }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <DimIcon dim="source" value={source} />
+      {source}
+    </span>
+  );
+}
+
+function when(iso: string, timezone: string) {
+  const d = new Date(iso);
+  const day = (x: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(x);
+  const time = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", timeZone: timezone }).format(d);
+  const today = day(new Date());
+  const yesterday = day(new Date(Date.now() - 86_400_000));
+  if (day(d) === today) return `Today at ${time}`;
+  if (day(d) === yesterday) return `Yesterday at ${time}`;
+  return `${new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: timezone }).format(d)} at ${time}`;
+}
+
+function When({ iso, timezone, active }: { iso: string; timezone: string; active: boolean[] }) {
+  return (
+    <span className="flex flex-col gap-1.5">
+      <span className="whitespace-nowrap">{when(iso, timezone)}</span>
+      <span className="flex gap-1" aria-label={`Active ${active.filter(Boolean).length} of the last 7 days`}>
+        {active.map((a, i) => (
+          <span key={i} aria-hidden className={cx("size-2 rounded-full", a ? "bg-series-1" : "bg-border")} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+function humanDuration(ms: number) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s} seconds`;
+  const m = Math.round(s / 60);
+  if (m < 60) return m === 1 ? "1 minute" : `${m} minutes`;
+  const h = Math.round(m / 60);
+  if (h < 48) return h === 1 ? "1 hour" : `${h} hours`;
+  return `${Math.round(h / 24)} days`;
+}
+
+// --- Visitor timeline ---
+
+function PersonSheet({ site, query, personKey, onClose }: { site: Site; query: string; personKey: string; onClose: () => void }) {
+  const tl = useTimeline(site.id, personKey, query);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [newestFirst, setNewestFirst] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  const t = tl.data?.timeline;
+  const events = t ? (newestFirst ? [...t.events].reverse() : t.events) : [];
+  const currency = tl.data?.currency ?? site.currency;
+
+  const dayOf = (iso: string) =>
+    new Intl.DateTimeFormat("en", { weekday: "long", month: "short", day: "numeric", year: "numeric", timeZone: site.timezone }).format(
+      new Date(iso),
+    );
+  const timeOf = (iso: string) =>
+    new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", timeZone: site.timezone }).format(new Date(iso));
+
+  const copy = () => {
+    if (!t) return;
+    const text = t.events.map((e) => `${dayOf(e.ts)} ${timeOf(e.ts)}  ${describe(e).text}`).join("\n");
+    void navigator.clipboard.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  };
+
+  return (
+    <dialog
+      ref={dialog}
+      onClose={onClose}
+      onClick={(e) => e.target === dialog.current && dialog.current?.close()}
+      aria-label="Visitor timeline"
+      className="mx-auto mt-auto mb-0 h-[85vh] w-full max-w-6xl rounded-t-3xl border-0 bg-surface p-0 text-text shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+    >
+      <div className="flex h-full flex-col">
+        <div className="flex justify-center pt-3">
+          <button type="button" aria-label="Close" onClick={() => dialog.current?.close()} className="h-1.5 w-12 rounded-full bg-border" />
+        </div>
+        {tl.isPending ? (
+          <Spinner />
+        ) : !t ? (
+          <Empty>This visitor has no activity in the selected period.</Empty>
+        ) : (
+          <div className="grid min-h-0 flex-1 gap-6 p-6 md:grid-cols-[18rem_1fr]">
+            <aside className="flex flex-col gap-4">
+              <Avatar seed={t.person.key} size="size-24" />
+              <div>
+                <p className="flex items-center gap-2 text-lg font-bold lowercase">
+                  {visitName(t.person.key)}
+                  {t.person.customer && (
+                    <span className="rounded border border-series-3/50 px-1.5 py-0.5 text-[11px] font-medium text-series-3 normal-case">
+                      Customer
+                    </span>
+                  )}
+                </p>
+                <p className="text-xs text-muted">Name generated from an anonymous ID; it changes when the visitor&rsquo;s ID does.</p>
+              </div>
+              <ul className="flex flex-col gap-2.5 text-sm">
+                {t.person.country && (
+                  <li className="flex items-center gap-2.5">
+                    <Flag code={t.person.country} />
+                    {countryName(t.person.country)}
+                    {t.person.region && `, ${t.person.region}`}
+                  </li>
+                )}
+                {t.person.device && (
+                  <li className="flex items-center gap-2.5 capitalize">
+                    <DimIcon dim="device" value={t.person.device} />
+                    {t.person.device}
+                  </li>
+                )}
+                {t.person.os && (
+                  <li className="flex items-center gap-2.5">
+                    <DimIcon dim="os" value={t.person.os} />
+                    {t.person.os}
+                  </li>
+                )}
+                {t.person.browser && (
+                  <li className="flex items-center gap-2.5">
+                    <DimIcon dim="browser" value={t.person.browser} />
+                    {t.person.browser}
+                  </li>
+                )}
+              </ul>
+              <dl className="grid grid-cols-2 gap-y-1.5 text-sm">
+                <dt className="text-muted">Pages viewed</dt>
+                <dd className="text-right tabular-nums">{t.person.pageviews}</dd>
+                <dt className="text-muted">Spent</dt>
+                <dd className="text-right tabular-nums">{t.person.spent ? fmtMoney(t.person.spent, currency) : "–"}</dd>
+                <dt className="text-muted">First seen</dt>
+                <dd className="text-right">{when(t.person.first_seen, site.timezone)}</dd>
+              </dl>
+            </aside>
+            <section className="flex min-h-0 flex-col">
+              <div className="mb-2 flex justify-end gap-4 text-xs font-semibold tracking-wide text-muted uppercase">
+                <button type="button" onClick={() => setNewestFirst((v) => !v)} className="hover:text-text">
+                  ⇅ {newestFirst ? "Newest first" : "Oldest first"}
+                </button>
+                <button type="button" onClick={copy} className="hover:text-text">
+                  {copied ? "Copied" : "Copy"}
+                </button>
+              </div>
+              <ol className="min-h-0 flex-1 overflow-y-auto pr-2">
+                {events.map((e, i) => {
+                  const newDay = i === 0 || dayOf(events[i - 1].ts) !== dayOf(e.ts);
+                  return (
+                    <li key={i}>
+                      {newDay && (
+                        <p className="sticky top-0 z-10 my-2 rounded-xl bg-surface-2 py-2.5 text-center text-sm font-semibold">{dayOf(e.ts)}</p>
+                      )}
+                      <EventRow e={e} time={timeOf(e.ts)} />
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          </div>
+        )}
+      </div>
+    </dialog>
+  );
+}
+
+function describe(e: TimelineEvent): { icon: string; text: string; code?: string } {
+  if (e.name === "pageview") return { icon: "view", text: `Viewed page ${e.path}`, code: e.path };
+  if (e.name === "$scroll") return { icon: "scroll", text: `Scrolled ${e.props?.depth ?? "?"}% of ${e.path}`, code: e.path };
+  if (e.name === "$purchase") return { icon: "buy", text: "Made a purchase" };
+  return { icon: "event", text: `Triggered event ${e.name}`, code: e.name };
+}
+
+const EVENT_ICONS: Record<string, string> = {
+  found: "M11 19a8 8 0 100-16 8 8 0 000 16zm10 2l-4.3-4.3",
+  view: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z",
+  event: "M12 22a10 10 0 100-20 10 10 0 000 20zm0-4a6 6 0 100-12 6 6 0 000 12zm0-4a2 2 0 100-4 2 2 0 000 4z",
+  scroll: "M12 3v18m-5-5l5 5 5-5M7 8l5-5 5 5",
+  buy: "M3 3h2l2.4 12.2a2 2 0 002 1.8h8.2a2 2 0 002-1.6L21 8H6m3 13a1 1 0 100-2 1 1 0 000 2zm9 0a1 1 0 100-2 1 1 0 000 2z",
+};
+
+function EventIcon({ name }: { name: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0 text-muted">
+      <path d={EVENT_ICONS[name]} />
+    </svg>
+  );
+}
+
+function EventRow({ e, time }: { e: TimelineEvent; time: string }) {
+  const [open, setOpen] = useState(false);
+  const d = describe(e);
+  const props = Object.entries(e.props ?? {}).filter(([k]) => !(e.name === "$scroll" && k === "depth"));
+  return (
+    <>
+      {e.landing && (
+        <div className="flex items-center gap-3 px-2 py-3 text-sm">
+          <EventIcon name="found" />
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-muted">
+            Arrived via
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-text">
+              <DimIcon dim="source" value={e.source ?? "Direct"} />
+              {e.referrer || e.source || "Direct"}
+            </span>
+          </span>
+          <span className="shrink-0 text-muted">{time}</span>
+        </div>
+      )}
+      <div className="flex items-start gap-3 px-2 py-3 text-sm">
+        <span className="pt-0.5">
+          <EventIcon name={d.icon} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-1.5 text-muted">
+            {e.name === "pageview" ? "Viewed page" : e.name === "$scroll" ? `Scrolled ${e.props?.depth ?? "?"}% of` : e.name === "$purchase" ? "Made a purchase" : "Triggered event"}
+            {d.code && <code className="rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-text">{d.code}</code>}
+            {props.length > 0 && (
+              <button type="button" onClick={() => setOpen((v) => !v)} className="font-medium text-text hover:text-accent" aria-expanded={open}>
+                ({props.length}) {props.length === 1 ? "parameter" : "parameters"} {open ? "▴" : "▾"}
+              </button>
+            )}
+          </span>
+          {open && (
+            <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 rounded-lg bg-surface-2/60 p-2.5 font-mono text-xs">
+              {props.map(([k, v]) => (
+                <div key={k} className="contents">
+                  <dt className="text-muted">{k}</dt>
+                  <dd className="break-all">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+        <span className="shrink-0 text-muted">{time}</span>
+      </div>
+    </>
+  );
+}

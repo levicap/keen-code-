@@ -245,6 +245,7 @@ func TestCrossTenantIsolation(t *testing.T) {
 		"dim":            "source",
 		"goalID":         goal["id"].(string),
 		"funnelID":       funnel["id"].(string),
+		"key":            "00000000000000ff",
 		"conversationID": conversationID.String(),
 		"exportID":       exportID.String(),
 		"keyID":          apiKey["key"].(map[string]any)["id"].(string),

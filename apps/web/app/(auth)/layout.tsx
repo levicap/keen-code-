@@ -1,12 +1,10 @@
 import { Suspense, type ReactNode } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/ui";
 import { SignedInRedirect } from "./signed-in-redirect";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <main className="relative flex flex-1 flex-col items-center justify-center px-4 py-12">
-      <ThemeToggle className="absolute top-4 right-4" />
       <Suspense>
         <SignedInRedirect />
       </Suspense>

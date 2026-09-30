@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* Design tokens. Light is the default; dark follows the OS unless the user
-   picks a theme explicitly (data-theme on <html>). */
+/* Design tokens. The theme follows the OS setting. data-theme on <html>
+   still forces one (nothing sets it now; kept for testing). */
 :root {
   color-scheme: light;
   --bg: #f7f8fb;
@@ -110,6 +110,18 @@
 body {
   background: var(--bg);
   color: var(--text);
+}
+
+/* Native <select> popups: Chrome on Windows draws them on the system
+   background but with the select's text color, so light text on white in
+   dark mode. Give options the theme's colors. */
+select option,
+select optgroup {
+  background-color: var(--surface);
+  color: var(--text);
+}
+select option:disabled {
+  color: var(--muted);
 }
 
 :focus-visible {

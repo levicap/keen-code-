@@ -6,7 +6,6 @@ import { Suspense, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DimIcon } from "@/components/dim-icon";
 import { StatsToolbar } from "@/components/stats-toolbar";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { TrafficRevenueChart } from "@/components/traffic-revenue-chart";
 import { Card, Spinner, cx } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
@@ -66,9 +65,6 @@ function Share() {
             <span className="hidden rounded-full bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent sm:inline">
               Public dashboard
             </span>
-          </div>
-          <div className="hidden sm:block">
-            <ThemeToggle />
           </div>
         </div>
       </header>

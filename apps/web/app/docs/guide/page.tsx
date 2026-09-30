@@ -103,7 +103,7 @@ export default function GuidePage() {
             <b>Dock</b>: the bar at the bottom of every site page, with every report.
           </li>
           <li>
-            <b>Theme</b>: light, dark or automatic, from the top bar.
+            <b>Theme</b>: light or dark, following your device&rsquo;s setting.
           </li>
           <li>
             <b>Account menu</b>: your initial in the top-right corner.

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { JsonLd } from "@/components/json-ld";
 import { Logo } from "@/components/ui";
 import { DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { LandingHeaderActions, PrimaryCTA } from "./landing-auth";
 import { LandingGlobe } from "./landing-globe";
 import { LandingPricing } from "./landing-pricing";
+import { LandingSteps } from "./landing-steps";
 import { AccountDeletedNotice } from "./landing-notice";
 import { SHOW_PRICING } from "@/lib/plans";
 import { FAQ } from "@/lib/faq";
@@ -88,20 +88,6 @@ const STACK: { name: string; how: string }[] = [
   { name: "Your backend", how: "events API" },
 ];
 
-const STEPS: { n: string; title: string; body: string }[] = [
-  {
-    n: "1",
-    title: "Add the script",
-    body: "One line on your site, or npm install keen-analytics. About 1 KB.",
-  },
-  { n: "2", title: "Connect Stripe", body: "Paste a read-only key. We handle the rest." },
-  {
-    n: "3",
-    title: "See what works",
-    body: "Find out which traffic turns into revenue.",
-  },
-];
-
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col overflow-x-hidden">
@@ -146,9 +132,6 @@ export default function Home() {
             ))}
           </nav>
           <div className="flex items-center gap-4">
-            <div className="hidden lg:block">
-              <ThemeToggle />
-            </div>
             <LandingHeaderActions />
           </div>
         </div>
@@ -326,21 +309,9 @@ export default function Home() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto mb-10 max-w-xl text-center">
               <Eyebrow>How it works</Eyebrow>
-              <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Up and running in minutes</h2>
+              <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Find revenue opportunities in 3 steps</h2>
             </div>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              {STEPS.map((s) => (
-                <div key={s.n} className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-surface-2/60 p-6">
-                  <span className="flex size-9 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent">
-                    {s.n}
-                  </span>
-                  <div>
-                    <h3 className="font-bold">{s.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-muted">{s.body}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <LandingSteps />
           </div>
         </section>
 

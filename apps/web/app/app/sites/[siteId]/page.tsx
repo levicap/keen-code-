@@ -42,6 +42,7 @@ import {
 } from "@/lib/stats";
 import { Flag } from "@/components/flag";
 import { useOnline } from "@/lib/realtime";
+import { Board } from "@/components/board/board";
 
 export default function SiteOverviewPage() {
   return (
@@ -357,6 +358,8 @@ function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null 
           </div>
         )}
       </Card>
+
+      <Board site={site} query={query} />
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         <LocationsCard siteId={siteId} query={query} total={cur?.visitors ?? null} onSelect={select("country")} />

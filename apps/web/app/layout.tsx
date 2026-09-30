@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
-import { themeScript } from "@/components/theme-toggle";
 import { DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -43,8 +42,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <head>
-        {/* Apply the saved theme before first paint. */}
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* The theme follows the system setting; forget a choice saved by the old theme switch. */}
+        <script dangerouslySetInnerHTML={{ __html: `try{localStorage.removeItem("keen-theme")}catch(e){}` }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
         <Providers>{children}</Providers>

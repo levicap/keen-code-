@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useHomeOrg } from "@/lib/queries";
@@ -55,7 +54,6 @@ export function TopBar({ email, children, wide }: { email: string; children?: Re
           {children}
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <ThemeToggle className="hidden sm:inline-flex" />
           <details ref={menu} className="relative shrink-0">
             <summary
               aria-label="Account menu"
@@ -73,11 +71,6 @@ export function TopBar({ email, children, wide }: { email: string; children?: Re
                 </p>
               </div>
               <div className="h-px bg-border" />
-            <div className="flex items-center justify-between px-3.5 py-2.5 sm:hidden">
-              <span className="text-[13px] font-medium text-muted">Theme</span>
-              <ThemeToggle />
-            </div>
-            <div className="h-px bg-border sm:hidden" />
               <div className="p-1.5 text-[13px] font-medium">
                 {links.map((l) => (
                   <Link
