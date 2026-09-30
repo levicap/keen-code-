@@ -70,7 +70,7 @@ func (a *API) googleCallback(w http.ResponseWriter, r *http.Request) error {
 		a.log.Warn("google sign-in: exchange failed", "err", err)
 		return fail("google_failed")
 	}
-	token, _, _, err := a.auth.SignInWithGoogle(r.Context(), profile)
+	token, _, created, err := a.auth.SignInWithGoogle(r.Context(), profile)
 	if errors.Is(err, auth.ErrGoogleEmailUnverified) {
 		return fail("google_unverified")
 	}
@@ -79,7 +79,13 @@ func (a *API) googleCallback(w http.ResponseWriter, r *http.Request) error {
 		return fail("google_failed")
 	}
 	a.cookies.set(w, token)
-	http.Redirect(w, r, a.cfg.AppOrigin+"/app", http.StatusFound)
+	// A new account lands on /app?welcome=google, so the dashboard can count
+	// the sign-up (the Signup event on Keen Analytics' own site).
+	dest := "/app"
+	if created {
+		dest += "?welcome=google"
+	}
+	http.Redirect(w, r, a.cfg.AppOrigin+dest, http.StatusFound)
 	return nil
 }
 

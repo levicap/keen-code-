@@ -37,7 +37,7 @@ function CodeVisual() {
         <br />
         &nbsp;&nbsp;<span className="text-indigo-300">data-site</span>=<span className="text-emerald-300">&quot;your-site-id&quot;</span>
         <br />
-        &nbsp;&nbsp;<span className="text-indigo-300">src</span>=<span className="text-emerald-300">&quot;https://c.your-domain.com/js/a.js&quot;</span>
+        &nbsp;&nbsp;<span className="text-indigo-300">src</span>=<span className="text-emerald-300">&quot;https://c.getkeen.cc/js/a.js&quot;</span>
         <br />
         <span className="text-pink-400">&gt;&lt;/script&gt;</span>
       </div>

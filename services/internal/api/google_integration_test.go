@@ -115,7 +115,8 @@ func TestGoogleSignInCreatesThenLinksAccounts(t *testing.T) {
 	// New account from Google.
 	e.useGoogle(fakeGoogle(t, auth.GoogleProfile{Sub: "g-1", Email: "Erin@Example.com", EmailVerified: true, Name: "Erin"}))
 	landed, c := e.googleSignIn()
-	if landed != e.cfg.AppOrigin+"/app" {
+	// A new account is flagged so the dashboard can count the sign-up.
+	if landed != e.cfg.AppOrigin+"/app?welcome=google" {
 		t.Fatalf("landed on %q", landed)
 	}
 	me := c.must(http.StatusOK, "GET", "/api/v1/auth/me", nil).Body["user"].(map[string]any)
@@ -130,7 +131,10 @@ func TestGoogleSignInCreatesThenLinksAccounts(t *testing.T) {
 	e.client().must(http.StatusUnauthorized, "POST", "/api/v1/auth/login", map[string]string{"email": "erin@example.com", "password": "anything long enough"})
 
 	// Signing in again reuses the account.
-	_, c2 := e.googleSignIn()
+	landed2, c2 := e.googleSignIn()
+	if landed2 != e.cfg.AppOrigin+"/app" {
+		t.Fatalf("returning user landed on %q", landed2)
+	}
 	if id := c2.must(http.StatusOK, "GET", "/api/v1/auth/me", nil).Body["user"].(map[string]any)["id"]; id != me["id"] {
 		t.Fatalf("second sign-in made a new account")
 	}
@@ -138,7 +142,10 @@ func TestGoogleSignInCreatesThenLinksAccounts(t *testing.T) {
 	// An existing password account is linked by its verified email.
 	u := e.signup("frank@example.com")
 	e.useGoogle(fakeGoogle(t, auth.GoogleProfile{Sub: "g-2", Email: "frank@example.com", EmailVerified: true}))
-	_, c3 := e.googleSignIn()
+	landed3, c3 := e.googleSignIn()
+	if landed3 != e.cfg.AppOrigin+"/app" {
+		t.Fatalf("linked account landed on %q", landed3)
+	}
 	if id := c3.must(http.StatusOK, "GET", "/api/v1/auth/me", nil).Body["user"].(map[string]any)["id"]; id != u.ID {
 		t.Fatalf("existing account not linked")
 	}

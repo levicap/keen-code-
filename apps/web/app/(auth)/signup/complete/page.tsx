@@ -5,6 +5,7 @@ import { Suspense, useState } from "react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { api, type SessionResponse } from "@/lib/api";
 import { useSubmit } from "@/lib/forms";
+import { trackSignup } from "@/lib/self-track";
 import { useSetSession } from "@/lib/session";
 
 function CompleteSignupForm() {
@@ -21,6 +22,7 @@ function CompleteSignupForm() {
         e.preventDefault();
         run(async () => {
           setSession(await api<SessionResponse>("POST", "/api/v1/auth/signup/complete", { token, password, name: "" }));
+          trackSignup("email");
           router.replace("/app");
         });
       }}

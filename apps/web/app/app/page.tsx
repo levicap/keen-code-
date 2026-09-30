@@ -1,12 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { trackSignup } from "@/lib/self-track";
 import { Alert, Spinner, cx } from "@/components/ui";
 import type { Site } from "@/lib/api";
 import { useAllSites } from "@/lib/queries";
 import { useInstallStatus } from "@/lib/stats";
+
+// A new Google sign-up lands on /app?welcome=google: count it once, then drop
+// the flag from the address so a reload doesn't count it again.
+let welcomed = false;
+function WelcomeTracker() {
+  const router = useRouter();
+  const welcome = useSearchParams().get("welcome");
+  useEffect(() => {
+    if (welcome !== "google") return;
+    if (!welcomed) {
+      welcomed = true;
+      trackSignup("google");
+    }
+    router.replace("/app");
+  }, [welcome, router]);
+  return null;
+}
 
 // /app lists every project (website) the user can access.
 export default function ProjectsPage() {
@@ -17,6 +35,7 @@ export default function ProjectsPage() {
     <div className="flex flex-col gap-6">
       <Suspense>
         <DeletedNotice />
+        <WelcomeTracker />
       </Suspense>
       <div>
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Projects</h1>

@@ -7,6 +7,7 @@ import { LandingHeaderActions, PrimaryCTA } from "./landing-auth";
 import { LandingGlobe } from "./landing-globe";
 import { LandingPricing } from "./landing-pricing";
 import { LandingSteps } from "./landing-steps";
+import { LandingDemo } from "./landing-demo";
 import { AccountDeletedNotice } from "./landing-notice";
 import { SHOW_PRICING } from "@/lib/plans";
 import { FAQ } from "@/lib/faq";
@@ -124,6 +125,7 @@ export default function Home() {
           <nav aria-label="Main" className="hidden items-center gap-9 md:flex">
             {[
               ["#features", "Features"],
+              ["#demo", "Demo"],
               ["/docs", "Docs"],
             ].map(([href, label]) => (
               <a key={href} href={href} className="text-sm font-semibold text-muted transition-colors hover:text-accent">
@@ -152,7 +154,7 @@ export default function Home() {
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
               <PrimaryCTA className="inline-flex items-center gap-2 rounded-full bg-accent px-7 py-3.5 text-sm font-bold text-on-accent shadow-lg shadow-accent/25 transition-all hover:bg-accent-strong hover:shadow-xl" />
               <a
-                href="#how"
+                href="#demo"
                 className="inline-flex items-center gap-2.5 rounded-full border border-border bg-surface px-6 py-3.5 text-sm font-semibold shadow-sm transition-all hover:bg-surface-2"
               >
                 <span className="flex size-5 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -160,7 +162,7 @@ export default function Home() {
                     <path d="M8 5v14l11-7z" />
                   </svg>
                 </span>
-                See how it works
+                Try the live demo
               </a>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 pt-6 text-xs font-medium text-muted sm:text-sm">
@@ -169,6 +171,18 @@ export default function Home() {
               <Check>About 1 KB</Check>
               <Check>Works with any stack</Check>
             </div>
+          </div>
+        </section>
+
+        {/* Interactive demo */}
+        <section id="demo" className="scroll-mt-20 pb-12">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto mb-6 max-w-xl text-center">
+              <Eyebrow>Interactive demo</Eyebrow>
+              <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Click around, it&rsquo;s the real dashboard</h2>
+              <p className="mt-1.5 text-sm text-muted">Change the period, hover the chart, or click a source to filter. Sample data.</p>
+            </div>
+            <LandingDemo />
           </div>
         </section>
 
