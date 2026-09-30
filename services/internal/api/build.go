@@ -12,6 +12,7 @@ import (
 	"keen/internal/analytics"
 	"keen/internal/apikeys"
 	"keen/internal/auth"
+	"keen/internal/billing"
 	"keen/internal/config"
 	"keen/internal/goals"
 	"keen/internal/insights"
@@ -72,6 +73,10 @@ func Build(cfg config.Config, log *slog.Logger, pool *pgxpool.Pool, chConn drive
 		Insights:  gen,
 		Store:     store,
 		APIKeys:   &apikeys.Service{Pool: pool, Pepper: apikeys.Pepper(cfg.MasterKey)},
+		Billing: billing.NewService(pool, chConn, billing.Config{
+			StripeKey: cfg.BillingStripeKey, WebhookSecret: cfg.BillingWebhookSecret, StripeBaseURL: cfg.StripeAPIURL,
+			AppOrigin: cfg.AppOrigin, Prices: cfg.BillingPrices,
+		}),
 	})
 	return a, authSvc, nil
 }

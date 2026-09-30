@@ -31,24 +31,29 @@ func (a *API) signup(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		return err
 	}
+	// Report every problem at once, so the form shows them all together.
+	fields := map[string]string{}
 	email, ok := auth.NormalizeEmail(in.Email)
 	if !ok {
-		return errInvalidEmail
+		fields["email"] = "Enter a valid email address."
 	}
-	name, err := cleanName(in.Name)
-	if err != nil {
-		return err
+	name := strings.TrimSpace(in.Name)
+	if utf8.RuneCountInString(name) > 80 {
+		fields["name"] = "Use at most 80 characters."
 	}
 	company := strings.TrimSpace(in.Company)
 	if utf8.RuneCountInString(company) > 80 {
-		return httpx.Invalid(map[string]string{"company": "Use at most 80 characters."})
+		fields["company"] = "Use at most 80 characters."
 	}
 	birth, msg := auth.ParseBirthDate(in.BirthDate, time.Now())
 	if msg != "" {
-		return httpx.Invalid(map[string]string{"birth_date": msg})
+		fields["birth_date"] = msg
 	}
 	if !in.AcceptedTerms {
-		return httpx.Invalid(map[string]string{"accepted_terms": "Accept the Terms and Privacy Policy to create an account."})
+		fields["accepted_terms"] = "Accept the Terms and Privacy Policy to create an account."
+	}
+	if len(fields) > 0 {
+		return httpx.Invalid(fields)
 	}
 	if err := a.auth.StartSignup(r.Context(), email, name, company, birth, a.clientKey(r)); err != nil {
 		return err

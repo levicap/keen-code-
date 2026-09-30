@@ -23,6 +23,9 @@ func (a *API) createSite(w http.ResponseWriter, r *http.Request, _ *auth.Session
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		return err
 	}
+	if err := a.billing.CheckSiteLimit(r.Context(), sc.OrgID); err != nil {
+		return err
+	}
 	st, err := a.sites.Create(r.Context(), sc, in)
 	if err != nil {
 		return err

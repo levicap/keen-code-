@@ -11,6 +11,7 @@ import (
 	"keen/internal/analytics"
 	"keen/internal/apikeys"
 	"keen/internal/auth"
+	"keen/internal/billing"
 	"keen/internal/config"
 	"keen/internal/goals"
 	"keen/internal/httpx"
@@ -42,6 +43,8 @@ type Deps struct {
 	Insights *insights.Generator
 	Store    objstore.Store
 	APIKeys  *apikeys.Service
+	// Billing is Keen Analytics' own plans; disabled means unlimited.
+	Billing *billing.Service
 }
 
 type API struct {
@@ -64,6 +67,7 @@ type API struct {
 	aiLimit   ratelimit.Limiter
 	refreshes ratelimit.Limiter
 	cookies   cookieConfig
+	billing   *billing.Service
 	google    *auth.Google
 	hasher    *ratelimit.KeyHasher
 	rt        *router
@@ -88,6 +92,7 @@ func New(d Deps) *API {
 		insights:  d.Insights,
 		store:     d.Store,
 		apiKeys:   d.APIKeys,
+		billing:   d.Billing,
 		aiLimit:   ratelimit.NewMemory(6, 3),
 		refreshes: ratelimit.NewMemory(2, 2),
 		cookies:   cookieConfig{domain: d.Config.CookieDomain, secure: d.Config.CookieSecure, ttl: d.Config.SessionTTL},
@@ -117,6 +122,10 @@ func New(d Deps) *API {
 func (a *API) UseLLM(llm ai.LLM) {
 	a.analyst = &ai.Analyst{LLM: llm, Tools: a.aiTools, Model: a.cfg.AIModel, Log: a.log}
 }
+
+// UseBilling replaces the billing service; integration tests turn billing on
+// against a fake Stripe.
+func (a *API) UseBilling(b *billing.Service) { a.billing = b }
 
 // UseGoogle replaces the Google OAuth settings; integration tests point it at
 // a fake Google.
@@ -148,6 +157,12 @@ func (a *API) routes() {
 	rt.authed("GET", "/api/v1/auth/me", a.me)
 	rt.authed("DELETE", "/api/v1/auth/me", a.deleteAccount)
 
+	// Billing (per workspace)
+	rt.org("GET", "/api/v1/orgs/{orgID}/billing", tenant.Viewer, a.billingState)
+	rt.org("POST", "/api/v1/orgs/{orgID}/billing/checkout", tenant.Admin, a.billingCheckout)
+	rt.org("POST", "/api/v1/orgs/{orgID}/billing/portal", tenant.Admin, a.billingPortal)
+	rt.webhook("POST", "/api/v1/billing/webhook", a.billingWebhook)
+
 	// Organizations
 	rt.authed("GET", "/api/v1/orgs", a.listOrgs)
 	rt.authed("POST", "/api/v1/orgs", a.createOrg)
@@ -160,7 +175,7 @@ func (a *API) routes() {
 	rt.org("PATCH", "/api/v1/orgs/{orgID}/members/{userID}", tenant.Owner, a.updateMember)
 	rt.org("DELETE", "/api/v1/orgs/{orgID}/members/{userID}", tenant.Viewer, a.removeMember)
 	rt.org("GET", "/api/v1/orgs/{orgID}/invitations", tenant.Admin, a.listInvitations)
-	rt.org("POST", "/api/v1/orgs/{orgID}/invitations", tenant.Admin, a.createInvitation)
+	rt.org("POST", "/api/v1/orgs/{orgID}/invitations", tenant.Admin, a.gate(billing.Team, a.createInvitation))
 	rt.org("DELETE", "/api/v1/orgs/{orgID}/invitations/{invitationID}", tenant.Admin, a.revokeInvitation)
 	rt.public("POST", "/api/v1/invitations/preview", a.previewInvitation)
 	rt.public("POST", "/api/v1/invitations/accept", a.acceptInvitation)
@@ -189,15 +204,15 @@ func (a *API) routes() {
 	rt.site("POST", "/api/v1/sites/{siteID}/goals", tenant.Admin, a.createGoal)
 	rt.site("DELETE", "/api/v1/sites/{siteID}/goals/{goalID}", tenant.Admin, a.deleteGoal)
 	rt.site("GET", "/api/v1/sites/{siteID}/funnels", tenant.Viewer, a.listFunnels)
-	rt.site("POST", "/api/v1/sites/{siteID}/funnels", tenant.Admin, a.createFunnel)
+	rt.site("POST", "/api/v1/sites/{siteID}/funnels", tenant.Admin, a.gate(billing.Funnels, a.createFunnel))
 	rt.site("DELETE", "/api/v1/sites/{siteID}/funnels/{funnelID}", tenant.Admin, a.deleteFunnel)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/goals", tenant.Viewer, a.statsGoals)
-	rt.site("GET", "/api/v1/sites/{siteID}/stats/funnels/{funnelID}", tenant.Viewer, a.statsFunnel)
-	rt.site("GET", "/api/v1/sites/{siteID}/stats/journeys", tenant.Viewer, a.statsJourneys)
-	rt.site("GET", "/api/v1/sites/{siteID}/stats/geo-flows", tenant.Viewer, a.statsGeoFlows)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/funnels/{funnelID}", tenant.Viewer, a.gate(billing.Funnels, a.statsFunnel))
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/journeys", tenant.Viewer, a.gate(billing.Funnels, a.statsJourneys))
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/geo-flows", tenant.Viewer, a.gate(billing.Geo, a.statsGeoFlows))
 
 	// Public dashboards (read-only share links)
-	rt.site("PUT", "/api/v1/sites/{siteID}/share", tenant.Admin, a.setShare)
+	rt.site("PUT", "/api/v1/sites/{siteID}/share", tenant.Admin, a.gate(billing.Share, a.setShare))
 	rt.shared(a, "/api/v1/share/{token}", false, a.shareInfo)
 	rt.shared(a, "/api/v1/share/{token}/stats/overview", false, a.statsOverview)
 	rt.shared(a, "/api/v1/share/{token}/stats/timeseries", false, a.statsTimeseries)
@@ -214,21 +229,21 @@ func (a *API) routes() {
 
 	// Revenue
 	rt.site("GET", "/api/v1/sites/{siteID}/stripe", tenant.Viewer, a.stripeStatus)
-	rt.site("PUT", "/api/v1/sites/{siteID}/stripe", tenant.Admin, a.stripeConnect)
+	rt.site("PUT", "/api/v1/sites/{siteID}/stripe", tenant.Admin, a.gate(billing.Revenue, a.stripeConnect))
 	rt.site("DELETE", "/api/v1/sites/{siteID}/stripe", tenant.Admin, a.stripeDisconnect)
 	rt.webhook("POST", "/api/v1/stripe/webhook/{siteID}", a.stripeWebhook)
-	rt.site("GET", "/api/v1/sites/{siteID}/stats/revenue", tenant.Viewer, a.statsRevenue)
-	rt.site("GET", "/api/v1/sites/{siteID}/stats/revenue/timeseries", tenant.Viewer, a.statsRevenueTimeseries)
-	rt.site("GET", "/api/v1/sites/{siteID}/stats/revenue/breakdown/{dim}", tenant.Viewer, a.statsRevenueBreakdown)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/revenue", tenant.Viewer, a.gate(billing.Revenue, a.statsRevenue))
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/revenue/timeseries", tenant.Viewer, a.gate(billing.Revenue, a.statsRevenueTimeseries))
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/revenue/breakdown/{dim}", tenant.Viewer, a.gate(billing.Revenue, a.statsRevenueBreakdown))
 
 	// AI analyst and insights
 	rt.site("GET", "/api/v1/sites/{siteID}/ai/status", tenant.Viewer, a.aiStatus)
-	rt.site("POST", "/api/v1/sites/{siteID}/ai/ask", tenant.Viewer, a.aiAsk)
+	rt.site("POST", "/api/v1/sites/{siteID}/ai/ask", tenant.Viewer, a.gate(billing.AI, a.aiAsk))
 	rt.site("GET", "/api/v1/sites/{siteID}/ai/conversations", tenant.Viewer, a.aiConversations)
 	rt.site("GET", "/api/v1/sites/{siteID}/ai/conversations/{conversationID}", tenant.Viewer, a.aiConversation)
 	rt.site("DELETE", "/api/v1/sites/{siteID}/ai/conversations/{conversationID}", tenant.Viewer, a.aiDeleteConversation)
-	rt.site("GET", "/api/v1/sites/{siteID}/insights", tenant.Viewer, a.listInsights)
-	rt.site("POST", "/api/v1/sites/{siteID}/insights/refresh", tenant.Admin, a.refreshInsights)
+	rt.site("GET", "/api/v1/sites/{siteID}/insights", tenant.Viewer, a.gate(billing.Insights, a.listInsights))
+	rt.site("POST", "/api/v1/sites/{siteID}/insights/refresh", tenant.Admin, a.gate(billing.Insights, a.refreshInsights))
 
 	// Data lifecycle: exports, deletion, API keys
 	rt.site("GET", "/api/v1/sites/{siteID}/exports", tenant.Admin, a.listExports)
@@ -236,7 +251,7 @@ func (a *API) routes() {
 	rt.site("GET", "/api/v1/sites/{siteID}/exports/{exportID}/download", tenant.Admin, a.downloadExport)
 	rt.site("POST", "/api/v1/sites/{siteID}/data/delete", tenant.Admin, a.deleteSiteData)
 	rt.site("GET", "/api/v1/sites/{siteID}/api-keys", tenant.Admin, a.listAPIKeys)
-	rt.site("POST", "/api/v1/sites/{siteID}/api-keys", tenant.Admin, a.createAPIKey)
+	rt.site("POST", "/api/v1/sites/{siteID}/api-keys", tenant.Admin, a.gate(billing.API, a.createAPIKey))
 	rt.site("DELETE", "/api/v1/sites/{siteID}/api-keys/{keyID}", tenant.Admin, a.revokeAPIKey)
 }
 

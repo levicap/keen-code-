@@ -6,6 +6,7 @@ import { Logo } from "@/components/ui";
 import { DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { LandingHeaderActions, PrimaryCTA } from "./landing-auth";
 import { LandingGlobe } from "./landing-globe";
+import { LandingPricing } from "./landing-pricing";
 import { AccountDeletedNotice } from "./landing-notice";
 
 function Check({ children }: { children: ReactNode }) {
@@ -144,6 +145,7 @@ export default function Home() {
               ["#globe", "Live globe"],
               ["#integrations", "Integrations"],
               ["#how", "How it works"],
+              ["#pricing", "Pricing"],
               ["#privacy", "Privacy"],
               ["/docs", "Docs"],
             ].map(([href, label]) => (
@@ -351,12 +353,23 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Pricing */}
+        <section id="pricing" className="scroll-mt-20 border-t border-border/60 bg-surface-2/50 py-16 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto mb-8 max-w-xl text-center">
+              <Eyebrow>Pricing</Eyebrow>
+              <h2 className="mt-1 text-3xl font-extrabold tracking-tight">Simple plans that grow with you</h2>
+            </div>
+            <LandingPricing />
+          </div>
+        </section>
+
         {/* Closing CTA */}
         <section className="relative overflow-hidden bg-gradient-to-r from-[#16171d] via-[#1e1b4b] to-[#16171d] py-14 text-white">
           <div className="relative z-10 mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 sm:px-6 md:flex-row lg:px-8">
             <div>
               <h3 className="text-xl font-bold tracking-tight sm:text-2xl">Ready to see what’s working?</h3>
-              <p className="mt-1 text-xs text-white/70 sm:text-sm">Set up in minutes. Free to start.</p>
+              <p className="mt-1 text-xs text-white/70 sm:text-sm">14-day free trial. No card needed.</p>
             </div>
             <PrimaryCTA className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#5b50ff] px-6 py-3 text-sm font-bold text-white shadow-md transition-all hover:bg-[#4a3ff0]" />
           </div>
@@ -375,6 +388,9 @@ export default function Home() {
             </a>
             <a href="#how" className="transition-colors hover:text-accent">
               How it works
+            </a>
+            <a href="#pricing" className="transition-colors hover:text-accent">
+              Pricing
             </a>
             <Link href="/docs" className="transition-colors hover:text-accent">
               Install guide

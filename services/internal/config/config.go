@@ -60,6 +60,14 @@ type Config struct {
 	GoogleClientID     string
 	GoogleClientSecret string
 
+	// Billing through Keen Analytics' own Stripe account. Empty key: billing
+	// is off and every workspace is unlimited (self-hosting, development).
+	BillingStripeKey     string
+	BillingWebhookSecret string
+	// BillingPrices maps "<plan>_<month|year>_<eur|usd>" to Stripe price IDs,
+	// from KEEN_PRICE_<PLAN>_<INTERVAL>_<CURRENCY> variables.
+	BillingPrices map[string]string
+
 	// AnthropicAPIKey enables the AI analyst; empty disables it.
 	AnthropicAPIKey string
 	AIModel         string
@@ -92,6 +100,10 @@ func Load() (Config, error) {
 		// The standard SDK variable, so existing Anthropic setups work unchanged.
 		AnthropicAPIKey: os.Getenv("ANTHROPIC_API_KEY"),
 		AIModel:         get("KEEN_AI_MODEL", "claude-opus-5"),
+
+		BillingStripeKey:     os.Getenv("KEEN_BILLING_STRIPE_KEY"),
+		BillingWebhookSecret: os.Getenv("KEEN_BILLING_WEBHOOK_SECRET"),
+		BillingPrices:        billingPrices(),
 
 		GoogleClientID:     os.Getenv("KEEN_GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: os.Getenv("KEEN_GOOGLE_CLIENT_SECRET"),
@@ -168,4 +180,21 @@ func get(key, def string) string {
 		return v
 	}
 	return def
+}
+
+// billingPrices reads KEEN_PRICE_<PLAN>_<MONTH|YEAR>_<EUR|USD>=price_… variables.
+func billingPrices() map[string]string {
+	out := map[string]string{}
+	for _, kv := range os.Environ() {
+		k, v, ok := strings.Cut(kv, "=")
+		name, isPrice := strings.CutPrefix(k, "KEEN_PRICE_")
+		if !ok || !isPrice || v == "" {
+			continue
+		}
+		parts := strings.Split(strings.ToLower(name), "_")
+		if len(parts) == 3 && (parts[1] == "month" || parts[1] == "year") && (parts[2] == "eur" || parts[2] == "usd") {
+			out[strings.Join(parts, "_")] = v
+		}
+	}
+	return out
 }

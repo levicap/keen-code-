@@ -48,15 +48,19 @@ type siteIndex struct {
 // notifies of a change (sites, domains, keys) and every minute as a fallback,
 // so deleting a site stops ingestion within moments.
 type SiteCache struct {
-	pool  *pgxpool.Pool
-	box   *secretbox.Box
-	log   *slog.Logger
-	sites atomic.Pointer[siteIndex]
+	EnforceBilling bool // see NewSiteCache
+	pool           *pgxpool.Pool
+	box            *secretbox.Box
+	log            *slog.Logger
+	sites          atomic.Pointer[siteIndex]
 	// OnRemoved is called for each site that disappears on reload (deleted),
 	// so in-memory state about it can be dropped.
 	OnRemoved func(siteID uuid.UUID)
 }
 
+// EnforceBilling, when set, leaves out sites whose workspace has no active
+// plan or trial, so their events aren't recorded (tracking pauses). It is
+// set only when billing is configured.
 func NewSiteCache(pool *pgxpool.Pool, box *secretbox.Box, log *slog.Logger) *SiteCache {
 	c := &SiteCache{pool: pool, box: box, log: log}
 	c.sites.Store(&siteIndex{byPublicID: map[string]*Site{}, byKeyHash: map[string]*Site{}})
@@ -80,9 +84,12 @@ func (c *SiteCache) Load(ctx context.Context) error {
 		       COALESCE(array_agg(d.hostname) FILTER (WHERE d.hostname IS NOT NULL), '{}')
 		FROM sites s
 		JOIN site_keys k ON k.site_id = s.id
+		JOIN organizations o ON o.id = s.organization_id
 		LEFT JOIN site_domains d ON d.site_id = s.id
 		WHERE s.deleted_at IS NULL
-		GROUP BY s.id, k.key_ciphertext`)
+		  AND (NOT $1 OR o.trial_ends_at > now()
+		       OR (o.subscription_status IN ('active', 'trialing', 'past_due') AND o.plan IN ('starter', 'growth', 'pro')))
+		GROUP BY s.id, k.key_ciphertext`, c.EnforceBilling)
 	if err != nil {
 		return err
 	}

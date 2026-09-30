@@ -76,6 +76,7 @@ func run() error {
 
 	sessions := collector.NewMemorySessions(2_000_000)
 	sites := collector.NewSiteCache(pool, box, log)
+	sites.EnforceBilling = cfg.BillingStripeKey != ""
 	sites.OnRemoved = sessions.Purge // a deleted site's sessions are forgotten at once
 	if err := sites.Load(ctx); err != nil {
 		return fmt.Errorf("load sites: %w", err)

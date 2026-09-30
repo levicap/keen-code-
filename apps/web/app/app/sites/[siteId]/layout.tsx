@@ -1,5 +1,6 @@
 "use client";
 
+import { BillingBanner, PlanRequiredPrompt } from "@/components/billing-banner";
 import Link from "next/link";
 import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -179,6 +180,8 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
       <TopBar email={email} wide>
         {site.data && <SiteSwitcher siteId={siteId} name={site.data.name} />}
       </TopBar>
+      <BillingBanner orgId={site.data?.organization_id} />
+      <PlanRequiredPrompt orgId={site.data?.organization_id} />
       <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-6 sm:px-6 lg:px-8">
         {site.isPending ? <Spinner /> : site.error ? <Alert>{site.error.message}</Alert> : children}
       </main>

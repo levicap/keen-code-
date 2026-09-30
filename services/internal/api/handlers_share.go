@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"keen/internal/auth"
+	"keen/internal/billing"
 	"keen/internal/httpx"
 	"keen/internal/ratelimit"
 	"keen/internal/sites"
@@ -35,6 +36,10 @@ func (rt *router) shared(a *API, pattern string, revenue bool, h scopedHandler) 
 			return err
 		}
 		if revenue && !site.ShareRevenue {
+			return httpx.ErrNotFound
+		}
+		// A workspace that no longer has public dashboards stops sharing.
+		if a.billing.Require(r.Context(), site.OrgID, billing.Share) != nil {
 			return httpx.ErrNotFound
 		}
 		// Shared links are meant to be public, but not indexed by default.

@@ -39,6 +39,7 @@ export function TopBar({ email, children, wide }: { email: string; children?: Re
   if (home) {
     links.push({ href: `/app/orgs/${home.id}/members`, label: "Team" });
     if (home.role === "owner" || home.role === "admin") links.push({ href: `/app/orgs/${home.id}/audit`, label: "Audit log" });
+    links.push({ href: `/app/orgs/${home.id}/billing`, label: "Billing" });
     links.push({ href: `/app/orgs/${home.id}/settings`, label: "Workspace" });
   }
   links.push({ href: "/app/account", label: "Profile" });

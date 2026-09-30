@@ -11,6 +11,9 @@ export function setCsrfToken(token: string) {
   csrfToken = token;
 }
 
+// Fired on window when the API answers 402 (feature not in the plan).
+export const PLAN_REQUIRED_EVENT = "keen:plan-required";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -45,6 +48,10 @@ export async function api<T>(method: Method, path: string, body?: unknown): Prom
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const e = data?.error ?? {};
+    // A paid feature was refused: let the upgrade prompt know.
+    if (res.status === 402 && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(PLAN_REQUIRED_EVENT, { detail: e.message ?? "" }));
+    }
     throw new ApiError(res.status, e.code ?? "unknown", e.message ?? "Something went wrong.", e.fields ?? {});
   }
   if (data && typeof data.csrf_token === "string") setCsrfToken(data.csrf_token);

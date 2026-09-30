@@ -82,10 +82,11 @@ func TestScrollDepth(t *testing.T) {
 	base := "/api/v1/sites/" + siteID
 
 	in := e.collector(fixedGeo{})
-	for i := range 6 {
+	// 5 visitors read to 90% (enough for a group of k=5), 3 stop at 40%.
+	for i := range 8 {
 		ip := fmt.Sprintf("203.0.113.%d", i+1)
 		depth := 40.0
-		if i < 3 {
+		if i < 5 {
 			depth = 90
 		}
 		in.send("https://scroll.example", ip, `{"s":"`+publicID+`","p":"/pricing"}`)
@@ -96,13 +97,13 @@ func TestScrollDepth(t *testing.T) {
 
 	pages := u.must(http.StatusOK, "GET", base+"/stats/pages?period=today", nil).Body["rows"].([]any)
 	row := pages[0].(map[string]any)
-	if row["value"] != "/pricing" || row["pageviews"].(float64) != 6 || row["scroll_depth"].(float64) != 65 {
+	if row["value"] != "/pricing" || row["pageviews"].(float64) != 8 || row["scroll_depth"].(float64) != 71.25 {
 		t.Fatalf("pages = %v", pages)
 	}
 	u.must(http.StatusCreated, "POST", base+"/goals", map[string]any{"name": "Read pricing", "kind": "scroll", "match": "/pricing", "depth": 75})
 	u.must(http.StatusUnprocessableEntity, "POST", base+"/goals", map[string]any{"name": "Bad", "kind": "scroll", "depth": 0})
 	goals := u.must(http.StatusOK, "GET", base+"/stats/goals?period=today", nil).Body["goals"].([]any)
-	if g := goals[0].(map[string]any); g["kind"] != "scroll" || g["visitors"].(float64) != 3 {
+	if g := goals[0].(map[string]any); g["kind"] != "scroll" || g["visitors"] == nil || g["visitors"].(float64) != 5 {
 		t.Fatalf("scroll goal = %v", g)
 	}
 	// Scroll events never show up as journey steps.
