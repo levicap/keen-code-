@@ -19,8 +19,8 @@ export const PRICES: Record<PlanId, Record<"eur" | "usd", number>> = {
 
 export const PLAN_FEATURES: Record<PlanId, string[]> = {
   starter: ["Traffic, pages & realtime globe", "Goals & scroll depth", "Bot filtering"],
-  growth: ["Everything in Starter", "Stripe revenue attribution", "Funnels & journeys", "Geography", "Public dashboards"],
-  pro: ["Everything in Growth", "AI analyst", "Automatic insights", "Server-side events API", "Team members"],
+  growth: ["Everything in Starter", "Stripe revenue attribution", "Funnels & journeys", "Public dashboards"],
+  pro: ["Everything in Growth", "Automatic insights", "Server-side events API", "Team members"],
 };
 
 export function price(plan: PlanId, currency: "eur" | "usd", interval: "month" | "year") {
@@ -34,3 +34,7 @@ export function fmtPrice(amount: number, currency: "eur" | "usd") {
   );
 }
 
+
+// Pricing and billing stay hidden until billing launches. Flip to show the
+// landing pricing section and the Billing links again.
+export const SHOW_PRICING = false;

@@ -8,6 +8,7 @@ import { Spinner, cx } from "@/components/ui";
 import { TopBar } from "@/components/top-bar";
 import { useAllSites, useHomeOrg } from "@/lib/queries";
 import { useSession } from "@/lib/session";
+import { SHOW_PRICING } from "@/lib/plans";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -93,7 +94,7 @@ function AccountNav({ email }: { email: string }) {
   if (home) {
     links.push({ href: `/app/orgs/${home.id}/members`, label: "Team", icon: "team" });
     if (home.role === "owner" || home.role === "admin") links.push({ href: `/app/orgs/${home.id}/audit`, label: "Audit log", icon: "audit" });
-    links.push({ href: `/app/orgs/${home.id}/billing`, label: "Billing", icon: "billing" });
+    if (SHOW_PRICING) links.push({ href: `/app/orgs/${home.id}/billing`, label: "Billing", icon: "billing" });
     links.push({ href: `/app/orgs/${home.id}/settings`, label: "Workspace", icon: "settings" });
   }
   return (

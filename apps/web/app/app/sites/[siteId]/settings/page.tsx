@@ -580,7 +580,8 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
           </span>
         </label>
 
-        <label className={cx("flex items-start gap-3 text-sm", disabled && "opacity-60")}>
+        {/* AI analyst is hidden for now; the setting is kept. */}
+        <label className={cx("hidden items-start gap-3 text-sm", disabled && "opacity-60")}>
           <input type="checkbox" className="mt-1" disabled={disabled} checked={aiOn} onChange={(e) => setAiOn(e.target.checked)} />
           <span>
             <span className="font-medium">AI analyst</span>

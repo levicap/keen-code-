@@ -8,6 +8,7 @@ import { LandingHeaderActions, PrimaryCTA } from "./landing-auth";
 import { LandingGlobe } from "./landing-globe";
 import { LandingPricing } from "./landing-pricing";
 import { AccountDeletedNotice } from "./landing-notice";
+import { SHOW_PRICING } from "@/lib/plans";
 
 function Check({ children }: { children: ReactNode }) {
   return (
@@ -41,18 +42,6 @@ const FEATURES: { title: string; body: string; icon: string; tone: string }[] = 
     title: "Live 3D globe",
     body: "See who’s on your site right now and what they’re reading.",
     icon: "M12 21a9 9 0 100-18 9 9 0 000 18zm-9-9h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18",
-    tone: "bg-accent-soft text-accent",
-  },
-  {
-    title: "Geographic flows",
-    body: "See which countries send traffic, and where your customers pay from.",
-    icon: "M4 17c3-6 7-8 16-9M9 20c2-3 5-5 11-5M4 17a1 1 0 100 .1M20 8a1 1 0 100 .1",
-    tone: "bg-series-3/10 text-series-3",
-  },
-  {
-    title: "AI analyst",
-    body: "Ask a question, get an answer. Every number is checked against your data.",
-    icon: "M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2z",
     tone: "bg-accent-soft text-accent",
   },
   {
@@ -142,7 +131,6 @@ export default function Home() {
           <nav aria-label="Main" className="hidden items-center gap-9 md:flex">
             {[
               ["#features", "Features"],
-              ["#pricing", "Pricing"],
               ["/docs", "Docs"],
             ].map(([href, label]) => (
               <a key={href} href={href} className="text-sm font-semibold text-muted transition-colors hover:text-accent">
@@ -350,7 +338,7 @@ export default function Home() {
         </section>
 
         {/* Pricing */}
-        <section id="pricing" className="scroll-mt-20 border-t border-border/60 bg-surface-2/50 py-16 sm:py-20">
+        {SHOW_PRICING && (<section id="pricing" className="scroll-mt-20 border-t border-border/60 bg-surface-2/50 py-16 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto mb-8 max-w-xl text-center">
               <Eyebrow>Pricing</Eyebrow>
@@ -358,14 +346,14 @@ export default function Home() {
             </div>
             <LandingPricing />
           </div>
-        </section>
+        </section>)}
 
         {/* Closing CTA */}
         <section className="relative overflow-hidden bg-gradient-to-r from-[#16171d] via-[#1e1b4b] to-[#16171d] py-14 text-white">
           <div className="relative z-10 mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 sm:px-6 md:flex-row lg:px-8">
             <div>
               <h3 className="text-xl font-bold tracking-tight sm:text-2xl">Ready to see what’s working?</h3>
-              <p className="mt-1 text-xs text-white/70 sm:text-sm">14-day free trial. No card needed.</p>
+              <p className="mt-1 text-xs text-white/70 sm:text-sm">Set up in minutes. No card needed.</p>
             </div>
             <PrimaryCTA className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#5b50ff] px-6 py-3 text-sm font-bold text-white shadow-md transition-all hover:bg-[#4a3ff0]" />
           </div>
@@ -385,9 +373,7 @@ export default function Home() {
             <a href="#how" className="transition-colors hover:text-accent">
               How it works
             </a>
-            <a href="#pricing" className="transition-colors hover:text-accent">
-              Pricing
-            </a>
+            {SHOW_PRICING && (<a href="#pricing" className="transition-colors hover:text-accent">Pricing</a>)}
             <Link href="/docs" className="transition-colors hover:text-accent">
               Install guide
             </Link>

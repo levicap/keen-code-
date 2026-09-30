@@ -41,7 +41,6 @@ const SECTIONS = [
   { href: "/pages", label: "Pages", icon: "pages" },
   { href: "/revenue", label: "Revenue", icon: "revenue" },
   { href: "/funnels", label: "Funnels", icon: "funnels" },
-  { href: "/geo", label: "Geography", icon: "geo" },
   { href: "/performance", label: "Performance", icon: "performance" },
   { href: "/insights", label: "Insights", icon: "insights" },
   { href: "/privacy", label: "Privacy", icon: "privacy" },
@@ -80,18 +79,6 @@ function Dock({ siteId }: { siteId: string }) {
       aria-label="Site sections"
       className="fixed bottom-5 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border border-border/70 bg-surface/75 px-2.5 py-1.5 shadow-[0_10px_30px_-5px_rgba(0,0,0,0.12)] backdrop-blur-xl backdrop-saturate-150"
     >
-      <Link
-        href={base + "/ask"}
-        aria-label="Ask AI"
-        title="Ask AI"
-        aria-current={pathname === base + "/ask" ? "page" : undefined}
-        className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-violet-600 via-indigo-500 to-sky-400 text-white shadow-[0_0_16px_2px_rgba(124,77,255,0.4)] transition-transform hover:scale-105 active:scale-95"
-      >
-        <svg aria-hidden viewBox="0 0 24 24" fill="currentColor" className="size-[17px]">
-          <path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
-        </svg>
-      </Link>
-      <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
       {SECTIONS.map((s) => {
         const active = pathname === base + s.href;
         return (

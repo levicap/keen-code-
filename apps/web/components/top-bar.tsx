@@ -8,6 +8,7 @@ import { Logo } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useHomeOrg } from "@/lib/queries";
 import { useSetSession } from "@/lib/session";
+import { SHOW_PRICING } from "@/lib/plans";
 
 // Popover closes on outside click and Escape (details/summary otherwise stays open).
 export function useDismiss<T extends HTMLDetailsElement>() {
@@ -39,7 +40,7 @@ export function TopBar({ email, children, wide }: { email: string; children?: Re
   if (home) {
     links.push({ href: `/app/orgs/${home.id}/members`, label: "Team" });
     if (home.role === "owner" || home.role === "admin") links.push({ href: `/app/orgs/${home.id}/audit`, label: "Audit log" });
-    links.push({ href: `/app/orgs/${home.id}/billing`, label: "Billing" });
+    if (SHOW_PRICING) links.push({ href: `/app/orgs/${home.id}/billing`, label: "Billing" });
     links.push({ href: `/app/orgs/${home.id}/settings`, label: "Workspace" });
   }
   links.push({ href: "/app/account", label: "Profile" });

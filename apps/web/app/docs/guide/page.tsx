@@ -7,7 +7,7 @@ import { DocsShell, Section, Tip, type TocItem } from "../shell";
 export const metadata: Metadata = {
   title: "Platform guide: using the dashboard",
   description:
-    "How to use Keen Analytics: traffic, pages, revenue, goals, funnels, journeys, geography, performance, the AI analyst, privacy and settings.",
+    "How to use Keen Analytics: traffic, pages, revenue, goals, funnels, journeys, performance, privacy and settings.",
   alternates: { canonical: "/docs/guide" },
   openGraph: { type: "article", url: "/docs/guide", title: "Platform guide: using the dashboard · Keen Analytics", images: ["/opengraph-image"] },
   twitter: { card: "summary_large_image", images: ["/opengraph-image"] },
@@ -25,9 +25,7 @@ const TOC: TocItem[] = [
   { id: "goals", label: "Goals" },
   { id: "funnels", label: "Funnels" },
   { id: "journeys", label: "Journeys" },
-  { id: "geography", label: "Geography" },
   { id: "performance", label: "Performance" },
-  { id: "ai", label: "AI analyst" },
   { id: "insights", label: "Insights" },
   { id: "privacy", label: "Privacy center" },
   { id: "sharing", label: "Public dashboard" },
@@ -102,7 +100,7 @@ export default function GuidePage() {
             <b>Site switcher</b>: next to the logo, to jump between sites.
           </li>
           <li>
-            <b>Dock</b>: the bar at the bottom of every site page, with every report and the AI analyst (the sparkle button).
+            <b>Dock</b>: the bar at the bottom of every site page, with every report.
           </li>
           <li>
             <b>Theme</b>: light, dark or automatic, from the top bar.
@@ -178,8 +176,7 @@ export default function GuidePage() {
       <Section id="goals" title="Goals">
         <p>
           Goals are the actions you care about. Add them in <b>Settings → Goals</b>: a <b>page</b> (like <code>/thank-you</code>),
-          an <b>event</b> you send (like Signup), a Stripe <b>purchase</b>, or a <b>scroll depth</b> (like 75% of /pricing). They power conversion rates, funnels, journeys and
-          geography.
+          an <b>event</b> you send (like Signup), a Stripe <b>purchase</b>, or a <b>scroll depth</b> (like 75% of /pricing). They power conversion rates, funnels and journeys.
         </p>
       </Section>
 
@@ -209,30 +206,10 @@ export default function GuidePage() {
         </p>
       </Section>
 
-      <Section id="geography" title="Geography">
-        <p>A world map with three layers you can switch on and off:</p>
-        <Terms
-          items={[
-            ["Visitors → your site", "How many visitors each country sends."],
-            ["Visit → payment country", "Where customers visited from, and where they paid (needs Stripe)."],
-            ["Source → country", "Which channels bring visitors from which countries."],
-          ]}
-        />
-        <p>Click a country to focus on it, or use the view menu to zoom to a continent.</p>
-      </Section>
-
       <Section id="performance" title="Performance">
         <p>
           How fast your pages feel to real visitors (Core Web Vitals), and whether slow visits convert less. Turn it on in{" "}
           <b>Settings → General → Privacy</b>.
-        </p>
-      </Section>
-
-      <Section id="ai" title="AI analyst">
-        <p>
-          Click the sparkle button in the dock and ask a question, like “Which source brings the most revenue this month?”. Follow up
-          in the same chat. Every number in an answer is checked against your data, and <b>Show the numbers behind this</b> shows how
-          it was worked out. Your chats are private to you.
         </p>
       </Section>
 
@@ -277,7 +254,6 @@ export default function GuidePage() {
             ["Data retention", "How long data is kept before it’s deleted."],
             ["Global Privacy Control", "Skip visitors whose browser asks not to be tracked."],
             ["Core Web Vitals", "Collect page-speed data."],
-            ["AI analyst", "Allow the AI analyst for this site."],
           ]}
         />
       </Section>

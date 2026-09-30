@@ -303,33 +303,6 @@ export const useFunnelStats = (siteId: string, funnelId: string | null, q: strin
     placeholderData: keepPreviousData,
   });
 
-export type GeoPlace = { country: string; region?: string; visitors: number; conversions: number | null; rate: number | null };
-export type SourceRoute = { source: string; country: string; visitors: number; conversions: number | null; rate: number | null };
-export type PaymentRoute = { from: string; to: string; customers: number; payments: number; revenue: number };
-export type GeoFlows = {
-  visitors: number | null;
-  conversions: number | null;
-  rate: number | null;
-  currency: string;
-  threshold: number;
-  places: GeoPlace[];
-  sources: SourceRoute[];
-  payments: PaymentRoute[];
-  hidden: { places: number; sources: number; payments: number };
-  suppressed: boolean;
-};
-
-export function useGeoFlows(siteId: string, q: string, opts: { region: boolean; goal: string | null; min: number }) {
-  const extra = new URLSearchParams({ level: opts.region ? "region" : "country", min: String(opts.min) });
-  if (opts.goal) extra.set("goal", opts.goal);
-  const qs = `${q}&${extra.toString()}`;
-  return useQuery({
-    queryKey: ["stats", siteId, "geo-flows", qs],
-    queryFn: () => api<GeoFlows>("GET", `/api/v1/sites/${siteId}/stats/geo-flows?${qs}`),
-    placeholderData: keepPreviousData,
-  });
-}
-
 export function useJourneys(siteId: string, q: string, p: JourneyParams) {
   const extra = new URLSearchParams({ direction: p.direction, depth: String(p.depth), outcome: p.outcome });
   if (p.anchor) {
