@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { Kpi } from "@/components/kpi";
 import { Card, Spinner } from "@/components/ui";
-import { fmtInt, fmtMoney, fmtPct, useGoalStats, useRevenue, useStripeStatus } from "@/lib/stats";
+import { fmtInt, fmtMoney, fmtPct, useGoalStats, useRevenue, useRevenueConnected } from "@/lib/stats";
 
 // RevenueKpis shows headline revenue metrics on the overview once Stripe is connected.
 export function RevenueKpis({ siteId, query }: { siteId: string; query: string }) {
-  const stripe = useStripeStatus(siteId);
-  const rev = useRevenue(siteId, query, !!stripe.data?.connected);
-  if (!stripe.data?.connected || !rev.data) return null;
+  const revenue = useRevenueConnected(siteId);
+  const rev = useRevenue(siteId, query, revenue.connected);
+  if (!revenue.connected || !rev.data) return null;
   const { current: c, previous: p, currency } = rev.data;
   return (
     <div>

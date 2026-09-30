@@ -21,6 +21,8 @@ const ACTIONS: Record<string, string> = {
   "site.domain_remove": "Removed a domain",
   "stripe.connect": "Connected Stripe",
   "stripe.disconnect": "Disconnected Stripe",
+  "revenuecat.connect": "Connected RevenueCat",
+  "revenuecat.disconnect": "Disconnected RevenueCat",
   "goal.create": "Added a goal",
   "goal.delete": "Removed a goal",
   "funnel.create": "Added a funnel",

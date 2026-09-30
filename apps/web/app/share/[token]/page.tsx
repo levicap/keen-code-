@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { TrafficRevenueChart } from "@/components/traffic-revenue-chart";
 import { Card, Spinner, cx } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
+import { useOnline } from "@/lib/realtime";
 import {
   StatsBaseProvider,
   countryName,
@@ -20,7 +21,6 @@ import {
   useBreakdown,
   useOverview,
   usePages,
-  useRealtimeSnapshot,
   useRevenue,
   useRevenueSeries,
   useStatsParams,
@@ -113,7 +113,7 @@ function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
   const series = useTimeseries(token, query);
   const revenue = useRevenue(token, query, info.revenue);
   const revSeries = useRevenueSeries(token, query, info.revenue);
-  const live = useRealtimeSnapshot(token);
+  const online = useOnline(`/api/v1/share/${token}`).data;
   const cur = overview.data?.current;
   const rev = info.revenue ? revenue.data : undefined;
   const fading = overview.isPlaceholderData || series.isPlaceholderData;
@@ -137,13 +137,13 @@ function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <StatsToolbar />
-        {live.data && (
+        {online !== undefined && (
           <p className="flex items-center gap-2 text-sm text-muted">
             <span className="relative flex size-2">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-60 motion-reduce:hidden" />
               <span className="relative inline-flex size-2 rounded-full bg-good" />
             </span>
-            <span className="font-semibold text-text tabular-nums">{fmtInt(live.data.visitors)}</span> online now
+            <span className="font-semibold text-text tabular-nums">{fmtInt(online)}</span> online now
           </p>
         )}
       </div>

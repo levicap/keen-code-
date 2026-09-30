@@ -10,13 +10,13 @@ import { useAIStatus } from "@/lib/ai";
 import { api, type Site } from "@/lib/api";
 import { exportDownloadURL, fmtBytes, fmtDateTime, useCreateExport, useExports } from "@/lib/lifecycle";
 import { useOrgs, useSite } from "@/lib/queries";
-import { useStripeStatus } from "@/lib/stats";
+import { useRevenueConnected } from "@/lib/stats";
 
 export default function PrivacyCenterPage() {
   const { siteId } = useParams<{ siteId: string }>();
   const site = useSite(siteId);
   const orgs = useOrgs();
-  const stripe = useStripeStatus(siteId);
+  const revenueSource = useRevenueConnected(siteId);
   const ai = useAIStatus(siteId);
 
   if (site.isPending) return <Spinner />;
@@ -24,7 +24,7 @@ export default function PrivacyCenterPage() {
   const s = site.data;
   const role = orgs.data?.find((o) => o.id === s.organization_id)?.role;
   const isAdmin = role === "owner" || role === "admin";
-  const revenue = !!stripe.data?.connected;
+  const revenue = revenueSource.connected;
   const aiActive = s.ai_enabled && !!ai.data?.configured;
 
   return (

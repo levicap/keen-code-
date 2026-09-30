@@ -9,6 +9,7 @@ import { LandingGlobe } from "./landing-globe";
 import { LandingPricing } from "./landing-pricing";
 import { AccountDeletedNotice } from "./landing-notice";
 import { SHOW_PRICING } from "@/lib/plans";
+import { FAQ } from "@/lib/faq";
 
 function Check({ children }: { children: ReactNode }) {
   return (
@@ -115,9 +116,15 @@ export default function Home() {
               operatingSystem: "Web",
               description: DESCRIPTION,
               image: `${SITE_URL}/opengraph-image`,
+              featureList: FEATURES.map((f) => `${f.title}: ${f.body}`),
+              publisher: { "@id": `${SITE_URL}/#organization` },
             },
-            { "@type": "Organization", name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}/logo.png` },
-            { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
+            { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}/logo.png` },
+            { "@type": "WebSite", name: SITE_NAME, url: SITE_URL, description: DESCRIPTION },
+            {
+              "@type": "FAQPage",
+              mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+            },
           ],
         }}
       />
@@ -348,6 +355,36 @@ export default function Home() {
           </div>
         </section>)}
 
+        {/* FAQ */}
+        <section id="faq" className="scroll-mt-20 border-t border-border/60 bg-surface py-16 sm:py-20">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto mb-10 max-w-xl text-center">
+              <Eyebrow>FAQ</Eyebrow>
+              <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Questions, answered</h2>
+            </div>
+            <div className="divide-y divide-border rounded-2xl border border-border/70 bg-surface-2/60">
+              {FAQ.map((f) => (
+                <details key={f.q} className="group px-5 py-4 [&_summary::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer items-center justify-between gap-4 font-semibold select-none">
+                    <h3 className="text-sm sm:text-base">{f.q}</h3>
+                    <svg
+                      aria-hidden
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      className="size-4 shrink-0 text-muted transition-transform group-open:rotate-45"
+                    >
+                      <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+                    </svg>
+                  </summary>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Closing CTA */}
         <section className="relative overflow-hidden bg-gradient-to-r from-[#16171d] via-[#1e1b4b] to-[#16171d] py-14 text-white">
           <div className="relative z-10 mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 sm:px-6 md:flex-row lg:px-8">
@@ -372,6 +409,9 @@ export default function Home() {
             </a>
             <a href="#how" className="transition-colors hover:text-accent">
               How it works
+            </a>
+            <a href="#faq" className="transition-colors hover:text-accent">
+              FAQ
             </a>
             {SHOW_PRICING && (<a href="#pricing" className="transition-colors hover:text-accent">Pricing</a>)}
             <Link href="/docs" className="transition-colors hover:text-accent">

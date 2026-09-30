@@ -198,6 +198,7 @@ func (a *API) routes() {
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/realtime", tenant.Viewer, a.statsRealtime)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/realtime/stream", tenant.Viewer, a.statsRealtimeStream)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/realtime/visits", tenant.Viewer, a.statsLiveVisits)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/online/stream", tenant.Viewer, a.statsOnlineStream)
 
 	// Goals and funnels
 	rt.site("GET", "/api/v1/sites/{siteID}/goals", tenant.Viewer, a.listGoals)
@@ -219,6 +220,7 @@ func (a *API) routes() {
 	rt.shared(a, "/api/v1/share/{token}/stats/breakdown/{dim}", false, a.statsBreakdown)
 	rt.shared(a, "/api/v1/share/{token}/stats/pages", false, a.statsPages)
 	rt.shared(a, "/api/v1/share/{token}/stats/realtime", false, a.statsRealtime)
+	rt.shared(a, "/api/v1/share/{token}/stats/online/stream", false, a.statsOnlineStream)
 	rt.shared(a, "/api/v1/share/{token}/stats/revenue", true, a.statsRevenue)
 	rt.shared(a, "/api/v1/share/{token}/stats/revenue/timeseries", true, a.statsRevenueTimeseries)
 
@@ -232,6 +234,10 @@ func (a *API) routes() {
 	rt.site("PUT", "/api/v1/sites/{siteID}/stripe", tenant.Admin, a.gate(billing.Revenue, a.stripeConnect))
 	rt.site("DELETE", "/api/v1/sites/{siteID}/stripe", tenant.Admin, a.stripeDisconnect)
 	rt.webhook("POST", "/api/v1/stripe/webhook/{siteID}", a.stripeWebhook)
+	rt.site("GET", "/api/v1/sites/{siteID}/revenuecat", tenant.Viewer, a.revenueCatStatus)
+	rt.site("PUT", "/api/v1/sites/{siteID}/revenuecat", tenant.Admin, a.gate(billing.Revenue, a.revenueCatConnect))
+	rt.site("DELETE", "/api/v1/sites/{siteID}/revenuecat", tenant.Admin, a.revenueCatDisconnect)
+	rt.webhook("POST", "/api/v1/revenuecat/webhook/{siteID}", a.revenueCatWebhook)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/revenue", tenant.Viewer, a.gate(billing.Revenue, a.statsRevenue))
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/revenue/timeseries", tenant.Viewer, a.gate(billing.Revenue, a.statsRevenueTimeseries))
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/revenue/breakdown/{dim}", tenant.Viewer, a.gate(billing.Revenue, a.statsRevenueBreakdown))

@@ -71,8 +71,10 @@ func (r *Retention) Run(ctx context.Context) (int, error) {
 		}
 	}
 	// Webhook idempotency keys are only needed while Stripe may retry (3 days).
-	if _, err := r.Pool.Exec(ctx, `DELETE FROM stripe_events_processed WHERE received_at < $1`, now.AddDate(0, 0, -30)); err != nil {
-		return deletes, err
+	for _, table := range []string{"stripe_events_processed", "revenuecat_events_processed"} {
+		if _, err := r.Pool.Exec(ctx, `DELETE FROM `+table+` WHERE received_at < $1`, now.AddDate(0, 0, -30)); err != nil {
+			return deletes, err
+		}
 	}
 	return deletes, nil
 }

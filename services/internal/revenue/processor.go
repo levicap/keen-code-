@@ -44,6 +44,7 @@ type siteContext struct {
 	siteID       uuid.UUID
 	orgID        uuid.UUID
 	identityMode string
+	currency     string
 	siteKey      []byte
 	stripe       *stripe.Client
 }
@@ -52,15 +53,17 @@ func StripeKeyAD(siteID uuid.UUID) string     { return "stripe_key:" + siteID.St
 func WebhookSecretAD(siteID uuid.UUID) string { return "stripe_webhook:" + siteID.String() }
 func SiteKeyAD(siteID uuid.UUID) string       { return "site_key:" + siteID.String() }
 
-func (p *Processor) load(ctx context.Context, siteID uuid.UUID) (*siteContext, error) {
+// loadSite reads what processing needs about a site, or nil if the site is
+// deleted or has no row in connections (the provider's connection table).
+func (p *Processor) loadSite(ctx context.Context, siteID uuid.UUID, connections string) (*siteContext, error) {
 	var sc siteContext
-	var siteKeyCT, stripeKeyCT []byte
+	var siteKeyCT []byte
 	err := p.Pool.QueryRow(ctx, `
-		SELECT s.organization_id, s.identity_mode, k.key_ciphertext, c.key_ciphertext
+		SELECT s.organization_id, s.identity_mode, s.currency, k.key_ciphertext
 		FROM sites s
 		JOIN site_keys k ON k.site_id = s.id
-		JOIN stripe_connections c ON c.site_id = s.id
-		WHERE s.id = $1 AND s.deleted_at IS NULL`, siteID).Scan(&sc.orgID, &sc.identityMode, &siteKeyCT, &stripeKeyCT)
+		JOIN `+connections+` c ON c.site_id = s.id
+		WHERE s.id = $1 AND s.deleted_at IS NULL`, siteID).Scan(&sc.orgID, &sc.identityMode, &sc.currency, &siteKeyCT)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -71,12 +74,28 @@ func (p *Processor) load(ctx context.Context, siteID uuid.UUID) (*siteContext, e
 	if sc.siteKey, err = p.Box.Open(siteKeyCT, SiteKeyAD(siteID)); err != nil {
 		return nil, err
 	}
+	return &sc, nil
+}
+
+func (p *Processor) load(ctx context.Context, siteID uuid.UUID) (*siteContext, error) {
+	sc, err := p.loadSite(ctx, siteID, "stripe_connections")
+	if sc == nil || err != nil {
+		return nil, err
+	}
+	var stripeKeyCT []byte
+	if err := p.Pool.QueryRow(ctx, `SELECT key_ciphertext FROM stripe_connections WHERE site_id = $1`, siteID).
+		Scan(&stripeKeyCT); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
 	key, err := p.Box.Open(stripeKeyCT, StripeKeyAD(siteID))
 	if err != nil {
 		return nil, err
 	}
 	sc.stripe = stripe.NewClient(string(key), p.StripeBaseURL)
-	return &sc, nil
+	return sc, nil
 }
 
 // Handle processes one event. Returning an error makes the job retry.
@@ -283,10 +302,17 @@ func (p *Processor) firstTouch(ctx context.Context, sc *siteContext, ref attribu
 // $purchase event is recorded in the referenced session (once per key) so
 // funnels and goals can use purchases.
 func (p *Processor) attribute(ctx context.Context, sc *siteContext, token string, customerRefs []string, at time.Time, purchaseKey string) error {
+	return p.attributeAt(ctx, sc, token, customerRefs, at, at, purchaseKey)
+}
+
+// attributeAt is attribute with the token checked at tokenAt: when the token
+// was handed over, which can be well before the purchase (an app user who
+// buys days after installing).
+func (p *Processor) attributeAt(ctx context.Context, sc *siteContext, token string, customerRefs []string, tokenAt, at time.Time, purchaseKey string) error {
 	if token == "" || len(customerRefs) == 0 {
 		return nil
 	}
-	ref, err := attribution.Verify(sc.siteKey, sc.siteID, token, at)
+	ref, err := attribution.Verify(sc.siteKey, sc.siteID, token, tokenAt)
 	if err != nil {
 		// A bad or expired token will never become valid; don't retry.
 		p.Log.Info("attribution ref rejected", "site_id", sc.siteID, "reason", err.Error())

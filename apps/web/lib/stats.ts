@@ -124,14 +124,14 @@ export type LiveVisit = {
   started: string;
   last_seen: string;
 };
-// Visits active right now, one per row, refreshed with the globe (30 s). Only enabled when the site shows
+// Visits active right now, one per row, refreshed with the globe (5 s). Only enabled when the site shows
 // small groups (minimum group size 1); otherwise { enabled: false }.
 export const useLiveVisits = (siteId: string) =>
-  useStat<{ enabled: boolean; visits: LiveVisit[] }>(siteId, "stats/realtime/visits", "", { refetchInterval: 30_000 });
+  useStat<{ enabled: boolean; visits: LiveVisit[] }>(siteId, "stats/realtime/visits", "", { refetchInterval: 5_000 });
 
 // A realtime snapshot, polled (the dashboard itself uses the live stream).
 export const useRealtimeSnapshot = (siteId: string) =>
-  useStat<Realtime>(siteId, "stats/realtime", "", { refetchInterval: 30_000 });
+  useStat<Realtime>(siteId, "stats/realtime", "", { refetchInterval: 5_000 });
 export const usePages = (siteId: string, q: string, limit = 25) =>
   useStat<Breakdown<PageRow>>(siteId, "stats/pages", `${q}&limit=${limit}`);
 export const useInstallStatus = (siteId: string, poll: boolean) =>
@@ -265,6 +265,32 @@ export type RevenueDimension = keyof typeof REVENUE_DIMENSIONS;
 
 export const useStripeStatus = (siteId: string) =>
   useQuery({ queryKey: ["stripe", siteId], queryFn: () => api<StripeStatus>("GET", `/api/v1/sites/${siteId}/stripe`) });
+
+export type RevenueCatStatus = {
+  connected: boolean;
+  sandbox: boolean;
+  webhook_url: string;
+  authorization?: string; // shown to admins only
+  connected_at?: string;
+  last_event_at?: string | null;
+};
+
+export const useRevenueCatStatus = (siteId: string) =>
+  useQuery({
+    queryKey: ["revenuecat", siteId],
+    queryFn: () => api<RevenueCatStatus>("GET", `/api/v1/sites/${siteId}/revenuecat`),
+  });
+
+// useRevenueConnected reports whether any revenue source (Stripe or
+// RevenueCat) is connected, which is what turns on the revenue reports.
+export function useRevenueConnected(siteId: string) {
+  const stripe = useStripeStatus(siteId);
+  const rc = useRevenueCatStatus(siteId);
+  return {
+    isPending: stripe.isPending || rc.isPending,
+    connected: !!stripe.data?.connected || !!rc.data?.connected,
+  };
+}
 export function useRevenue(siteId: string, q: string, enabled = true) {
   const base = useStatsBase(siteId);
   return useQuery({

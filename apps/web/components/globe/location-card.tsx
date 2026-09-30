@@ -11,7 +11,7 @@ import {
   useBreakdown,
   useOverview,
   useRevenue,
-  useStripeStatus,
+  useRevenueConnected,
   type Dimension,
   type GeoLocation,
 } from "@/lib/stats";
@@ -90,7 +90,7 @@ export function LocationCard({
   const page = useTop(siteId, "page", today);
   const overview = useOverview(siteId, today).data?.current;
 
-  const connected = !!useStripeStatus(siteId).data?.connected;
+  const connected = useRevenueConnected(siteId).connected;
   const area = useRevenue(siteId, month, connected).data;
   const site = useRevenue(siteId, "period=30d", connected).data;
   const areaRate = area?.current.conversion_rate ?? null;

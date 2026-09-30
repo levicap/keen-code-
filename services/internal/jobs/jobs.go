@@ -43,6 +43,25 @@ func (w *stripeEventWorker) Work(ctx context.Context, job *river.Job[StripeEvent
 	return w.processor.Handle(ctx, job.Args.SiteID, job.Args.Job)
 }
 
+// RevenueCatEvent processes one (minimized) RevenueCat webhook event.
+type RevenueCatEvent struct {
+	SiteID uuid.UUID             `json:"site_id"`
+	Job    revenue.RevenueCatJob `json:"job"`
+}
+
+func (RevenueCatEvent) Kind() string { return "revenuecat_event" }
+
+func (RevenueCatEvent) InsertOpts() river.InsertOpts { return river.InsertOpts{MaxAttempts: 10} }
+
+type revenueCatEventWorker struct {
+	river.WorkerDefaults[RevenueCatEvent]
+	processor *revenue.Processor
+}
+
+func (w *revenueCatEventWorker) Work(ctx context.Context, job *river.Job[RevenueCatEvent]) error {
+	return w.processor.HandleRevenueCat(ctx, job.Args.SiteID, job.Args.Job)
+}
+
 // PurgeSalts destroys expired daily visitor-hash salts.
 type PurgeSalts struct{}
 
@@ -184,6 +203,7 @@ type RunnerDeps struct {
 func NewRunner(d RunnerDeps) (*Client, error) {
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &stripeEventWorker{processor: d.Processor})
+	river.AddWorker(workers, &revenueCatEventWorker{processor: d.Processor})
 	river.AddWorker(workers, &purgeSaltsWorker{salts: identity.NewSalts(d.Pool), log: d.Log})
 	periodic := []*river.PeriodicJob{
 		river.NewPeriodicJob(river.PeriodicInterval(time.Hour),

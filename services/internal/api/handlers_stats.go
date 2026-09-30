@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"time"
@@ -184,6 +185,64 @@ const (
 	// session and membership.
 	streamLifetime = 5 * time.Minute
 )
+
+const (
+	onlineCheck     = time.Second
+	onlineHeartbeat = 15 * time.Second
+)
+
+// statsOnlineStream pushes the "online now" count as server-sent events,
+// checking every second and sending only when it changes (plus a periodic
+// heartbeat), so the number follows visitors within a second or two.
+func (a *API) statsOnlineStream(w http.ResponseWriter, r *http.Request, _ *auth.Session, sc tenant.Scope) error {
+	rc := http.NewResponseController(w)
+	h := w.Header()
+	h.Set("Content-Type", "text/event-stream")
+	h.Set("Cache-Control", "no-cache")
+	h.Set("X-Accel-Buffering", "no")
+	w.WriteHeader(http.StatusOK)
+
+	ctx := r.Context()
+	deadline := time.Now().Add(streamLifetime)
+	tick := time.NewTicker(onlineCheck)
+	defer tick.Stop()
+	last, lastSent := int64(-1), time.Time{}
+	for {
+		n, err := a.analytics.Online(ctx, sc, time.Now())
+		if err != nil {
+			if ctx.Err() == nil {
+				a.log.Error("online stream", "site_id", sc.SiteID, "err", err)
+			}
+			return nil
+		}
+		var msg string
+		switch {
+		case int64(n) != last:
+			msg = fmt.Sprintf("event: online\ndata: %d\n\n", n)
+			last = int64(n)
+		case time.Since(lastSent) >= onlineHeartbeat:
+			msg = ": ping\n\n"
+		}
+		if msg != "" {
+			_ = rc.SetWriteDeadline(time.Now().Add(10 * time.Second))
+			if _, err := io.WriteString(w, msg); err != nil {
+				return nil
+			}
+			if err := rc.Flush(); err != nil {
+				return nil
+			}
+			lastSent = time.Now()
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-tick.C:
+			if time.Now().After(deadline) {
+				return nil
+			}
+		}
+	}
+}
 
 // statsRealtimeStream pushes a realtime snapshot every few seconds as
 // server-sent events.

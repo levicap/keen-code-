@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { DimIcon, ICON_DIMS, type IconDim } from "@/components/dim-icon";
 import { BarList, NotEnoughData } from "@/components/bar-list";
 import { InstallSnippet } from "@/components/snippet";
 import { TrafficRevenueChart } from "@/components/traffic-revenue-chart";
 import { Alert, Card, Spinner, cx } from "@/components/ui";
 import { useInsights } from "@/lib/ai";
-import { api, type Site } from "@/lib/api";
+import { type Site } from "@/lib/api";
 import { useSite } from "@/lib/queries";
 import {
   DIMENSIONS,
@@ -31,17 +31,17 @@ import {
   useRevenueBreakdown,
   useRevenueSeries,
   useStatsParams,
-  useStripeStatus,
+  useRevenueConnected,
   useTimeseries,
   useVitals,
   type Dimension,
   type Period,
   type Rating,
-  type Realtime,
   type VitalKey,
   type VitalsResponse,
 } from "@/lib/stats";
 import { Flag } from "@/components/flag";
+import { useOnline } from "@/lib/realtime";
 
 export default function SiteOverviewPage() {
   return (
@@ -237,26 +237,16 @@ function speedScore(v: VitalsResponse | undefined): number | null {
   return Math.round((goods.reduce((s, m) => s + (m.good as number), 0) / goods.length) * 100);
 }
 
-// Visitors on the site in the last 5 minutes (refreshed every 30 s).
-function useOnline(siteId: string) {
-  return useQuery({
-    queryKey: ["online", siteId],
-    queryFn: async () => (await api<Realtime>("GET", `/api/v1/sites/${siteId}/stats/realtime`)).visitors,
-    refetchInterval: 30_000,
-  });
-}
-
 function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null }) {
   const siteId = site.id;
   const { query, addFilter } = useStatsParams();
   const overview = useOverview(siteId, query);
   const series = useTimeseries(siteId, interval ? `${query}&interval=${interval}` : query);
   const vitals = useVitals(siteId, query);
-  const stripe = useStripeStatus(siteId);
-  const connected = !!stripe.data?.connected;
+  const { connected } = useRevenueConnected(siteId);
   const revenue = useRevenue(siteId, query, connected);
   const revSeries = useRevenueSeries(siteId, query);
-  const online = useOnline(siteId);
+  const online = useOnline(`/api/v1/sites/${siteId}`);
 
   if (overview.error) return <Alert>{overview.error.message}</Alert>;
   const cur = overview.data?.current;

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { NotEnoughData } from "@/components/bar-list";
 import { StatsToolbar } from "@/components/stats-toolbar";
 import { Alert, Card, Spinner, cx } from "@/components/ui";
-import { fmtInt, fmtMoney, fmtPct, usePages, useRevenueBreakdown, useStatsParams, useStripeStatus } from "@/lib/stats";
+import { fmtInt, fmtMoney, fmtPct, usePages, useRevenueBreakdown, useStatsParams, useRevenueConnected } from "@/lib/stats";
 import { useSite } from "@/lib/queries";
 
 export default function PagesPage() {
@@ -21,7 +21,7 @@ function Pages() {
   const { query, addFilter } = useStatsParams();
   const data = usePages(siteId, query, 100);
   const currency = useSite(siteId).data?.currency ?? "EUR";
-  const connected = !!useStripeStatus(siteId).data?.connected;
+  const connected = useRevenueConnected(siteId).connected;
   // Revenue by landing page (first touch), matched to rows by path.
   const rev = useRevenueBreakdown(siteId, "landing_page", query, 100, connected);
   const revBy = new Map((rev.data?.rows ?? []).map((r) => [r.value, r]));

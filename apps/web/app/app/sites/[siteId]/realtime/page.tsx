@@ -8,7 +8,7 @@ import { locationKey, locationLabel } from "@/components/globe/globe";
 import { Alert, Spinner } from "@/components/ui";
 import { LiveVisitors, visitName } from "@/components/globe/live-visitors";
 import { LocationCard } from "@/components/globe/location-card";
-import { useRealtime } from "@/lib/realtime";
+import { useOnline, useRealtime } from "@/lib/realtime";
 import { fmtInt, useLiveVisits, type GeoLocation, type Realtime } from "@/lib/stats";
 import { Flag } from "@/components/flag";
 
@@ -25,6 +25,8 @@ const Globe = dynamic(() => import("@/components/globe/globe"), {
 export default function RealtimePage() {
   const { siteId } = useParams<{ siteId: string }>();
   const { data, error } = useRealtime(siteId);
+  // The headline count is live; the globe and lists refresh every 5 s.
+  const count = useOnline(`/api/v1/sites/${siteId}`).data ?? data?.visitors;
   const globe = useRef<GlobeHandle | null>(null);
   const [centroids, setCentroids] = useState<Centroids | null>(null);
   const [selected, setSelected] = useState<{ location: GeoLocation; label: string } | null>(null);
@@ -115,9 +117,9 @@ export default function RealtimePage() {
           Live now
         </div>
         <div className="mt-1 text-4xl font-bold tracking-tight tabular-nums" aria-live="polite">
-          {data ? fmtInt(data.visitors) : "–"}
+          {count !== undefined ? fmtInt(count) : "–"}
         </div>
-        <div className="text-xs text-muted">{data?.visitors === 1 ? "visitor" : "visitors"} · last 5 min</div>
+        <div className="text-xs text-muted">{count === 1 ? "visitor" : "visitors"} · last 5 min</div>
       </div>
 
       {error && (

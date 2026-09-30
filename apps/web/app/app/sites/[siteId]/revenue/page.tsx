@@ -20,7 +20,7 @@ import {
   useRevenueBreakdown,
   useRevenueSeries,
   useStatsParams,
-  useStripeStatus,
+  useRevenueConnected,
   type RevenueDimension,
   type RevenueRow,
 } from "@/lib/stats";
@@ -36,12 +36,12 @@ export default function RevenuePage() {
 function Revenue() {
   const { siteId } = useParams<{ siteId: string }>();
   const site = useSite(siteId).data;
-  const stripe = useStripeStatus(siteId);
+  const revenueSource = useRevenueConnected(siteId);
   const { query } = useStatsParams();
   const overview = useRevenue(siteId, query);
   const series = useRevenueSeries(siteId, query);
 
-  if (!site || stripe.isPending || overview.isPending) return <Spinner />;
+  if (!site || revenueSource.isPending || overview.isPending) return <Spinner />;
   if (overview.error) return <Alert>{overview.error.message}</Alert>;
   const o = overview.data;
   const cur = o.current;
@@ -52,7 +52,7 @@ function Revenue() {
   return (
     <>
       <StatsToolbar />
-      {!stripe.data?.connected && !hasRevenue && (
+      {!revenueSource.connected && !hasRevenue && (
         <Card className="mb-6 flex flex-col items-start gap-3 border-accent p-6">
           <h2 className="font-medium">Connect Stripe to see which traffic makes money</h2>
           <p className="max-w-2xl text-sm text-muted">

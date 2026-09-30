@@ -37,6 +37,17 @@ type Realtime struct {
 	At       time.Time                    `json:"at"`
 }
 
+// Online counts visitors active in the realtime window: the "online now"
+// number. It's site-wide, not a segment, so no suppression applies (as for
+// Realtime.Visitors).
+func (e *Engine) Online(ctx context.Context, sc tenant.Scope, now time.Time) (uint64, error) {
+	q := Query{From: now.Add(-RealtimeWindow), To: now.Add(time.Second)}
+	where, p := q.where()
+	var visitors uint64
+	err := ch.For(e.conn, sc).QueryRow(ctx, `SELECT uniq(visitor_id) FROM events WHERE `+where, p).Scan(&visitors)
+	return visitors, err
+}
+
 // Realtime summarizes the last few minutes.
 func (e *Engine) Realtime(ctx context.Context, sc tenant.Scope, k int, now time.Time) (privacy.Safe[Realtime], error) {
 	q := Query{From: now.Add(-RealtimeWindow), To: now.Add(time.Second), K: k}

@@ -9,12 +9,13 @@ import { APIKeysSection } from "@/components/settings/api-keys-section";
 import { ExportSection } from "@/components/settings/export-section";
 import { GoalsSection } from "@/components/settings/goals-section";
 import { StripeBody } from "@/components/settings/stripe-section";
+import { RevenueCatBody } from "@/components/settings/revenuecat-section";
 import { InstallSnippet } from "@/components/snippet";
 import { Alert, Button, Card, Field, Input, Spinner, cx } from "@/components/ui";
 import { api, type Site } from "@/lib/api";
 import { useSubmit } from "@/lib/forms";
 import { keys, useOrgs, useSite } from "@/lib/queries";
-import { useInstallStatus, useStripeStatus } from "@/lib/stats";
+import { useInstallStatus, useRevenueCatStatus, useStripeStatus } from "@/lib/stats";
 
 const TABS = [
   { id: "general", label: "General", icon: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4" },
@@ -169,7 +170,9 @@ function relativeTime(iso: string) {
 
 function Integrations({ siteId, disabled }: { siteId: string; disabled: boolean }) {
   const stripe = useStripeStatus(siteId).data;
+  const revenueCat = useRevenueCatStatus(siteId).data;
   const dialog = useRef<HTMLDialogElement>(null);
+  const rcDialog = useRef<HTMLDialogElement>(null);
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -207,7 +210,34 @@ function Integrations({ siteId, disabled }: { siteId: string; disabled: boolean 
             {stripe?.connected ? "Manage" : "Connect"}
           </Button>
         </div>
-        <p className="px-1 text-xs text-muted">Stripe is the only payment provider supported today.</p>
+        <div className="flex flex-col justify-between gap-4 rounded-xl bg-surface p-4 shadow-sm transition-shadow hover:shadow-md sm:flex-row sm:items-center">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#F25A5A] text-lg font-bold text-white shadow-sm">
+              R
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-semibold">RevenueCat in-app purchases</h3>
+                {revenueCat?.connected && (
+                  <span className="inline-flex items-center gap-1.5 rounded bg-good/10 px-1.5 py-0.5 text-[11px] font-medium text-good">
+                    <span aria-hidden className="size-1.5 rounded-full bg-good" />
+                    Connected{revenueCat.sandbox ? " · sandbox on" : ""}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-sm text-muted">
+                App Store, Google Play and web subscriptions through RevenueCat, attributed to the visits that led to them.
+              </p>
+            </div>
+          </div>
+          <Button
+            className="shrink-0 self-start sm:self-center"
+            variant={revenueCat?.connected ? "secondary" : "primary"}
+            onClick={() => rcDialog.current?.showModal()}
+          >
+            {revenueCat?.connected ? "Manage" : "Connect"}
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-start gap-3 rounded-xl bg-surface-2 p-4">
@@ -251,6 +281,28 @@ function Integrations({ siteId, disabled }: { siteId: string; disabled: boolean 
             </button>
           </div>
           <StripeBody siteId={siteId} disabled={disabled} />
+        </div>
+      </dialog>
+
+      <dialog
+        ref={rcDialog}
+        aria-label="RevenueCat connection"
+        className="m-auto w-full max-w-lg rounded-xl border-0 bg-surface p-0 text-text shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm"
+        onClick={(e) => e.target === rcDialog.current && rcDialog.current?.close()}
+      >
+        <div className="flex flex-col gap-4 p-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-semibold">{revenueCat?.connected ? "RevenueCat connection" : "Connect RevenueCat"}</h3>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => rcDialog.current?.close()}
+              className="rounded-lg p-1 text-muted hover:bg-surface-2 hover:text-text"
+            >
+              ✕
+            </button>
+          </div>
+          <RevenueCatBody siteId={siteId} disabled={disabled} />
         </div>
       </dialog>
     </>
