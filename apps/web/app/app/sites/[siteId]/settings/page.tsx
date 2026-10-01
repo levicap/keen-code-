@@ -110,6 +110,7 @@ function Settings() {
           <>
             <GeneralSection site={site.data} disabled={!canEdit} />
             <DomainsSection site={site.data} disabled={!canEdit} />
+            <OwnVisitsSection site={site.data} />
             <PrivacySection site={site.data} disabled={!canEdit} />
             <ShareSection site={site.data} disabled={!canEdit} />
             {canEdit && <DangerZone site={site.data} />}
@@ -329,6 +330,44 @@ function Section({ title, description, children }: { title: string; description?
       {description && <p className="mt-1 text-sm text-muted">{description}</p>}
       <div className="mt-5">{children}</div>
     </Card>
+  );
+}
+
+// Own visits: stop counting this browser on the site. The flag lives in the
+// site's own storage, so it is set by opening the site with #keen-ignore
+// (the tracker reads it); #keen-count undoes it. One link per domain, as
+// each domain keeps its own storage.
+function OwnVisitsSection({ site }: { site: Site }) {
+  return (
+    <Section
+      title="Your own visits"
+      description="Stop counting your own visits from this browser. Do it once on each browser and device you use; it lasts until you undo it or clear the site's data."
+    >
+      <ul className="flex flex-col gap-3">
+        {site.domains.map((d) => (
+          <li key={d} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-4 py-3">
+            <span className="font-mono text-sm">{d}</span>
+            <span className="flex items-center gap-4">
+              <a
+                href={`https://${d}/#keen-ignore`}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex items-center rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-strong"
+              >
+                Stop counting my visits
+              </a>
+              <a href={`https://${d}/#keen-count`} target="_blank" rel="noopener" className="text-sm text-muted hover:text-text">
+                Undo
+              </a>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-muted">
+        This opens your site in a new tab; that visit isn&rsquo;t counted, and neither is anything after it. Visits from localhost are
+        never counted.
+      </p>
+    </Section>
   );
 }
 

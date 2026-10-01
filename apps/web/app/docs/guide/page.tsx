@@ -46,7 +46,7 @@ const FAQ_LD: [string, string][] = [
     "Why are my numbers different from other tools?",
     "Ad blockers, the one-day visitor window, bot filtering and not counting localhost all play a part. Trends are what matter, and they stay consistent.",
   ],
-  ["How do I stop counting my own visits?", "Call ignoreThisBrowser() once in your browser. Visits from localhost are never counted."],
+  ["How do I stop counting my own visits?", "In Settings, under Your own visits, click Stop counting my visits (or open your site with #keen-ignore at the end of the address). Do it once per browser. Visits from localhost are never counted."],
   ["Can I see what one visitor did?", "No. Keen Analytics never stores or shows individual paths, only patterns shared by enough visitors."],
   ["Where do I get help installing?", "The install guide covers the script tag, the npm package and every major framework."],
 ];
@@ -282,7 +282,8 @@ export default function GuidePage() {
           and they stay consistent.
         </Faq>
         <Faq q="How do I stop counting my own visits?">
-          Call <code>ignoreThisBrowser()</code> once in your browser. Visits from localhost are never counted.
+          In <b>Settings → Your own visits</b>, click <b>Stop counting my visits</b>, or open your site with <code>#keen-ignore</code> at
+          the end of the address (<code>#keen-count</code> undoes it). Do it once per browser. Visits from localhost are never counted.
         </Faq>
         <Faq q="Can I see what one visitor did?">
           No. Keen Analytics never stores or shows individual paths, only patterns shared by enough visitors.

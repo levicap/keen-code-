@@ -54,7 +54,9 @@
   if (nav) m.ttfb = nav.responseStart;
 
   function send() {
-    if (sent || /^(localhost|127\.|\[::1\])/.test(loc.hostname) || navigator.webdriver) return;
+    // Browsers excluded with #keen-ignore (or ignoreThisBrowser) send
+    // nothing: a.js marks them, as v.js itself reads no storage.
+    if (sent || w.keenIgnored || /^(localhost|127\.|\[::1\])/.test(loc.hostname) || navigator.webdriver) return;
     sent = 1;
     m.s = site;
     m.h = loc.hostname;

@@ -43,9 +43,14 @@
       }
     : function () {};
 
+  // Opening the site with #keen-ignore stops counting this browser (the
+  // dashboard links there); #keen-count counts it again.
   function blocked() {
     try {
-      if (localStorage.getItem("keen_ignore")) return 1;
+      if (loc.hash == "#keen-ignore") localStorage.setItem("keen_ignore", 1);
+      if (loc.hash == "#keen-count") localStorage.removeItem("keen_ignore");
+      // keenIgnored tells v.js, which reads no storage itself.
+      if (localStorage.getItem("keen_ignore")) return (w.keenIgnored = 1);
     } catch (e) {}
     return /^(localhost|127\.|\[::1\])/.test(loc.hostname) || loc.protocol == "file:" || nav.webdriver;
   }
