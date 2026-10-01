@@ -11,7 +11,8 @@ import { fmtInt, fmtMoney, fmtPct, useRevenueBreakdown, useRevenueConnected, use
 function wholeMoney(minor: number, currency: string) {
   try {
     const digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
-    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(minor / 10 ** digits);
+    // "en", like fmtMoney, so every amount in the app reads the same way.
+    return new Intl.NumberFormat("en", { style: "currency", currency, maximumFractionDigits: 0 }).format(minor / 10 ** digits);
   } catch {
     return fmtMoney(minor, currency);
   }
@@ -47,15 +48,15 @@ export function RevenueTab({ siteId, query, search, currency }: { siteId: string
 
   return (
     <div className={cx("overflow-x-auto transition-opacity", data.isPlaceholderData && "opacity-60")}>
-      <table className="w-full min-w-[640px] text-sm">
+      <table className="w-full text-sm sm:min-w-[640px]">
         <thead>
           <tr className="text-left text-xs text-muted">
             <th className="px-3 py-2 font-semibold">Source</th>
             <th className="px-3 py-2 text-right font-semibold">Visitors</th>
             <th className="px-3 py-2 text-right font-semibold">Revenue</th>
-            <th className="px-3 py-2 text-right font-semibold">Customers</th>
-            <th className="px-3 py-2 text-right font-semibold">Conversion</th>
-            <th className="px-3 py-2 text-right font-semibold">Revenue/visitor</th>
+            <th className="px-3 py-2 text-right font-semibold max-sm:hidden">Customers</th>
+            <th className="px-3 py-2 text-right font-semibold max-sm:hidden">Conversion</th>
+            <th className="px-3 py-2 text-right font-semibold max-sm:hidden">Revenue/visitor</th>
           </tr>
         </thead>
         <tbody>
@@ -79,9 +80,9 @@ export function RevenueTab({ siteId, query, search, currency }: { siteId: string
                 </td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{r.visitors ? fmtInt(r.visitors) : "–"}</td>
                 <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{wholeMoney(r.revenue, currency)}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{fmtInt(r.customers)}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{conv(r)}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{rpv(r)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums max-sm:hidden">{fmtInt(r.customers)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums max-sm:hidden">{conv(r)}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums max-sm:hidden">{rpv(r)}</td>
               </tr>
             );
           })}

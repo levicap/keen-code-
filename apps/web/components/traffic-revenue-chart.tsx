@@ -7,7 +7,7 @@ type Point = { t: number; v: number | null };
 type XY = { x: number; y: number };
 
 const PAD = { top: 16, left: 44 };
-const PLOT_H = 320;
+const PLOT_H_WIDE = 320;
 const AXIS_H = 28; // x-axis labels
 
 export function niceTicks(max: number): number[] {
@@ -102,6 +102,8 @@ export function TrafficRevenueChart({
   // Days without payments are 0; suppressed days (too few customers) stay null.
   const rev = revenue ? visitors.map((p) => (revByT.has(p.t) ? (revByT.get(p.t) ?? null) : 0)) : null;
   const padR = rev ? 60 : 16; // room for the revenue axis
+  // Narrow screens get a shorter plot so the chart isn't taller than wide.
+  const PLOT_H = width < 500 ? 200 : PLOT_H_WIDE;
   const height = PAD.top + PLOT_H + AXIS_H;
   const innerW = width - PAD.left - padR;
   const n = visitors.length;

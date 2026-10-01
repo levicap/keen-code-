@@ -70,8 +70,12 @@ export function Board({ site, query }: { site: Site; query: string }) {
   return (
     <Card className="rounded-3xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label="Board" className="flex rounded-xl border border-border bg-surface-2/60 p-1">
+        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2 max-sm:w-full">
+          <div
+            role="tablist"
+            aria-label="Board"
+            className="flex max-w-full overflow-x-auto rounded-xl border border-border bg-surface-2/60 p-1 [scrollbar-width:none] max-sm:w-full [&::-webkit-scrollbar]:hidden"
+          >
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -82,7 +86,7 @@ export function Board({ site, query }: { site: Site; query: string }) {
                   setSearch("");
                 }}
                 className={cx(
-                  "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                  "shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors max-sm:flex-1 sm:px-3",
                   tab === t.id ? "bg-surface text-text shadow-sm ring-1 ring-border" : "text-muted hover:text-text",
                 )}
               >
@@ -92,7 +96,7 @@ export function Board({ site, query }: { site: Site; query: string }) {
           </div>
         </div>
         {tab !== "funnel" && (
-          <label className="relative">
+          <label className="relative max-sm:w-full">
             <span className="sr-only">Search</span>
             <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted">
               <path d="M11 19a8 8 0 100-16 8 8 0 000 16zm10 2l-4.3-4.3" strokeLinecap="round" />
@@ -102,7 +106,7 @@ export function Board({ site, query }: { site: Site; query: string }) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={tab === "goal" ? "Search goals" : "Search"}
-              className="h-9 w-48 rounded-xl border border-border bg-surface-2/60 pr-3 pl-9 text-sm outline-none placeholder:text-muted focus:border-accent"
+              className="h-9 w-full rounded-xl sm:w-48 border border-border bg-surface-2/60 pr-3 pl-9 text-sm outline-none placeholder:text-muted focus:border-accent"
             />
           </label>
         )}
@@ -401,11 +405,16 @@ function PeopleTable({
   const rows = people.slice(0, shown).map((person) => ({ person, cells: render(person) }));
   return (
     <div className={cx("max-h-[440px] overflow-auto transition-opacity", loading && "opacity-60")}>
-      <table className="w-full min-w-[640px] text-sm">
+      {/* On phones each row is one block: the visitor, with the other
+          columns tucked under the name. */}
+      <table className="w-full text-sm sm:min-w-[640px]">
         <thead className="sticky top-0 z-10 bg-surface">
           <tr className="text-left text-xs font-semibold text-muted">
             {columns.map((c, i) => (
-              <th key={c} className={cx("px-3 py-2 font-semibold", i === 0 && "w-[45%]")}>
+              <th
+                key={c}
+                className={cx("px-3 py-2 font-semibold", i === 0 && "sm:w-[45%]", i > 0 && "max-sm:hidden")}
+              >
                 {c}
               </th>
             ))}
@@ -421,8 +430,14 @@ function PeopleTable({
               className="cursor-pointer border-t border-border/60 hover:bg-surface-2/60 focus-visible:bg-surface-2/60 focus-visible:outline-none"
             >
               {cells.map((c, i) => (
-                <td key={i} className="px-3 py-3 align-middle">
+                <td
+                  key={i}
+                  className={cx("px-3 py-3 align-middle max-sm:px-2", i > 0 && "max-sm:hidden")}
+                >
                   {c}
+                  {i === 0 && (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-14 text-xs sm:hidden">{cells.slice(1)}</div>
+                  )}
                 </td>
               ))}
             </tr>
@@ -500,13 +515,13 @@ function Traits({ p }: { p: Person }) {
         </span>
       )}
       {p.os && (
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5 max-sm:hidden">
           <DimIcon dim="os" value={p.os} />
           {p.os}
         </span>
       )}
       {p.browser && (
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5 max-sm:hidden">
           <DimIcon dim="browser" value={p.browser} />
           {p.browser}
         </span>

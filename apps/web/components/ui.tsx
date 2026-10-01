@@ -5,12 +5,13 @@ export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
-export function Logo({ className }: { className?: string }) {
+// compact hides the wordmark on phones (the mark stays), for tight headers.
+export function Logo({ className, compact }: { className?: string; compact?: boolean }) {
   return (
     <Link href="/" className={cx("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- tiny static brand mark */}
       <img src="/logo.svg" alt="" width={28} height={28} className="size-7 shrink-0" />
-      <span>Keen Analytics</span>
+      <span className={compact ? "max-sm:sr-only" : undefined}>Keen Analytics</span>
     </Link>
   );
 }

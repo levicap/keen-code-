@@ -50,7 +50,7 @@ export function TopBar({ email, children, wide }: { email: string; children?: Re
         className={`mx-auto flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 ${wide ? "max-w-[1360px]" : "max-w-7xl"}`}
       >
         <div className="flex min-w-0 items-center gap-3">
-          <Logo />
+          <Logo compact />
           {children}
         </div>
         <div className="flex shrink-0 items-center gap-3">

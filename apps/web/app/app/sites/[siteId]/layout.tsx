@@ -77,7 +77,7 @@ function Dock({ siteId }: { siteId: string }) {
   return (
     <nav
       aria-label="Site sections"
-      className="fixed bottom-5 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border border-border/70 bg-surface/75 px-2.5 py-1.5 shadow-[0_10px_30px_-5px_rgba(0,0,0,0.12)] backdrop-blur-xl backdrop-saturate-150"
+      className="fixed bottom-5 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/70 bg-surface/75 px-1.5 py-1 sm:gap-1 sm:px-2.5 sm:py-1.5 shadow-[0_10px_30px_-5px_rgba(0,0,0,0.12)] backdrop-blur-xl backdrop-saturate-150"
     >
       {SECTIONS.map((s) => {
         const active = pathname === base + s.href;
@@ -89,7 +89,7 @@ function Dock({ siteId }: { siteId: string }) {
             title={s.label}
             aria-current={active ? "page" : undefined}
             className={cx(
-              "group relative shrink-0 rounded-full p-2 transition-colors hover:bg-text/5",
+              "group relative shrink-0 rounded-full p-1.5 transition-colors hover:bg-text/5 sm:p-2",
               active ? "text-text" : "text-muted hover:text-text",
             )}
           >
