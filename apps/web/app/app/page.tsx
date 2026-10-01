@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { trackSignup } from "@/lib/self-track";
+import { useMilestones } from "@/lib/milestones";
+import { ProgressRing } from "@/components/board/quests-tab";
 import { Alert, Spinner, cx } from "@/components/ui";
 import type { Site } from "@/lib/api";
 import { useAllSites } from "@/lib/queries";
@@ -72,6 +74,18 @@ export default function ProjectsPage() {
   );
 }
 
+// QuestLevel: the project's Milestone Quest level, as a small ring.
+function QuestLevel({ siteId }: { siteId: string }) {
+  const m = useMilestones(siteId).data;
+  if (!m) return null;
+  return (
+    <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted" title={`${m.done} of ${m.total} quests done`}>
+      <ProgressRing value={m.done / m.total} size={18} />
+      Level {m.level} · {m.done}/{m.total}
+    </span>
+  );
+}
+
 // Sparkline: the project's daily visitors over the last 30 days.
 function Sparkline({ siteId }: { siteId: string }) {
   const series = useTimeseries(siteId, "period=30d&interval=day");
@@ -137,7 +151,10 @@ function ProjectCard({ site }: { site: Site }) {
             </span>
           )}
         </div>
-        <p className="mt-2 truncate text-sm text-muted">{site.domains.join(", ")}</p>
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <p className="truncate text-sm text-muted">{site.domains.join(", ")}</p>
+          <QuestLevel siteId={site.id} />
+        </div>
       </div>
       <Sparkline siteId={site.id} />
       <div className="flex items-center justify-between border-t border-border/60 pt-2 font-mono text-xs text-muted">

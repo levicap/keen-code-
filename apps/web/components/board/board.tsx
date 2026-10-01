@@ -24,14 +24,16 @@ import {
 import { countryName, fmtCompact, fmtMoney, goalsQuery, type GoalStat, useFunnelStats, useFunnels, useGoals } from "@/lib/stats";
 import { FunnelFlow, GoalLinesChart, GOAL_COLORS } from "./charts";
 import { RevenueTab } from "./revenue-tab";
+import { QuestToast, QuestsTab } from "./quests-tab";
 
-type Tab = "goal" | "revenue" | "funnel" | "user" | "journey";
+type Tab = "goal" | "revenue" | "funnel" | "user" | "journey" | "quests";
 const TABS: { id: Tab; label: string }[] = [
   { id: "goal", label: "Goal" },
   { id: "revenue", label: "Revenue" },
   { id: "funnel", label: "Funnel" },
   { id: "user", label: "User" },
   { id: "journey", label: "Journey" },
+  { id: "quests", label: "Quests" },
 ];
 
 // Board sits under the overview chart: goals over time, a funnel, and, for
@@ -95,7 +97,7 @@ export function Board({ site, query }: { site: Site; query: string }) {
             ))}
           </div>
         </div>
-        {tab !== "funnel" && (
+        {tab !== "funnel" && tab !== "quests" && (
           <label className="relative max-sm:w-full">
             <span className="sr-only">Search</span>
             <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted">
@@ -113,6 +115,7 @@ export function Board({ site, query }: { site: Site; query: string }) {
       </div>
 
       {tab === "goal" && <GoalTab site={site} query={query} search={search} />}
+      {tab === "quests" && <QuestsTab site={site} />}
       {tab === "revenue" && <RevenueTab siteId={site.id} query={query} search={search} currency={site.currency} />}
       {tab === "funnel" && <FunnelTab siteId={site.id} query={query} />}
       {tab === "user" &&
@@ -128,6 +131,7 @@ export function Board({ site, query }: { site: Site; query: string }) {
           <PerVisitorOff siteId={site.id} />
         ))}
       {open && <PersonSheet site={site} query={query} personKey={open} onClose={() => setOpen(null)} />}
+      <QuestToast siteId={site.id} />
     </Card>
   );
 }
