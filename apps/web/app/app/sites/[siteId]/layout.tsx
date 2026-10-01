@@ -26,6 +26,12 @@ const ICONS: Record<string, ReactNode> = {
   performance: <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />,
   insights: <path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z" />,
   privacy: <path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3z" />,
+  badges: (
+    <>
+      <circle cx="12" cy="9" r="6" />
+      <path d="M8.5 13.9L7 22l5-3 5 3-1.5-8.1M12 6.5l.8 1.6 1.7.2-1.3 1.2.3 1.7-1.5-.8-1.5.8.3-1.7-1.3-1.2 1.7-.2z" />
+    </>
+  ),
   settings: (
     <>
       <circle cx="12" cy="12" r="3" />
@@ -43,12 +49,13 @@ const SECTIONS = [
   { href: "/funnels", label: "Funnels", icon: "funnels" },
   { href: "/performance", label: "Performance", icon: "performance" },
   { href: "/insights", label: "Insights", icon: "insights" },
+  { href: "/badges", label: "Badges", icon: "badges" },
   { href: "/privacy", label: "Privacy", icon: "privacy" },
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
 // Sections that use the stats period and filters keep them when switching.
-const NO_CARRY = new Set(["/settings", "/realtime", "/insights", "/ask", "/privacy"]);
+const NO_CARRY = new Set(["/settings", "/realtime", "/insights", "/ask", "/privacy", "/badges"]);
 
 function Icon({ name, className }: { name: string; className?: string }) {
   return (
@@ -89,7 +96,7 @@ function Dock({ siteId }: { siteId: string }) {
             title={s.label}
             aria-current={active ? "page" : undefined}
             className={cx(
-              "group relative shrink-0 rounded-full p-1.5 transition-colors hover:bg-text/5 sm:p-2",
+              "group relative shrink-0 rounded-full p-[5px] transition-colors hover:bg-text/5 sm:p-2",
               active ? "text-text" : "text-muted hover:text-text",
             )}
           >
