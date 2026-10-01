@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { DimIcon } from "@/components/dim-icon";
+import { BarList } from "@/components/bar-list";
+import { RevenueTable } from "@/components/board/revenue-tab";
+import { Metric } from "@/components/overview/metric";
 import { StatsToolbar } from "@/components/stats-toolbar";
 import { TrafficRevenueChart } from "@/components/traffic-revenue-chart";
 import { Card, Spinner, cx } from "@/components/ui";
@@ -104,222 +106,222 @@ function Share() {
 }
 
 function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
-  const { query, addFilter } = useStatsParams();
+  const { query } = useStatsParams();
   const overview = useOverview(token, query);
   const series = useTimeseries(token, query);
   const revenue = useRevenue(token, query, info.revenue);
   const revSeries = useRevenueSeries(token, query, info.revenue);
   const online = useOnline(`/api/v1/share/${token}`).data;
   const cur = overview.data?.current;
+  const prev = overview.data?.previous;
   const rev = info.revenue ? revenue.data : undefined;
+  const currency = rev?.currency ?? revSeries.data?.currency ?? info.currency;
   const fading = overview.isPlaceholderData || series.isPlaceholderData;
-  const select = (dim: Dimension) => (value: string) => addFilter(dim, value);
-
-  const metrics: [string, string | null | undefined][] = [
-    ["Visitors", cur && (cur.visitors === null ? null : fmtInt(cur.visitors))],
-    ["Visits", cur && (cur.sessions === null ? null : fmtInt(cur.sessions))],
-    ["Pageviews", cur && (cur.pageviews === null ? null : fmtInt(cur.pageviews))],
-    ["Bounce rate", cur && (cur.bounce_rate === null ? null : fmtPct(cur.bounce_rate))],
-    ["Visit duration", cur && (cur.avg_duration === null ? null : fmtDuration(cur.avg_duration))],
-    ...(info.revenue
-      ? ([
-          ["Revenue", rev && (rev.current.revenue === null ? null : fmtMoney(rev.current.revenue, rev.currency, true))],
-          ["Conversion rate", rev && (rev.current.conversion_rate === null ? null : fmtPct(rev.current.conversion_rate))],
-        ] as [string, string | null | undefined][])
-      : []),
-  ];
+  const showRevenueBars = info.revenue && series.data?.interval === "day" && !!revSeries.data;
+  const peak = series.data ? Math.max(0, ...series.data.points.map((p) => p.visitors ?? 0)) : 0;
+  const loading = <T,>(v: T | undefined, f: (x: T) => string | null) => (v === undefined ? undefined : f(v));
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <StatsToolbar />
-        {online !== undefined && (
-          <p className="flex items-center gap-2 text-sm text-muted">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-60 motion-reduce:hidden" />
-              <span className="relative inline-flex size-2 rounded-full bg-good" />
-            </span>
-            <span className="font-semibold text-text tabular-nums">{fmtInt(online)}</span> online now
-          </p>
-        )}
-      </div>
+      <StatsToolbar />
 
-      <Card className={cx("rounded-3xl p-5 transition-opacity sm:p-7", fading && "opacity-60")}>
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-5 border-b border-border pb-6 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7">
-          {metrics.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs font-medium text-muted">{label}</dt>
-              <dd className="mt-1 text-2xl font-bold tracking-tight tabular-nums">
-                {value === undefined ? "…" : value === null ? <span className="text-base text-muted">Not enough data</span> : value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <div className="pt-5">
-          {series.data ? (
-            <TrafficRevenueChart
-              visitors={series.data.points.map((p) => ({ t: p.t, v: p.visitors }))}
-              revenue={
-                info.revenue && series.data.interval === "day" && revSeries.data
-                  ? revSeries.data.points.map((p) => ({ t: p.t, v: p.revenue }))
-                  : null
-              }
-              currency={revSeries.data?.currency ?? info.currency}
-              interval={series.data.interval}
-              timezone={info.timezone}
-            />
-          ) : (
-            <div className="flex h-64 items-center justify-center">
-              <Spinner />
-            </div>
+      {/* Same layout as the site dashboard: headline numbers, then the chart. */}
+      <Card className={cx("rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-opacity sm:p-7", fading && "opacity-60")}>
+        <div
+          className={cx(
+            "grid grid-cols-2 gap-x-3 gap-y-5 border-b border-border pb-6 sm:grid-cols-4",
+            info.revenue ? "lg:grid-cols-7" : "lg:grid-cols-4",
           )}
-        </div>
-      </Card>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <BreakdownCard
-          token={token}
-          query={query}
-          dim="source"
-          title="Sources"
-          onSelect={select("source")}
-          label={(v) => (
-            <span className="inline-flex items-center gap-2">
-              <DimIcon dim="source" value={v} />
-              {v}
-            </span>
-          )}
-        />
-        <PagesCard token={token} query={query} onSelect={select("page")} />
-        <BreakdownCard
-          token={token}
-          query={query}
-          dim="country"
-          title="Countries"
-          onSelect={select("country")}
-          label={(v) => (
+        >
+          <Metric
+            label="Visitors"
+            value={loading(cur, (c) => (c.visitors === null ? null : fmtInt(c.visitors)))}
+            current={cur?.visitors}
+            previous={prev?.visitors}
+          />
+          {info.revenue && (
             <>
-              <span aria-hidden className="mr-1.5">
-                <Flag code={v} />
-              </span>
-              {countryName(v)}
+              <Metric
+                label="Revenue"
+                value={loading(rev, (r) => (r.current.revenue === null ? null : fmtMoney(r.current.revenue, r.currency, true)))}
+                current={rev?.current.revenue}
+                previous={rev?.previous.revenue}
+              />
+              <Metric
+                label="Conversion rate"
+                value={loading(rev, (r) => (r.current.conversion_rate === null ? null : fmtPct(r.current.conversion_rate)))}
+                current={rev?.current.conversion_rate}
+                previous={rev?.previous.conversion_rate}
+              />
+              <Metric
+                label="Revenue/visitor"
+                value={loading(rev, (r) =>
+                  r.current.revenue_per_visitor === null ? null : fmtMoney(Math.round(r.current.revenue_per_visitor), r.currency),
+                )}
+                current={rev?.current.revenue_per_visitor}
+                previous={rev?.previous.revenue_per_visitor}
+              />
             </>
           )}
-        />
-        <BreakdownCard
-          token={token}
-          query={query}
-          dim="device"
-          title="Devices"
-          onSelect={select("device")}
-          label={(v) => (
-            <span className="inline-flex items-center gap-2">
-              <DimIcon dim="device" value={v} />
-              {v.charAt(0).toUpperCase() + v.slice(1)}
+          <Metric
+            label="Bounce rate"
+            value={loading(cur, (c) => (c.bounce_rate === null ? (c.suppressed ? null : "—") : fmtPct(c.bounce_rate)))}
+            current={cur?.bounce_rate}
+            previous={prev?.bounce_rate}
+            upIsGood={false}
+          />
+          <Metric
+            label="Session time"
+            value={loading(cur, (c) => (c.avg_duration === null ? (c.suppressed ? null : "—") : fmtDuration(c.avg_duration)))}
+            current={cur?.avg_duration}
+            previous={prev?.avg_duration}
+          />
+          <Metric
+            label={
+              <span className="flex items-center gap-1.5">
+                Online
+                <span aria-hidden className="size-2 animate-pulse rounded-full bg-good motion-reduce:animate-none" />
+              </span>
+            }
+            value={online === undefined ? undefined : fmtInt(online)}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-4 pb-2 text-xs font-medium text-muted">
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="inline-block h-0.5 w-3 rounded-full bg-series-1" />
+            Unique visitors{peak > 0 && ` (peak: ${fmtInt(peak)})`}
+          </span>
+          {showRevenueBars && (
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden className="inline-block size-2.5 rounded-sm bg-series-2" />
+              Daily revenue ({currency})
             </span>
           )}
-        />
-      </div>
+        </div>
+        {series.data ? (
+          <TrafficRevenueChart
+            visitors={series.data.points.map((p) => ({ t: p.t, v: p.visitors }))}
+            revenue={showRevenueBars ? revSeries.data!.points.map((p) => ({ t: p.t, v: p.revenue })) : null}
+            currency={currency}
+            interval={series.data.interval}
+            timezone={info.timezone}
+          />
+        ) : (
+          <div className="flex h-72 items-center justify-center">
+            <Spinner />
+          </div>
+        )}
+      </Card>
+
+      <PublicBoard token={token} query={query} info={info} currency={currency} />
     </div>
   );
 }
 
-type ListRow = { value: string; visitors: number };
+type Tab = "sources" | "pages" | "countries" | "devices" | "revenue";
 
-function BarCard({
-  title,
-  rows,
-  other,
-  suppressed,
-  loading,
-  onSelect,
-  label = (v) => v,
-}: {
-  title: string;
-  rows: ListRow[];
-  other?: ListRow;
-  suppressed?: boolean;
-  loading: boolean;
-  onSelect: (v: string) => void;
-  label?: (v: string) => ReactNode;
-}) {
-  const max = Math.max(1, ...rows.map((r) => r.visitors));
+// PublicBoard mirrors the site dashboard's board with the reports a public
+// link may show: traffic breakdowns, and revenue by source when shared.
+// Goals, funnels and single visitors stay private.
+function PublicBoard({ token, query, info, currency }: { token: string; query: string; info: ShareInfo; currency: string }) {
+  const [tab, setTab] = useState<Tab>("sources");
+  const { addFilter } = useStatsParams();
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "sources", label: "Sources" },
+    ...(info.revenue ? [{ id: "revenue" as Tab, label: "Revenue" }] : []),
+    { id: "pages", label: "Pages" },
+    { id: "countries", label: "Countries" },
+    { id: "devices", label: "Devices" },
+  ];
   return (
-    <Card className="p-5">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="font-semibold">{title}</h2>
-        <span className="text-xs text-muted">Visitors</span>
+    <Card className="rounded-3xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] sm:p-5">
+      <div
+        role="tablist"
+        aria-label="Reports"
+        className="mb-4 flex w-fit max-w-full overflow-x-auto rounded-xl border border-border bg-surface-2/60 p-1 [scrollbar-width:none] max-sm:w-full [&::-webkit-scrollbar]:hidden"
+      >
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={cx(
+              "shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors max-sm:flex-1 sm:px-3",
+              tab === t.id ? "bg-surface text-text shadow-sm ring-1 ring-border" : "text-muted hover:text-text",
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
-      {loading ? (
-        <Spinner />
-      ) : suppressed || rows.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted">{suppressed ? "Not enough data to show safely." : "No data yet."}</p>
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {rows.map((r) => (
-            <li key={r.value}>
-              <button
-                onClick={() => r.value && onSelect(r.value)}
-                className="relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-surface-2"
-                title="Filter by this"
-              >
-                <span aria-hidden className="absolute inset-y-0.5 left-0 rounded-md bg-accent/10" style={{ width: `${(r.visitors / max) * 100}%` }} />
-                <span className="relative truncate">{r.value ? label(r.value) : "(none)"}</span>
-                <span className="relative shrink-0 font-semibold tabular-nums">{fmtInt(r.visitors)}</span>
-              </button>
-            </li>
-          ))}
-          {other && (
-            <li className="flex justify-between px-2.5 py-1.5 text-sm text-muted">
-              <span>Other</span>
-              <span className="tabular-nums">{fmtInt(other.visitors)}</span>
-            </li>
+      {tab === "sources" && <DimList token={token} query={query} dim="source" icon="source" onSelect={(v) => addFilter("source", v)} />}
+      {tab === "revenue" && <RevenueTable siteId={token} query={query} search="" currency={currency} />}
+      {tab === "pages" && <PagesList token={token} query={query} onSelect={(v) => addFilter("page", v)} />}
+      {tab === "countries" && (
+        <DimList
+          token={token}
+          query={query}
+          dim="country"
+          onSelect={(v) => addFilter("country", v)}
+          label={(v) => (
+            <span className="inline-flex items-center gap-2">
+              <Flag code={v} />
+              {countryName(v)}
+            </span>
           )}
-        </ul>
+        />
+      )}
+      {tab === "devices" && (
+        <DimList
+          token={token}
+          query={query}
+          dim="device"
+          icon="device"
+          onSelect={(v) => addFilter("device", v)}
+          label={(v) => v.charAt(0).toUpperCase() + v.slice(1)}
+        />
       )}
     </Card>
   );
 }
 
-function BreakdownCard({
+function DimList({
   token,
   query,
   dim,
-  title,
-  onSelect,
+  icon,
   label,
+  onSelect,
 }: {
   token: string;
   query: string;
   dim: Dimension;
-  title: string;
-  onSelect: (v: string) => void;
+  icon?: "source" | "device";
   label?: (v: string) => ReactNode;
+  onSelect: (v: string) => void;
 }) {
-  const b = useBreakdown(token, dim, query, 8);
+  const b = useBreakdown(token, dim, query, 10);
+  if (!b.data) return <Spinner />;
   return (
-    <BarCard
-      title={title}
-      rows={b.data?.rows ?? []}
-      other={b.data?.other}
-      suppressed={b.data?.suppressed}
-      loading={!b.data}
-      onSelect={onSelect}
-      label={label}
-    />
+    <div className={cx("transition-opacity", b.isPlaceholderData && "opacity-60")}>
+      <BarList
+        data={b.data}
+        icon={icon}
+        renderLabel={label ? (r) => label(r.value) : undefined}
+        onSelect={(r) => r.value && onSelect(r.value)}
+      />
+    </div>
   );
 }
 
-function PagesCard({ token, query, onSelect }: { token: string; query: string; onSelect: (v: string) => void }) {
-  const p = usePages(token, query, 8);
+function PagesList({ token, query, onSelect }: { token: string; query: string; onSelect: (v: string) => void }) {
+  const p = usePages(token, query, 10);
+  if (!p.data) return <Spinner />;
   return (
-    <BarCard
-      title="Pages"
-      rows={p.data?.rows ?? []}
-      other={p.data?.other}
-      suppressed={p.data?.suppressed}
-      loading={!p.data}
-      onSelect={onSelect}
-    />
+    <div className={cx("transition-opacity", p.isPlaceholderData && "opacity-60")}>
+      <BarList data={p.data} onSelect={(r) => r.value && onSelect(r.value)} />
+    </div>
   );
 }

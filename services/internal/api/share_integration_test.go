@@ -59,9 +59,11 @@ func TestPublicDashboard(t *testing.T) {
 	}
 	// Revenue isn't shared unless the owner opts in; private routes stay private.
 	anon.must(http.StatusNotFound, "GET", pub+"/stats/revenue?period=today", nil)
+	anon.must(http.StatusNotFound, "GET", pub+"/stats/revenue/breakdown/source?period=today", nil)
 	anon.must(http.StatusUnauthorized, "GET", base+"/stats/overview?period=today", nil)
 	u.must(http.StatusOK, "PUT", base+"/share", map[string]any{"enabled": true, "revenue": true})
 	anon.must(http.StatusOK, "GET", pub+"/stats/revenue?period=today", nil)
+	anon.must(http.StatusOK, "GET", pub+"/stats/revenue/breakdown/source?period=today", nil)
 
 	// Regenerating kills the old link; disabling kills every link.
 	s = u.must(http.StatusOK, "PUT", base+"/share", map[string]any{"enabled": true, "regenerate": true}).Body

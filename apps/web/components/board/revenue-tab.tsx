@@ -22,9 +22,6 @@ function wholeMoney(minor: number, currency: string) {
 // the whole dashboard by it.
 export function RevenueTab({ siteId, query, search, currency }: { siteId: string; query: string; search: string; currency: string }) {
   const { connected, isPending } = useRevenueConnected(siteId);
-  const data = useRevenueBreakdown(siteId, "source", query, 25, connected);
-  const { addFilter } = useStatsParams();
-
   if (isPending) return <Spinner />;
   if (!connected)
     return (
@@ -35,6 +32,14 @@ export function RevenueTab({ siteId, query, search, currency }: { siteId: string
         a revenue source to see which traffic brings paying customers.
       </p>
     );
+  return <RevenueTable siteId={siteId} query={query} search={search} currency={currency} />;
+}
+
+// RevenueTable lists revenue by traffic source. The public dashboard uses it
+// directly (it already knows revenue is shared).
+export function RevenueTable({ siteId, query, search, currency }: { siteId: string; query: string; search: string; currency: string }) {
+  const data = useRevenueBreakdown(siteId, "source", query, 25);
+  const { addFilter } = useStatsParams();
   if (!data.data) return <Spinner />;
   if (data.data.suppressed) return <NotEnoughData />;
 

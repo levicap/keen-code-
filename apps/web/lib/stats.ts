@@ -303,13 +303,16 @@ export function useRevenue(siteId: string, q: string, enabled = true) {
 }
 export const useRevenueSeries = (siteId: string, q: string, enabled = true) =>
   useStat<RevenueSeries>(siteId, "stats/revenue/timeseries", q, { enabled });
-export const useRevenueBreakdown = (siteId: string, dim: RevenueDimension, q: string, limit = 10, enabled = true) =>
-  useQuery({
-    queryKey: ["stats", siteId, `stats/revenue/breakdown/${dim}`, q, limit],
-    queryFn: () => api<Breakdown<RevenueRow>>("GET", `/api/v1/sites/${siteId}/stats/revenue/breakdown/${dim}?${q}&limit=${limit}`),
+export function useRevenueBreakdown(siteId: string, dim: RevenueDimension, q: string, limit = 10, enabled = true) {
+  // Follows the stats base, so the public dashboard can use it too.
+  const base = useStatsBase(siteId);
+  return useQuery({
+    queryKey: ["stats", siteId, `stats/revenue/breakdown/${dim}`, q, limit, base],
+    queryFn: () => api<Breakdown<RevenueRow>>("GET", `${base}/stats/revenue/breakdown/${dim}?${q}&limit=${limit}`),
     placeholderData: keepPreviousData,
     enabled,
   });
+}
 export const goalsQuery = (siteId: string) => ({
   queryKey: ["goals", siteId],
   queryFn: async () => (await api<{ goals: Goal[] }>("GET", `/api/v1/sites/${siteId}/goals`)).goals,
