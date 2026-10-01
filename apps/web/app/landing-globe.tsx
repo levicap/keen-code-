@@ -1,12 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useNearView } from "@/lib/use-near-view";
 import { Spinner } from "@/components/ui";
 import type { GeoLocation } from "@/lib/stats";
 import { Flag } from "@/components/flag";
 
 // The dashboard's real 3D globe (MapLibre + self-hosted OpenStreetMap tiles),
-// shown here with sample data. It only loads in the browser (WebGL).
+// shown here with sample data. It only loads in the browser (WebGL), and only
+// once it's about to scroll into view: MapLibre is a large download and keeps
+// the main thread busy, which slows the page for people who never scroll
+// this far.
 const Globe = dynamic(() => import("@/components/globe/globe"), {
   ssr: false,
   loading: () => (
@@ -42,10 +46,17 @@ const BADGES: { country: string; name: string; className: string }[] = [
 ];
 
 export function LandingGlobe() {
+  const [ref, near] = useNearView<HTMLDivElement>();
   return (
-    <div className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-3xl border border-border/70 shadow-2xl">
-      <div className="h-[340px] sm:h-[460px]">
-        <Globe locations={SAMPLE} />
+    <div ref={ref} className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-3xl border border-border/70 shadow-2xl">
+      <div className="h-[340px] sm:h-[460px] bg-[#0b0d1f]">
+        {near ? (
+          <Globe locations={SAMPLE} />
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <span aria-hidden className="size-48 rounded-full bg-[radial-gradient(circle_at_35%_30%,#3b3f8f,#14163a_70%)] opacity-80 sm:size-72" />
+          </div>
+        )}
       </div>
       {BADGES.map((b) => {
         const v = SAMPLE.find((l) => l.country === b.country)!.visitors;

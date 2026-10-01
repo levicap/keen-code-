@@ -119,6 +119,19 @@ func (a *API) me(w http.ResponseWriter, r *http.Request, sess *auth.Session) err
 	return nil
 }
 
+// session is /auth/me for pages anyone can open (the landing page, docs):
+// signed out is an answer, not an error, so it returns 200 with
+// {"user": null}. Browsers log every 401 as a console error.
+func (a *API) session(w http.ResponseWriter, r *http.Request) error {
+	sess := sessionFrom(r.Context())
+	if sess == nil {
+		httpx.JSON(w, http.StatusOK, map[string]any{"user": nil})
+		return nil
+	}
+	httpx.JSON(w, http.StatusOK, sessionResponse{User: sess.User, CSRFToken: sess.CSRFToken})
+	return nil
+}
+
 func (a *API) forgotPassword(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		Email string `json:"email"`

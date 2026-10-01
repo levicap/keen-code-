@@ -162,6 +162,7 @@ func (a *API) routes() {
 	rt.public("GET", "/api/v1/auth/google/callback", a.googleCallback)
 	rt.authed("POST", "/api/v1/auth/logout", a.logout)
 	rt.authed("GET", "/api/v1/auth/me", a.me)
+	rt.public("GET", "/api/v1/auth/session", a.session)
 	rt.authed("DELETE", "/api/v1/auth/me", a.deleteAccount)
 
 	// Billing (per workspace)

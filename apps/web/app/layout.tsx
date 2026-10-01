@@ -38,10 +38,20 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false, email: false, address: false },
 };
 
+const API_ORIGIN = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080").origin;
+  } catch {
+    return "http://localhost:8080";
+  }
+})();
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <head>
+        {/* Open the API connection early: pages check the session with it. */}
+        <link rel="preconnect" href={API_ORIGIN} crossOrigin="use-credentials" />
         {/* The theme follows the system setting; forget a choice saved by the old theme switch. */}
         <script dangerouslySetInnerHTML={{ __html: `try{localStorage.removeItem("keen-theme")}catch(e){}` }} />
       </head>

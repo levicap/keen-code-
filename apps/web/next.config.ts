@@ -52,6 +52,9 @@ const nextConfig: NextConfig = {
   // Trace dependencies from the monorepo root (pnpm workspace).
   outputFileTracingRoot: path.join(__dirname, "../.."),
   poweredByHeader: false,
+  // Publish source maps so browser tools (and Lighthouse) can map the
+  // minified code back to the source.
+  productionBrowserSourceMaps: true,
   experimental: {
     // Put the (small) stylesheet in the HTML instead of a separate,
     // render-blocking request.

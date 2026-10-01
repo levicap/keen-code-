@@ -11,10 +11,21 @@ export function useSession() {
     queryKey: meKey,
     queryFn: async () => {
       try {
-        const res = await api<SessionResponse>("GET", "/api/v1/auth/me");
+        // /auth/session answers "signed out" with 200 and user: null, so
+        // public pages don't log a 401 in the console.
+        const res = await api<{ user: User | null }>("GET", "/api/v1/auth/session");
         return res.user;
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) return null;
+        // An API from before /auth/session: ask /auth/me instead.
+        if (e instanceof ApiError && e.status === 404) {
+          try {
+            return (await api<SessionResponse>("GET", "/api/v1/auth/me")).user;
+          } catch (e2) {
+            if (e2 instanceof ApiError && e2.status === 401) return null;
+            throw e2;
+          }
+        }
         throw e;
       }
     },

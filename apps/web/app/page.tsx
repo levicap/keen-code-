@@ -7,7 +7,7 @@ import { LandingHeaderActions, PrimaryCTA } from "./landing-auth";
 import { LandingGlobe } from "./landing-globe";
 import { LandingPricing } from "./landing-pricing";
 import { LandingSteps } from "./landing-steps";
-import { LandingDemo } from "./landing-demo";
+import { LazyLandingDemo } from "./landing-demo-lazy";
 import { LandingEngage } from "./landing-engage";
 import { AccountDeletedNotice } from "./landing-notice";
 import { SHOW_PRICING } from "@/lib/plans";
@@ -182,7 +182,7 @@ export default function Home() {
               <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Click around, it&rsquo;s the real dashboard</h2>
               <p className="mt-1.5 text-sm text-muted">Change the period, hover the chart, or click a source to filter. Sample data.</p>
             </div>
-            <LandingDemo />
+            <LazyLandingDemo />
           </div>
         </section>
 

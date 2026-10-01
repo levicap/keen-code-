@@ -32,11 +32,14 @@ export function BarList<R extends BaseRow>({
   const max = Math.max(1, ...rows.map((r) => r.visitors), data.other?.visitors ?? 0);
 
   return (
-    <div role="table" aria-label={`Breakdown by ${valueLabel.toLowerCase()}`} className="text-sm">
-      <div role="row" className="mb-1 flex justify-between px-2 text-xs text-muted">
-        <span role="columnheader">Name</span>
-        <span role="columnheader">{valueLabel}</span>
+    // A list, not a table: each row is one button (name and count), which
+    // reads naturally with a screen reader. The column titles are visual.
+    <div className="text-sm">
+      <div aria-hidden className="mb-1 flex justify-between px-2 text-xs text-muted">
+        <span>Name</span>
+        <span>{valueLabel}</span>
       </div>
+      <ul aria-label={`Breakdown by ${valueLabel.toLowerCase()}`}>
       {rows.map((r) => (
         <Bar
           key={r.value}
@@ -69,6 +72,7 @@ export function BarList<R extends BaseRow>({
           muted
         />
       )}
+      </ul>
     </div>
   );
 }
@@ -93,17 +97,13 @@ function Bar({
         className={cx("absolute inset-y-0.5 left-0 rounded-r", muted ? "bg-surface-2" : "bg-series-1/15")}
         style={{ width: `${Math.max(width * 100, 1)}%` }}
       />
-      <span className="relative min-w-0 flex-1 truncate" role="cell">
-        {label}
-      </span>
-      <span className="relative shrink-0 font-medium tabular-nums" role="cell">
-        {fmtInt(value)}
-      </span>
+      <span className="relative min-w-0 flex-1 truncate">{label}</span>
+      <span className="relative shrink-0 font-medium tabular-nums">{fmtInt(value)}</span>
     </>
   );
   const cls = "relative flex w-full items-center gap-3 rounded px-2 py-1.5 text-left";
   return (
-    <div role="row">
+    <li>
       {onClick ? (
         <button className={cx(cls, "hover:bg-surface-2")} onClick={onClick} title="Filter by this value">
           {inner}
@@ -111,7 +111,7 @@ function Bar({
       ) : (
         <div className={cls}>{inner}</div>
       )}
-    </div>
+    </li>
   );
 }
 
