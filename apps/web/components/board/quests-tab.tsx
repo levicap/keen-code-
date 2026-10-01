@@ -2,18 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { BadgeMedal } from "@/components/badges/badge";
 import { Spinner, cx } from "@/components/ui";
 import type { Site } from "@/lib/api";
 import { QUEST_COPY, TRACKS, useMilestones, type Quest } from "@/lib/milestones";
 import { fmtInt, fmtMoney, fmtPct } from "@/lib/stats";
 
-const TRACK_COLOR: Record<string, string> = {
-  setup: "var(--series-1)",
-  growth: "var(--series-2)",
-  revenue: "var(--series-3)",
-};
-
-function fmtValue(q: Quest, v: number, currency: string) {
+export function fmtQuestValue(q: Quest, v: number, currency: string) {
   if (q.unit === "money") return fmtMoney(Math.round(v), currency);
   if (q.unit === "percent") return fmtPct(v);
   return fmtInt(Math.round(v));
@@ -45,24 +40,6 @@ export function ProgressRing({ value, size = 44, color = "var(--accent)", childr
   );
 }
 
-function Badge({ q, color }: { q: Quest; color: string }) {
-  const earned = !!q.earned_at;
-  const ratio = q.target ? q.progress / q.target : 0;
-  if (earned)
-    return (
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-full text-white shadow-sm" style={{ background: color }}>
-        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" className="size-5">
-          <path d="M5 12.5l4.2 4.2L19 7" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </span>
-    );
-  return (
-    <ProgressRing value={q.unit === "done" ? 0 : ratio} color={color}>
-      <span className="text-[10px] font-semibold text-muted tabular-nums">{q.unit === "done" ? "" : `${Math.min(99, Math.floor(ratio * 100))}%`}</span>
-    </ProgressRing>
-  );
-}
-
 export function QuestsTab({ site }: { site: Site }) {
   const m = useMilestones(site.id);
   if (m.isPending) return <Spinner />;
@@ -80,19 +57,21 @@ export function QuestsTab({ site }: { site: Site }) {
         <ProgressRing value={done / total} size={56}>
           <span className="text-sm font-bold">{level}</span>
         </ProgressRing>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="font-semibold">Level {level}</p>
           <p className="text-sm text-muted">
             {done} of {total} quests done.{" "}
             {done < total ? "Each two quests earn a level." : "Every quest complete. Impressive!"}
           </p>
         </div>
+        <Link href={`/app/sites/${site.id}/badges`} className="shrink-0 text-sm font-semibold text-accent hover:underline">
+          All badges →
+        </Link>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
         {TRACKS.map((t) => {
           const list = quests.filter((q) => q.track === t.id);
-          const color = TRACK_COLOR[t.id];
           return (
             <section key={t.id} className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between px-1">
@@ -113,13 +92,13 @@ export function QuestsTab({ site }: { site: Site }) {
                         q.earned_at ? "border-border bg-surface" : "border-border/60 bg-surface-2/40",
                       )}
                     >
-                      <Badge q={q} color={color} />
+                      <BadgeMedal questKey={q.key} track={q.track} earned={!!q.earned_at} size={44} className="shrink-0" />
                       <div className="min-w-0 flex-1">
                         <p className={cx("text-sm font-semibold", !q.earned_at && "text-text/80")}>{copy.title}</p>
                         <p className="text-xs text-muted">{copy.how}</p>
                         {!q.earned_at && q.unit !== "done" && (
                           <p className="mt-1 text-xs font-medium tabular-nums">
-                            {fmtValue(q, q.progress, currency)} <span className="text-muted">/ {fmtValue(q, q.target, currency)}</span>
+                            {fmtQuestValue(q, q.progress, currency)} <span className="text-muted">/ {fmtQuestValue(q, q.target, currency)}</span>
                           </p>
                         )}
                       </div>
@@ -195,13 +174,9 @@ export function QuestToast({ siteId }: { siteId: string }) {
           <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 5) * 60}ms`, background: ["var(--series-1)", "var(--series-2)", "var(--series-3)"][i % 3] }} />
         ))}
       </span>
-      <span className="relative flex size-9 items-center justify-center rounded-full bg-accent text-on-accent">
-        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" className="size-5">
-          <path d="M5 12.5l4.2 4.2L19 7" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </span>
+      <BadgeMedal questKey={shown[0].key} track={shown[0].track} earned size={40} className="relative shrink-0" />
       <div className="relative">
-        <p className="text-sm font-semibold">Quest complete: {first}</p>
+        <p className="text-sm font-semibold">Badge unlocked: {first}</p>
         <p className="text-xs text-muted">
           {shown.length > 1 ? `+${shown.length - 1} more · ` : ""}Level {m.data?.level}
         </p>

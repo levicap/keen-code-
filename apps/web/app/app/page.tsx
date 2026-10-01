@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { trackSignup } from "@/lib/self-track";
 import { useMilestones } from "@/lib/milestones";
-import { ProgressRing } from "@/components/board/quests-tab";
+import { BadgeMedal } from "@/components/badges/badge";
 import { Alert, Spinner, cx } from "@/components/ui";
 import type { Site } from "@/lib/api";
 import { useAllSites } from "@/lib/queries";
@@ -55,7 +55,7 @@ export default function ProjectsPage() {
           {canAdd && (
             <Link
               href="/app/sites/new"
-              className="group flex h-60 flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-border bg-surface/60 p-6 text-center transition-all hover:border-accent/50 hover:bg-surface"
+              className="group flex h-[17.5rem] flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-border bg-surface/60 p-6 text-center transition-all hover:border-accent/50 hover:bg-surface"
             >
               <span className="flex size-10 items-center justify-center rounded-full bg-surface-2 text-muted transition-colors group-hover:bg-accent-soft group-hover:text-accent">
                 <svg className="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
@@ -75,14 +75,33 @@ export default function ProjectsPage() {
 }
 
 // QuestLevel: the project's Milestone Quest level, as a small ring.
-function QuestLevel({ siteId }: { siteId: string }) {
+// BadgeStrip: the badges the project has unlocked, on top of its card. It
+// links to the full badge page.
+const STRIP_MAX = 6;
+function BadgeStrip({ siteId }: { siteId: string }) {
   const m = useMilestones(siteId).data;
-  if (!m) return null;
+  if (!m) return <div className="h-7" />;
+  // Most recently unlocked first.
+  const earned = m.quests.filter((q) => q.earned_at).sort((a, b) => b.earned_at!.localeCompare(a.earned_at!));
   return (
-    <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted" title={`${m.done} of ${m.total} quests done`}>
-      <ProgressRing value={m.done / m.total} size={18} />
-      Level {m.level} · {m.done}/{m.total}
-    </span>
+    <Link
+      href={`/app/sites/${siteId}/badges`}
+      title={`Level ${m.level}: ${m.done} of ${m.total} badges unlocked`}
+      className="relative z-10 flex h-7 w-fit max-w-full items-center gap-2 rounded-full pr-2 text-[11px] font-medium text-muted transition-colors hover:text-text"
+    >
+      {earned.length ? (
+        <span className="flex -space-x-1.5">
+          {earned.slice(0, STRIP_MAX).map((q) => (
+            <BadgeMedal key={q.key} questKey={q.key} track={q.track} earned size={28} className="drop-shadow-sm" />
+          ))}
+        </span>
+      ) : (
+        <BadgeMedal questKey="install" track="setup" earned={false} size={28} />
+      )}
+      <span className="whitespace-nowrap">
+        {earned.length > STRIP_MAX && `+${earned.length - STRIP_MAX} · `}Level {m.level} · {m.done}/{m.total}
+      </span>
+    </Link>
   );
 }
 
@@ -122,9 +141,10 @@ function ProjectCard({ site }: { site: Site }) {
   const [copied, setCopied] = useState(false);
 
   return (
-    <article className="group relative flex h-60 flex-col justify-between rounded-3xl border border-border bg-surface p-6 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:border-accent/40 hover:shadow-md">
+    <article className="group relative flex h-[17.5rem] flex-col justify-between rounded-3xl border border-border bg-surface p-6 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:border-accent/40 hover:shadow-md">
       <div>
-        <div className="flex items-center justify-between gap-2">
+        <BadgeStrip siteId={site.id} />
+        <div className="mt-3 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden
@@ -151,10 +171,7 @@ function ProjectCard({ site }: { site: Site }) {
             </span>
           )}
         </div>
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <p className="truncate text-sm text-muted">{site.domains.join(", ")}</p>
-          <QuestLevel siteId={site.id} />
-        </div>
+        <p className="mt-2 truncate text-sm text-muted">{site.domains.join(", ")}</p>
       </div>
       <Sparkline siteId={site.id} />
       <div className="flex items-center justify-between border-t border-border/60 pt-2 font-mono text-xs text-muted">
