@@ -3,7 +3,11 @@
 // The canonical address of the public website (landing page and docs), e.g.
 // https://getkeen.cc. Used for canonical links, the sitemap and social
 // previews; set it per deployment.
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+// Production builds default to the live site, so a missing variable can't
+// leak localhost into canonical links, the sitemap or the live badge link.
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || (process.env.NODE_ENV === "production" ? "https://www.getkeen.cc" : "http://localhost:3000")
+).replace(/\/+$/, "");
 
 // Keen Analytics tracks its own site. The host is the collector (it serves
 // /js/a.js), not the dashboard. Set NEXT_PUBLIC_KEEN_SITE_ID to "" to turn it off.
