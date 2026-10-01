@@ -8,7 +8,7 @@ import { DimIcon } from "@/components/dim-icon";
 import { Flag } from "@/components/flag";
 import { avatarSvg } from "@/components/globe/avatar";
 import { visitName } from "@/components/globe/live-visitors";
-import { Card, Spinner, cx } from "@/components/ui";
+import { Spinner, cx } from "@/components/ui";
 import type { Site } from "@/lib/api";
 import {
   convertersQuery,
@@ -21,25 +21,46 @@ import {
   type Person,
   type TimelineEvent,
 } from "@/lib/people";
-import { countryName, fmtCompact, fmtMoney, goalsQuery, type GoalStat, useFunnelStats, useFunnels, useGoals } from "@/lib/stats";
+import {
+  countryName,
+  fmtCompact,
+  fmtMoney,
+  goalsQuery,
+  useFunnelStats,
+  useFunnels,
+  useGoals,
+  useStatsParams,
+  type FunnelStep,
+  type GoalStat,
+} from "@/lib/stats";
 import { FunnelFlow, GoalLinesChart, GOAL_COLORS } from "./charts";
 import { RevenueTab } from "./revenue-tab";
-import { QuestToast, QuestsTab } from "./quests-tab";
+import { QuestToast } from "./quests-tab";
+import { BoardShell, TRAFFIC_TABS } from "./shell";
+import { TrafficTab } from "./traffic";
 
-type Tab = "goal" | "revenue" | "funnel" | "user" | "journey" | "quests";
-const TABS: { id: Tab; label: string }[] = [
+// The shared traffic tabs first (same as the public dashboard and the landing
+// demo), then the private ones.
+export const PRIVATE_TABS = [
+  ...TRAFFIC_TABS,
   { id: "goal", label: "Goal" },
-  { id: "revenue", label: "Revenue" },
   { id: "funnel", label: "Funnel" },
   { id: "user", label: "User" },
   { id: "journey", label: "Journey" },
-  { id: "quests", label: "Quests" },
-];
+] as const;
+export type BoardTab = (typeof PRIVATE_TABS)[number]["id"];
+
+// The search box's placeholder per tab (null: no search).
+export function searchPlaceholder(tab: BoardTab): string | null {
+  if (tab === "funnel") return null;
+  return tab === "goal" ? "Search goals" : "Search";
+}
 
 // Board sits under the overview chart: goals over time, a funnel, and, for
 // sites that show single visitors, the visitor list and who reached a goal.
 export function Board({ site, query }: { site: Site; query: string }) {
-  const [tab, setTab] = useState<Tab>("goal");
+  const [tab, setTab] = useState<BoardTab>("sources");
+  const { addFilter } = useStatsParams();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const perVisitor = site.k_threshold <= 1;
@@ -70,52 +91,22 @@ export function Board({ site, query }: { site: Site; query: string }) {
   }, [perVisitor, qc, site.id, query]);
 
   return (
-    <Card className="rounded-3xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2 max-sm:w-full">
-          <div
-            role="tablist"
-            aria-label="Board"
-            className="flex max-w-full overflow-x-auto rounded-xl border border-border bg-surface-2/60 p-1 [scrollbar-width:none] max-sm:w-full [&::-webkit-scrollbar]:hidden"
-          >
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                role="tab"
-                aria-selected={tab === t.id}
-                onClick={() => {
-                  setTab(t.id);
-                  setSearch("");
-                }}
-                className={cx(
-                  "shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors max-sm:flex-1 sm:px-3",
-                  tab === t.id ? "bg-surface text-text shadow-sm ring-1 ring-border" : "text-muted hover:text-text",
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        {tab !== "funnel" && tab !== "quests" && (
-          <label className="relative max-sm:w-full">
-            <span className="sr-only">Search</span>
-            <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted">
-              <path d="M11 19a8 8 0 100-16 8 8 0 000 16zm10 2l-4.3-4.3" strokeLinecap="round" />
-            </svg>
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={tab === "goal" ? "Search goals" : "Search"}
-              className="h-9 w-full rounded-xl sm:w-48 border border-border bg-surface-2/60 pr-3 pl-9 text-sm outline-none placeholder:text-muted focus:border-accent"
-            />
-          </label>
-        )}
-      </div>
-
+    <BoardShell
+      label="Board"
+      tabs={[...PRIVATE_TABS]}
+      tab={tab}
+      onTab={setTab}
+      search={search}
+      onSearch={setSearch}
+      searchPlaceholder={searchPlaceholder(tab)}
+    >
+      {tab === "sources" && <TrafficTab siteId={site.id} query={query} kind="source" search={search} onSelect={(v) => addFilter("source", v)} />}
+      {tab === "pages" && <TrafficTab siteId={site.id} query={query} kind="page" search={search} onSelect={(v) => addFilter("page", v)} />}
+      {tab === "countries" && (
+        <TrafficTab siteId={site.id} query={query} kind="country" search={search} onSelect={(v) => addFilter("country", v)} />
+      )}
+      {tab === "devices" && <TrafficTab siteId={site.id} query={query} kind="device" search={search} onSelect={(v) => addFilter("device", v)} />}
       {tab === "goal" && <GoalTab site={site} query={query} search={search} />}
-      {tab === "quests" && <QuestsTab site={site} />}
       {tab === "revenue" && <RevenueTab siteId={site.id} query={query} search={search} currency={site.currency} />}
       {tab === "funnel" && <FunnelTab siteId={site.id} query={query} />}
       {tab === "user" &&
@@ -132,7 +123,7 @@ export function Board({ site, query }: { site: Site; query: string }) {
         ))}
       {open && <PersonSheet site={site} query={query} personKey={open} onClose={() => setOpen(null)} />}
       <QuestToast siteId={site.id} />
-    </Card>
+    </BoardShell>
   );
 }
 
@@ -167,21 +158,12 @@ function GoalTab({ site, query, search }: { site: Site; query: string; search: s
     enabled: !!series.error,
   });
   const fallback = !!series.error;
-  const [picked, setPicked] = useState<string | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
   const all = useMemo(() => {
     const list: GoalSeries[] = fallback
       ? (totals.data?.goals ?? []).map((g) => ({ id: g.id, name: g.name, kind: g.kind, visitors: g.visitors, points: [] }))
       : (series.data?.goals ?? []);
     return [...list].sort((a, b) => (b.visitors ?? -1) - (a.visitors ?? -1));
   }, [fallback, series.data, totals.data]);
-  const colorOf = (id: string) => {
-    const i = all.findIndex((g) => g.id === id);
-    return i >= 0 && i < GOAL_COLORS.length ? GOAL_COLORS[i] : null;
-  };
-  const shown = all.filter((g) => g.name.toLowerCase().includes(search.trim().toLowerCase()));
-  const max = Math.max(1, ...all.map((g) => g.visitors ?? 0));
-
   if (series.isPending || (fallback && totals.isPending)) return <Spinner />;
   if (fallback && totals.error) return <Empty>Couldn&rsquo;t load goals: {totals.error.message}</Empty>;
   if (all.length === 0)
@@ -194,14 +176,41 @@ function GoalTab({ site, query, search }: { site: Site; query: string; search: s
         to track signups, purchases or any page.
       </Empty>
     );
+  return <GoalPanel goals={all} timezone={site.timezone} search={search} noChart={fallback} fading={series.isPlaceholderData} />;
+}
+
+// GoalPanel draws the goals chart and ranked list from data (the landing
+// page demo passes sample goals). goals must be sorted, most reached first.
+export function GoalPanel({
+  goals: all,
+  timezone,
+  search,
+  noChart,
+  fading,
+}: {
+  goals: GoalSeries[];
+  timezone: string;
+  search: string;
+  noChart?: boolean;
+  fading?: boolean;
+}) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const colorOf = (id: string) => {
+    const i = all.findIndex((g) => g.id === id);
+    return i >= 0 && i < GOAL_COLORS.length ? GOAL_COLORS[i] : null;
+  };
+  const shown = all.filter((g) => g.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const max = Math.max(1, ...all.map((g) => g.visitors ?? 0));
+
   return (
-    <div className={cx("grid gap-4 lg:grid-cols-[1fr_22rem]", series.isPlaceholderData && "opacity-60")}>
-      {fallback ? (
+    <div className={cx("grid gap-4 lg:grid-cols-[1fr_22rem]", fading && "opacity-60")}>
+      {noChart ? (
         <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-dashed border-border px-6 text-center text-sm text-muted">
           The daily goal chart needs the latest API version. Totals are shown on the right.
         </div>
       ) : (
-        <GoalLinesChart goals={shown} colorOf={colorOf} highlight={hovered ?? picked} timezone={site.timezone} />
+        <GoalLinesChart goals={shown} colorOf={colorOf} highlight={hovered ?? picked} timezone={timezone} />
       )}
       <ul className="flex max-h-[300px] flex-col gap-1.5 overflow-y-auto rounded-2xl border border-border bg-surface-2/40 p-2">
         {shown.map((g) => {
@@ -243,7 +252,7 @@ function GoalTab({ site, query, search }: { site: Site; query: string; search: s
 
 // --- Funnel ---
 
-function Picker<T extends string>({
+export function Picker<T extends string>({
   label,
   value,
   options,
@@ -288,21 +297,26 @@ function FunnelTab({ siteId, query }: { siteId: string; query: string }) {
         to see where visitors drop off.
       </Empty>
     );
-  const steps = stats.data?.steps ?? [];
+  return (
+    <FunnelPanel
+      steps={stats.data?.steps ?? []}
+      loading={stats.isPending}
+      fading={stats.isPlaceholderData}
+      picker={<Picker label="Funnel" value={current} options={funnels.data.map((f) => ({ value: f.id, label: f.name }))} onChange={setId} />}
+    />
+  );
+}
+
+// FunnelPanel draws a funnel from its steps, with the picker passed in.
+export function FunnelPanel({ steps, picker, loading, fading }: { steps: FunnelStep[]; picker: ReactNode; loading?: boolean; fading?: boolean }) {
   const last = steps[steps.length - 1];
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Picker label="Funnel" value={current} options={funnels.data.map((f) => ({ value: f.id, label: f.name }))} onChange={setId} />
-        {last?.rate != null && (
-          <p className="text-right text-sm font-semibold">
-            {(last.rate * 100).toFixed(1)}% conversion rate
-          </p>
-        )}
+        {picker}
+        {last?.rate != null && <p className="text-right text-sm font-semibold">{(last.rate * 100).toFixed(1)}% conversion rate</p>}
       </div>
-      <div className={cx("transition-opacity", stats.isPlaceholderData && "opacity-60")}>
-        {stats.isPending ? <Spinner /> : <FunnelFlow steps={steps} />}
-      </div>
+      <div className={cx("transition-opacity", fading && "opacity-60")}>{loading ? <Spinner /> : <FunnelFlow steps={steps} />}</div>
     </div>
   );
 }
@@ -320,19 +334,69 @@ function UserTab({ site, query, search, onOpen }: { site: Site; query: string; s
   const columns = ["Visitor", "Source", "Spent", "Last seen"];
   if (people.isPending) return <SkeletonTable columns={columns} />;
   if (!people.data?.enabled) return <PerVisitorOff siteId={site.id} />;
-  const list = (people.data.people ?? []).filter((p) => matches(p, search));
-  const currency = people.data.currency ?? site.currency;
   return (
-    <PeopleTable
+    <PeopleList
+      kind="user"
+      people={people.data.people ?? []}
+      search={search}
+      currency={people.data.currency ?? site.currency}
+      timezone={site.timezone}
       loading={people.isPlaceholderData}
-      columns={columns}
-      empty="No visitors in this period."
-      people={list}
-      render={(p) => [
+      onOpen={onOpen}
+    />
+  );
+}
+
+// PeopleList is the visitor table: "user" lists visitors, "journey" lists
+// those who reached a goal. The landing page demo passes sample people and no
+// onOpen (no timeline there).
+export function PeopleList({
+  kind,
+  people,
+  search,
+  currency,
+  timezone,
+  loading,
+  onOpen,
+}: {
+  kind: "user" | "journey";
+  people: Person[];
+  search: string;
+  currency: string;
+  timezone: string;
+  loading?: boolean;
+  onOpen?: (key: string) => void;
+}) {
+  const list = people.filter((p) => matches(p, search));
+  const spent = (p: Person) => <span className="tabular-nums">{p.spent ? fmtMoney(p.spent, currency) : "–"}</span>;
+  if (kind === "user")
+    return (
+      <PeopleTable
+        loading={!!loading}
+        columns={["Visitor", "Source", "Spent", "Last seen"]}
+        empty="No visitors in this period."
+        people={list}
+        render={(p) => [
           <Who key="who" p={p} />,
           <Source key="src" source={p.source} />,
-          <span key="spent" className="tabular-nums">{p.spent ? fmtMoney(p.spent, currency) : "–"}</span>,
-          <When key="when" iso={p.last_seen} timezone={site.timezone} active={p.active} />,
+          <span key="spent">{spent(p)}</span>,
+          <When key="when" iso={p.last_seen} timezone={timezone} active={p.active} />,
+        ]}
+        onOpen={onOpen}
+      />
+    );
+  return (
+    <PeopleTable
+      loading={!!loading}
+      columns={["Visitor", "Source", "Spent", "Time to complete", "Completed at"]}
+      empty="Nobody reached this goal in this period."
+      people={list}
+      render={(p) => [
+        <Who key="who" p={p} />,
+        <Source key="src" source={p.source} />,
+        <span key="spent">{spent(p)}</span>,
+        <span key="ttc">{p.completed_at ? humanDuration(new Date(p.completed_at).getTime() - new Date(p.first_seen).getTime()) : "–"}</span>,
+        <When key="when" iso={p.completed_at ?? p.last_seen} timezone={timezone} active={p.active} />,
       ]}
       onOpen={onOpen}
     />
@@ -356,8 +420,6 @@ function JourneyTab({ site, query, search, onOpen }: { site: Site; query: string
         to see who reached it and how.
       </Empty>
     );
-  const list = (people.data?.people ?? []).filter((p) => matches(p, search));
-  const currency = people.data?.currency ?? site.currency;
   return (
     <div className="flex flex-col gap-3">
       <Picker label="Goal" value={current} options={goals.data.map((g) => ({ value: g.id, label: g.name }))} onChange={setId} />
@@ -366,18 +428,13 @@ function JourneyTab({ site, query, search, onOpen }: { site: Site; query: string
       ) : people.data && !people.data.enabled ? (
         <PerVisitorOff siteId={site.id} />
       ) : (
-        <PeopleTable
+        <PeopleList
+          kind="journey"
+          people={people.data?.people ?? []}
+          search={search}
+          currency={people.data?.currency ?? site.currency}
+          timezone={site.timezone}
           loading={people.isPlaceholderData}
-          columns={columns}
-          empty="Nobody reached this goal in this period."
-          people={list}
-          render={(p) => [
-              <Who key="who" p={p} />,
-              <Source key="src" source={p.source} />,
-              <span key="spent" className="tabular-nums">{p.spent ? fmtMoney(p.spent, currency) : "–"}</span>,
-              <span key="ttc">{p.completed_at ? humanDuration(new Date(p.completed_at).getTime() - new Date(p.first_seen).getTime()) : "–"}</span>,
-              <When key="when" iso={p.completed_at ?? p.last_seen} timezone={site.timezone} active={p.active} />,
-          ]}
           onOpen={onOpen}
         />
       )}
@@ -402,7 +459,7 @@ function PeopleTable({
   render: (p: Person) => ReactNode[];
   empty: string;
   loading: boolean;
-  onOpen: (key: string) => void;
+  onOpen?: (key: string) => void;
 }) {
   const [shown, setShown] = useState(PAGE);
   if (people.length === 0) return <Empty>{empty}</Empty>;
@@ -428,10 +485,13 @@ function PeopleTable({
           {rows.map(({ person, cells }) => (
             <tr
               key={person.key}
-              tabIndex={0}
-              onClick={() => onOpen(person.key)}
-              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(person.key))}
-              className="cursor-pointer border-t border-border/60 hover:bg-surface-2/60 focus-visible:bg-surface-2/60 focus-visible:outline-none"
+              tabIndex={onOpen ? 0 : undefined}
+              onClick={onOpen && (() => onOpen(person.key))}
+              onKeyDown={onOpen && ((e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(person.key)))}
+              className={cx(
+                "border-t border-border/60",
+                onOpen && "cursor-pointer hover:bg-surface-2/60 focus-visible:bg-surface-2/60 focus-visible:outline-none",
+              )}
             >
               {cells.map((c, i) => (
                 <td

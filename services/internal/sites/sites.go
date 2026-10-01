@@ -46,8 +46,10 @@ type Site struct {
 	AIEnabled          bool      `json:"ai_enabled"`
 	// ShareToken is the secret in the public dashboard link; nil when the
 	// site isn't shared. Only returned to members.
-	ShareToken   *string   `json:"share_token"`
-	ShareRevenue bool      `json:"share_revenue"`
+	ShareToken   *string `json:"share_token"`
+	ShareRevenue bool    `json:"share_revenue"`
+	// BadgeEnabled serves the public live badge (people online now).
+	BadgeEnabled bool      `json:"badge_enabled"`
 	CreatedAt    time.Time `json:"created_at"`
 }
 
@@ -157,14 +159,14 @@ func newPublicID() string {
 
 const siteColumns = `s.id, s.organization_id, s.public_id, s.name, s.timezone, s.currency, s.identity_mode,
 	s.first_party_ttl_days, s.k_threshold, s.raw_retention_days, s.agg_retention_months, s.respect_gpc,
-	s.vitals_enabled, s.ai_enabled, s.share_token, s.share_revenue, s.created_at,
+	s.vitals_enabled, s.ai_enabled, s.share_token, s.share_revenue, s.badge_enabled, s.created_at,
 	COALESCE((SELECT array_agg(d.hostname ORDER BY d.created_at, d.hostname) FROM site_domains d WHERE d.site_id = s.id), '{}')`
 
 func scanSite(row pgx.Row) (Site, error) {
 	var st Site
 	err := row.Scan(&st.ID, &st.OrgID, &st.PublicID, &st.Name, &st.Timezone, &st.Currency, &st.IdentityMode,
 		&st.FirstPartyTTLDays, &st.KThreshold, &st.RawRetentionDays, &st.AggRetentionMonths, &st.RespectGPC,
-		&st.VitalsEnabled, &st.AIEnabled, &st.ShareToken, &st.ShareRevenue, &st.CreatedAt, &st.Domains)
+		&st.VitalsEnabled, &st.AIEnabled, &st.ShareToken, &st.ShareRevenue, &st.BadgeEnabled, &st.CreatedAt, &st.Domains)
 	return st, err
 }
 
@@ -186,6 +188,20 @@ func (s *Service) ByShareToken(ctx context.Context, token string) (Site, error) 
 	}
 	st, err := scanSite(s.pool.QueryRow(ctx, `SELECT `+siteColumns+` FROM sites s
 		WHERE s.share_token = $1 AND s.deleted_at IS NULL`, token))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Site{}, httpx.ErrNotFound
+	}
+	return st, err
+}
+
+// ByBadge returns the site for a live badge, by its public site ID, only if
+// the owner turned the badge on.
+func (s *Service) ByBadge(ctx context.Context, publicID string) (Site, error) {
+	if len(publicID) < 8 || len(publicID) > 32 {
+		return Site{}, httpx.ErrNotFound
+	}
+	st, err := scanSite(s.pool.QueryRow(ctx, `SELECT `+siteColumns+` FROM sites s
+		WHERE s.public_id = $1 AND s.badge_enabled AND s.deleted_at IS NULL`, publicID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Site{}, httpx.ErrNotFound
 	}
@@ -262,6 +278,7 @@ type UpdateInput struct {
 	RespectGPC         *bool   `json:"respect_gpc"`
 	VitalsEnabled      *bool   `json:"vitals_enabled"`
 	AIEnabled          *bool   `json:"ai_enabled"`
+	BadgeEnabled       *bool   `json:"badge_enabled"`
 }
 
 func (in UpdateInput) validate() map[string]string {
@@ -316,10 +333,12 @@ func (s *Service) Update(ctx context.Context, sc tenant.Scope, in UpdateInput) (
 				respect_gpc          = COALESCE($11, respect_gpc),
 				vitals_enabled       = COALESCE($12, vitals_enabled),
 				ai_enabled           = COALESCE($13, ai_enabled),
+				badge_enabled        = COALESCE($14, badge_enabled),
 				updated_at           = now()
 			WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 			sc.SiteID, sc.OrgID, in.Name, in.Timezone, in.Currency, in.IdentityMode, in.FirstPartyTTLDays,
-			in.KThreshold, in.RawRetentionDays, in.AggRetentionMonths, in.RespectGPC, in.VitalsEnabled, in.AIEnabled)
+			in.KThreshold, in.RawRetentionDays, in.AggRetentionMonths, in.RespectGPC, in.VitalsEnabled, in.AIEnabled,
+			in.BadgeEnabled)
 		if err != nil {
 			return err
 		}

@@ -8,6 +8,7 @@ import { LandingGlobe } from "./landing-globe";
 import { LandingPricing } from "./landing-pricing";
 import { LandingSteps } from "./landing-steps";
 import { LandingDemo } from "./landing-demo";
+import { LandingEngage } from "./landing-engage";
 import { AccountDeletedNotice } from "./landing-notice";
 import { SHOW_PRICING } from "@/lib/plans";
 import { FAQ } from "@/lib/faq";
@@ -30,7 +31,7 @@ function Eyebrow({ children }: { children: ReactNode }) {
 const FEATURES: { title: string; body: string; icon: string; tone: string }[] = [
   {
     title: "Revenue attribution",
-    body: "See which sources, campaigns and pages bring paying customers.",
+    body: "See which sources, campaigns and pages bring paying customers, from Stripe or in-app purchases via RevenueCat.",
     icon: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
     tone: "bg-good/10 text-good",
   },
@@ -231,6 +232,18 @@ export default function Home() {
                 </div>
               ))}
             </div>
+          </div>
+        </section>
+
+        {/* Engagement features */}
+        <section id="fun" className="scroll-mt-20 border-t border-border/70 bg-surface-2/50 py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto mb-12 max-w-2xl space-y-2 text-center">
+              <Eyebrow>Stay in the loop</Eyebrow>
+              <h2 className="text-3xl font-extrabold tracking-tight">Analytics you&rsquo;ll actually want to open</h2>
+              <p className="text-sm text-muted">Small rewards and friendly competition that keep you, and your team, close to your numbers.</p>
+            </div>
+            <LandingEngage />
           </div>
         </section>
 

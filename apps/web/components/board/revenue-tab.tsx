@@ -42,9 +42,34 @@ export function RevenueTable({ siteId, query, search, currency }: { siteId: stri
   const { addFilter } = useStatsParams();
   if (!data.data) return <Spinner />;
   if (data.data.suppressed) return <NotEnoughData />;
+  return (
+    <RevenueRows
+      rows={data.data.rows}
+      currency={currency}
+      search={search}
+      onSelect={(v) => addFilter("source", v)}
+      fading={data.isPlaceholderData}
+    />
+  );
+}
 
+// RevenueRows draws the revenue-by-source table from rows (the landing page
+// demo passes sample rows).
+export function RevenueRows({
+  rows: all,
+  currency,
+  search,
+  onSelect,
+  fading,
+}: {
+  rows: RevenueRow[];
+  currency: string;
+  search: string;
+  onSelect: (source: string) => void;
+  fading?: boolean;
+}) {
   const s = search.trim().toLowerCase();
-  const rows = data.data.rows.filter((r) => !s || (r.value || "Direct").toLowerCase().includes(s));
+  const rows = all.filter((r) => !s || (r.value || "Direct").toLowerCase().includes(s));
   const max = Math.max(1, ...rows.map((r) => r.revenue));
   if (rows.length === 0) return <p className="px-6 py-14 text-center text-sm text-muted">No revenue in this period.</p>;
 
@@ -52,7 +77,7 @@ export function RevenueTable({ siteId, query, search, currency }: { siteId: stri
   const conv = (r: RevenueRow) => (r.visitors ? fmtPct(r.customers / r.visitors) : "–");
 
   return (
-    <div className={cx("overflow-x-auto transition-opacity", data.isPlaceholderData && "opacity-60")}>
+    <div className={cx("overflow-x-auto transition-opacity", fading && "opacity-60")}>
       <table className="w-full text-sm sm:min-w-[640px]">
         <thead>
           <tr className="text-left text-xs text-muted">
@@ -72,8 +97,8 @@ export function RevenueTable({ siteId, query, search, currency }: { siteId: stri
                 key={name}
                 tabIndex={0}
                 title="Filter the dashboard by this source"
-                onClick={() => addFilter("source", r.value || "Direct")}
-                onKeyDown={(e) => e.key === "Enter" && addFilter("source", r.value || "Direct")}
+                onClick={() => onSelect(r.value || "Direct")}
+                onKeyDown={(e) => e.key === "Enter" && onSelect(r.value || "Direct")}
                 className="cursor-pointer border-t border-border/60 hover:bg-surface-2/60 focus-visible:bg-surface-2/60 focus-visible:outline-none"
               >
                 <td className="relative px-3 py-2.5">

@@ -10,6 +10,7 @@ import { ExportSection } from "@/components/settings/export-section";
 import { GoalsSection } from "@/components/settings/goals-section";
 import { StripeBody } from "@/components/settings/stripe-section";
 import { RevenueCatBody } from "@/components/settings/revenuecat-section";
+import { LiveBadgeSection } from "@/components/settings/live-badge-section";
 import { InstallSnippet } from "@/components/snippet";
 import { Alert, Button, Card, Field, Input, Spinner, cx } from "@/components/ui";
 import { api, type Site } from "@/lib/api";
@@ -113,6 +114,7 @@ function Settings() {
             <OwnVisitsSection site={site.data} />
             <PrivacySection site={site.data} disabled={!canEdit} />
             <ShareSection site={site.data} disabled={!canEdit} />
+            <LiveBadgeSection site={site.data} disabled={!canEdit} />
             {canEdit && <DangerZone site={site.data} />}
           </>
         )}

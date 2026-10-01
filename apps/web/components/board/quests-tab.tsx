@@ -1,11 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BadgeMedal } from "@/components/badges/badge";
-import { Spinner, cx } from "@/components/ui";
-import type { Site } from "@/lib/api";
-import { QUEST_COPY, TRACKS, useMilestones, type Quest } from "@/lib/milestones";
+import { QUEST_COPY, useMilestones, type Quest } from "@/lib/milestones";
 import { fmtInt, fmtMoney, fmtPct } from "@/lib/stats";
 
 export function fmtQuestValue(q: Quest, v: number, currency: string) {
@@ -37,89 +34,6 @@ export function ProgressRing({ value, size = 44, color = "var(--accent)", childr
       </svg>
       <span className="absolute inset-0 flex items-center justify-center">{children}</span>
     </span>
-  );
-}
-
-export function QuestsTab({ site }: { site: Site }) {
-  const m = useMilestones(site.id);
-  if (m.isPending) return <Spinner />;
-  if (m.error) return <p className="px-6 py-14 text-center text-sm text-muted">Couldn&rsquo;t load quests: {m.error.message}</p>;
-  const { quests, level, done, total, currency } = m.data;
-  const href = (key: string) => {
-    if (key === "teammate") return `/app/orgs/${site.organization_id}/members`;
-    const h = QUEST_COPY[key]?.href;
-    return h ? `/app/sites/${site.id}${h}` : null;
-  };
-
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-4 rounded-2xl border border-border bg-surface-2/50 p-4">
-        <ProgressRing value={done / total} size={56}>
-          <span className="text-sm font-bold">{level}</span>
-        </ProgressRing>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">Level {level}</p>
-          <p className="text-sm text-muted">
-            {done} of {total} quests done.{" "}
-            {done < total ? "Each two quests earn a level." : "Every quest complete. Impressive!"}
-          </p>
-        </div>
-        <Link href={`/app/sites/${site.id}/badges`} className="shrink-0 text-sm font-semibold text-accent hover:underline">
-          All badges →
-        </Link>
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-3">
-        {TRACKS.map((t) => {
-          const list = quests.filter((q) => q.track === t.id);
-          return (
-            <section key={t.id} className="flex flex-col gap-2">
-              <div className="flex items-baseline justify-between px-1">
-                <h3 className="text-sm font-semibold">{t.title}</h3>
-                <span className="text-xs text-muted tabular-nums">
-                  {list.filter((q) => q.earned_at).length}/{list.length}
-                </span>
-              </div>
-              <ul className="flex flex-col gap-2">
-                {list.map((q) => {
-                  const copy = QUEST_COPY[q.key] ?? { title: q.key, how: "" };
-                  const link = href(q.key);
-                  return (
-                    <li
-                      key={q.key}
-                      className={cx(
-                        "flex items-center gap-3 rounded-xl border p-3",
-                        q.earned_at ? "border-border bg-surface" : "border-border/60 bg-surface-2/40",
-                      )}
-                    >
-                      <BadgeMedal questKey={q.key} track={q.track} earned={!!q.earned_at} size={44} className="shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <p className={cx("text-sm font-semibold", !q.earned_at && "text-text/80")}>{copy.title}</p>
-                        <p className="text-xs text-muted">{copy.how}</p>
-                        {!q.earned_at && q.unit !== "done" && (
-                          <p className="mt-1 text-xs font-medium tabular-nums">
-                            {fmtQuestValue(q, q.progress, currency)} <span className="text-muted">/ {fmtQuestValue(q, q.target, currency)}</span>
-                          </p>
-                        )}
-                      </div>
-                      {q.earned_at ? (
-                        <span className="shrink-0 text-[11px] text-muted">
-                          {new Date(q.earned_at).toLocaleDateString("en", { month: "short", day: "numeric" })}
-                        </span>
-                      ) : link ? (
-                        <Link href={link} className="shrink-0 text-xs font-semibold text-accent hover:underline">
-                          Do it →
-                        </Link>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 

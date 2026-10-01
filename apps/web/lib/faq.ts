@@ -40,6 +40,14 @@ export const FAQ: { q: string; a: string }[] = [
     a: "Pages viewed, the referring website, UTM campaign tags, country and region, device type, browser and operating system family, scroll depth and custom events you send. It never stores IP addresses, full user-agent strings, full referrer URLs or personal details.",
   },
   {
+    q: "What are badges, Keen Wrapped and Forecast Duel?",
+    a: "Ways to stay close to your numbers. Badges unlock as your site reaches milestones (first visit, 1,000 visitors, first sale…). Keen Wrapped turns your month or year into a shareable story. Forecast Duel lets your team guess each week's visitors and revenue, scored on accuracy, with Keen's own forecast as a rival.",
+  },
+  {
+    q: "Can I show my live visitor count on my site?",
+    a: "Yes, if you choose to. Turn on the live badge in your site settings and embed a small image that shows how many people are on your site right now. It shows only that one number.",
+  },
+  {
     q: "Can I share my stats publicly?",
     a: "Yes. Each site can have a public, read-only dashboard link that anyone can open without an account. You choose whether it includes revenue.",
   },

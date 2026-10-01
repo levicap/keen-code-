@@ -14,6 +14,7 @@ import (
 	"keen/internal/auth"
 	"keen/internal/billing"
 	"keen/internal/config"
+	"keen/internal/forecast"
 	"keen/internal/goals"
 	"keen/internal/httpx"
 	"keen/internal/insights"
@@ -71,6 +72,7 @@ type API struct {
 	cookies   cookieConfig
 	billing   *billing.Service
 	quests    *milestones.Service
+	forecasts *forecast.Service
 	google    *auth.Google
 	hasher    *ratelimit.KeyHasher
 	rt        *router
@@ -97,6 +99,7 @@ func New(d Deps) *API {
 		apiKeys:   d.APIKeys,
 		billing:   d.Billing,
 		quests:    &milestones.Service{Pool: d.Pool, Analytics: d.Analytics, Now: time.Now},
+		forecasts: &forecast.Service{Pool: d.Pool, Analytics: d.Analytics, Now: time.Now},
 		aiLimit:   ratelimit.NewMemory(6, 3),
 		refreshes: ratelimit.NewMemory(2, 2),
 		cookies:   cookieConfig{domain: d.Config.CookieDomain, secure: d.Config.CookieSecure, ttl: d.Config.SessionTTL},
@@ -205,6 +208,8 @@ func (a *API) routes() {
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/online/stream", tenant.Viewer, a.statsOnlineStream)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/goals/series", tenant.Viewer, a.statsGoalSeries)
 	rt.site("GET", "/api/v1/sites/{siteID}/milestones", tenant.Viewer, a.siteMilestones)
+	rt.site("GET", "/api/v1/sites/{siteID}/forecast", tenant.Viewer, a.getForecast)
+	rt.site("PUT", "/api/v1/sites/{siteID}/forecast", tenant.Viewer, a.putForecast)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/people", tenant.Viewer, a.statsPeople)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/people/{key}", tenant.Viewer, a.statsPersonTimeline)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/goals/{goalID}/people", tenant.Viewer, a.statsGoalConverters)
@@ -223,6 +228,7 @@ func (a *API) routes() {
 
 	// Public dashboards (read-only share links)
 	rt.site("PUT", "/api/v1/sites/{siteID}/share", tenant.Admin, a.gate(billing.Share, a.setShare))
+	rt.public("GET", "/api/v1/badge/{file}", a.liveBadge)
 	rt.shared(a, "/api/v1/share/{token}", false, a.shareInfo)
 	rt.shared(a, "/api/v1/share/{token}/stats/overview", false, a.statsOverview)
 	rt.shared(a, "/api/v1/share/{token}/stats/timeseries", false, a.statsTimeseries)

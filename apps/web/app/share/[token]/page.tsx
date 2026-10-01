@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarList } from "@/components/bar-list";
+import { BoardShell, TRAFFIC_TABS } from "@/components/board/shell";
+import { TrafficTab } from "@/components/board/traffic";
 import { RevenueTable } from "@/components/board/revenue-tab";
 import { Metric } from "@/components/overview/metric";
 import { StatsToolbar } from "@/components/stats-toolbar";
@@ -14,21 +15,16 @@ import { ApiError, api } from "@/lib/api";
 import { useOnline } from "@/lib/realtime";
 import {
   StatsBaseProvider,
-  countryName,
   fmtDuration,
   fmtInt,
   fmtMoney,
   fmtPct,
-  useBreakdown,
   useOverview,
-  usePages,
   useRevenue,
   useRevenueSeries,
   useStatsParams,
   useTimeseries,
-  type Dimension,
 } from "@/lib/stats";
-import { Flag } from "@/components/flag";
 
 // A site's public dashboard: read-only, no account needed. The API behind
 // /api/v1/share/<token> serves traffic reports (revenue if the owner opted
@@ -219,109 +215,21 @@ function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
   );
 }
 
-type Tab = "sources" | "pages" | "countries" | "devices" | "revenue";
-
-// PublicBoard mirrors the site dashboard's board with the reports a public
-// link may show: traffic breakdowns, and revenue by source when shared.
-// Goals, funnels and single visitors stay private.
+// PublicBoard is the site dashboard's board with only the shared tabs:
+// traffic, and revenue by source when the owner shares revenue. Goals,
+// funnels and single visitors stay private.
 function PublicBoard({ token, query, info, currency }: { token: string; query: string; info: ShareInfo; currency: string }) {
-  const [tab, setTab] = useState<Tab>("sources");
+  const [tab, setTab] = useState<(typeof TRAFFIC_TABS)[number]["id"]>("sources");
+  const [search, setSearch] = useState("");
   const { addFilter } = useStatsParams();
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "sources", label: "Sources" },
-    ...(info.revenue ? [{ id: "revenue" as Tab, label: "Revenue" }] : []),
-    { id: "pages", label: "Pages" },
-    { id: "countries", label: "Countries" },
-    { id: "devices", label: "Devices" },
-  ];
+  const tabs = TRAFFIC_TABS.filter((t) => t.id !== "revenue" || info.revenue);
   return (
-    <Card className="rounded-3xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] sm:p-5">
-      <div
-        role="tablist"
-        aria-label="Reports"
-        className="mb-4 flex w-fit max-w-full overflow-x-auto rounded-xl border border-border bg-surface-2/60 p-1 [scrollbar-width:none] max-sm:w-full [&::-webkit-scrollbar]:hidden"
-      >
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={cx(
-              "shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors max-sm:flex-1 sm:px-3",
-              tab === t.id ? "bg-surface text-text shadow-sm ring-1 ring-border" : "text-muted hover:text-text",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      {tab === "sources" && <DimList token={token} query={query} dim="source" icon="source" onSelect={(v) => addFilter("source", v)} />}
-      {tab === "revenue" && <RevenueTable siteId={token} query={query} search="" currency={currency} />}
-      {tab === "pages" && <PagesList token={token} query={query} onSelect={(v) => addFilter("page", v)} />}
-      {tab === "countries" && (
-        <DimList
-          token={token}
-          query={query}
-          dim="country"
-          onSelect={(v) => addFilter("country", v)}
-          label={(v) => (
-            <span className="inline-flex items-center gap-2">
-              <Flag code={v} />
-              {countryName(v)}
-            </span>
-          )}
-        />
-      )}
-      {tab === "devices" && (
-        <DimList
-          token={token}
-          query={query}
-          dim="device"
-          icon="device"
-          onSelect={(v) => addFilter("device", v)}
-          label={(v) => v.charAt(0).toUpperCase() + v.slice(1)}
-        />
-      )}
-    </Card>
-  );
-}
-
-function DimList({
-  token,
-  query,
-  dim,
-  icon,
-  label,
-  onSelect,
-}: {
-  token: string;
-  query: string;
-  dim: Dimension;
-  icon?: "source" | "device";
-  label?: (v: string) => ReactNode;
-  onSelect: (v: string) => void;
-}) {
-  const b = useBreakdown(token, dim, query, 10);
-  if (!b.data) return <Spinner />;
-  return (
-    <div className={cx("transition-opacity", b.isPlaceholderData && "opacity-60")}>
-      <BarList
-        data={b.data}
-        icon={icon}
-        renderLabel={label ? (r) => label(r.value) : undefined}
-        onSelect={(r) => r.value && onSelect(r.value)}
-      />
-    </div>
-  );
-}
-
-function PagesList({ token, query, onSelect }: { token: string; query: string; onSelect: (v: string) => void }) {
-  const p = usePages(token, query, 10);
-  if (!p.data) return <Spinner />;
-  return (
-    <div className={cx("transition-opacity", p.isPlaceholderData && "opacity-60")}>
-      <BarList data={p.data} onSelect={(r) => r.value && onSelect(r.value)} />
-    </div>
+    <BoardShell label="Reports" tabs={[...tabs]} tab={tab} onTab={setTab} search={search} onSearch={setSearch} searchPlaceholder="Search">
+      {tab === "sources" && <TrafficTab siteId={token} query={query} kind="source" search={search} onSelect={(v) => addFilter("source", v)} />}
+      {tab === "revenue" && <RevenueTable siteId={token} query={query} search={search} currency={currency} />}
+      {tab === "pages" && <TrafficTab siteId={token} query={query} kind="page" search={search} onSelect={(v) => addFilter("page", v)} />}
+      {tab === "countries" && <TrafficTab siteId={token} query={query} kind="country" search={search} onSelect={(v) => addFilter("country", v)} />}
+      {tab === "devices" && <TrafficTab siteId={token} query={query} kind="device" search={search} onSelect={(v) => addFilter("device", v)} />}
+    </BoardShell>
   );
 }

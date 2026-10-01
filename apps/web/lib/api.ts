@@ -87,6 +87,7 @@ export type Site = {
   ai_enabled: boolean;
   share_token: string | null; // public dashboard link secret; null when not shared
   share_revenue: boolean;
+  badge_enabled: boolean; // public live badge (people online now)
   created_at: string;
 };
 

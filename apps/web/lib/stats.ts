@@ -112,8 +112,8 @@ function useStat<T>(siteId: string, path: string, query: string, opts: { refetch
 
 export const useOverview = (siteId: string, q: string) => useStat<Overview>(siteId, "stats/overview", q);
 export const useTimeseries = (siteId: string, q: string) => useStat<Timeseries>(siteId, "stats/timeseries", q);
-export const useBreakdown = (siteId: string, dim: Dimension, q: string, limit = 10) =>
-  useStat<Breakdown>(siteId, `stats/breakdown/${dim}`, `${q}&limit=${limit}`);
+export const useBreakdown = (siteId: string, dim: Dimension, q: string, limit = 10, enabled = true) =>
+  useStat<Breakdown>(siteId, `stats/breakdown/${dim}`, `${q}&limit=${limit}`, { enabled });
 export type LiveVisit = {
   key: string;
   country: string;
@@ -133,8 +133,8 @@ export const useLiveVisits = (siteId: string) =>
 // A realtime snapshot, polled (the dashboard itself uses the live stream).
 export const useRealtimeSnapshot = (siteId: string) =>
   useStat<Realtime>(siteId, "stats/realtime", "", { refetchInterval: 5_000 });
-export const usePages = (siteId: string, q: string, limit = 25) =>
-  useStat<Breakdown<PageRow>>(siteId, "stats/pages", `${q}&limit=${limit}`);
+export const usePages = (siteId: string, q: string, limit = 25, enabled = true) =>
+  useStat<Breakdown<PageRow>>(siteId, "stats/pages", `${q}&limit=${limit}`, { enabled });
 export const useInstallStatus = (siteId: string, poll: boolean) =>
   useStat<{ has_events: boolean; last_event_at: string | null }>(siteId, "install-status", "", {
     refetchInterval: poll ? 3000 : undefined,
@@ -363,13 +363,26 @@ function moneyFormat(currency: string, compact: boolean) {
   return f;
 }
 
+const wholeFormats = new Map<string, Intl.NumberFormat>();
+function wholeMoneyFormat(currency: string) {
+  let f = wholeFormats.get(currency);
+  if (!f) {
+    f = new Intl.NumberFormat("en", { style: "currency", currency, maximumFractionDigits: 0 });
+    wholeFormats.set(currency, f);
+  }
+  return f;
+}
+
 // fmtMoney formats an amount in minor units (cents), honouring zero-decimal
 // currencies such as JPY.
 export function fmtMoney(minor: number, currency: string, compact = false) {
   try {
     const digits = moneyFormat(currency, false).resolvedOptions().maximumFractionDigits ?? 2;
     const major = minor / 10 ** digits;
-    return moneyFormat(currency, compact && Math.abs(major) >= 10_000).format(major);
+    if (compact && Math.abs(major) >= 10_000) return moneyFormat(currency, true).format(major);
+    // Headline amounts in the thousands drop the cents ("$7,610").
+    if (compact && Math.abs(major) >= 1_000) return wholeMoneyFormat(currency).format(major);
+    return moneyFormat(currency, false).format(major);
   } catch {
     return `${(minor / 100).toFixed(2)} ${currency}`;
   }

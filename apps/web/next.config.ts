@@ -23,7 +23,8 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${origin(keenHost)}`.trim(),
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
+  // The API serves the live badge image (shown as a preview in settings).
+  `img-src 'self' blob: data: ${origin(apiURL)}`.trim(),
   "font-src 'self'",
   `connect-src 'self' ${origin(apiURL)} ${origin(basemap)} ${origin(keenHost)}`.replace(/\s+/g, " ").trim(),
   "worker-src 'self' blob:",
@@ -51,6 +52,19 @@ const nextConfig: NextConfig = {
   // Trace dependencies from the monorepo root (pnpm workspace).
   outputFileTracingRoot: path.join(__dirname, "../.."),
   poweredByHeader: false,
+  experimental: {
+    // Put the (small) stylesheet in the HTML instead of a separate,
+    // render-blocking request.
+    inlineCss: true,
+  },
+  turbopack: {
+    resolveAlias: {
+      // Drop Next.js's legacy polyfills: every browser in our browserslist
+      // supports what they add. See lib/no-polyfills.js.
+      "../build/polyfills/polyfill-module": "./lib/no-polyfills.js",
+      "next/dist/build/polyfills/polyfill-module": "./lib/no-polyfills.js",
+    },
+  },
   async headers() {
     // The dashboard and account flows are private: keep them out of search
     // results even if a link to them is found.

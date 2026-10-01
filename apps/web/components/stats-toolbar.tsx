@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { DIMENSIONS, PERIODS, countryName, useStatsParams, type Dimension, type Period } from "@/lib/stats";
+import { DIMENSIONS, PERIODS, countryName, useStatsParams, type Dimension } from "@/lib/stats";
 
 // Section titles, keyed by the last path segment of a site page.
 const TITLES: Record<string, string> = {
@@ -18,22 +18,51 @@ const TITLES: Record<string, string> = {
 export function StatsToolbar({ title }: { title?: string }) {
   const { period, filters, setPeriod, removeFilter } = useStatsParams();
   const section = usePathname().split("/").pop() ?? "";
-  const heading = title ?? TITLES[section];
+  return (
+    <ToolbarView
+      title={title ?? TITLES[section]}
+      period={period}
+      periods={PERIODS}
+      onPeriod={setPeriod}
+      filters={(Object.entries(filters) as [Dimension, string][]).map(([dim, value]) => ({
+        dim,
+        label: DIMENSIONS[dim],
+        value: dim === "country" ? countryName(value) : value || "(none)",
+      }))}
+      onRemove={removeFilter}
+    />
+  );
+}
+
+// ToolbarView draws the toolbar from plain values, so the landing page demo
+// shows exactly the same controls.
+export function ToolbarView<P extends string>({
+  title,
+  period,
+  periods,
+  onPeriod,
+  filters,
+  onRemove,
+}: {
+  title?: string;
+  period: P;
+  periods: readonly { value: P; label: string }[];
+  onPeriod: (p: P) => void;
+  filters: { dim: Dimension; label: string; value: string }[];
+  onRemove: (dim: Dimension) => void;
+}) {
   return (
     <div className="mb-6 flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-      {heading ? <h1 className="text-2xl font-bold tracking-tight">{heading}</h1> : <span />}
+      {title ? <h1 className="text-2xl font-bold tracking-tight">{title}</h1> : <span />}
       <div className="flex flex-wrap items-center gap-2">
-        {(Object.entries(filters) as [Dimension, string][]).map(([dim, value]) => (
-          <span
-            key={dim}
-            className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-accent/50 bg-accent-soft pr-1 pl-2.5 text-xs"
-          >
-            <span className="text-muted">{DIMENSIONS[dim]}</span>
-            <span className="max-w-48 truncate font-semibold">{dim === "country" ? countryName(value) : value || "(none)"}</span>
+        {filters.map((f) => (
+          <span key={f.dim} className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-accent/50 bg-accent-soft pr-1 pl-2.5 text-xs">
+            <span className="text-muted">{f.label}</span>
+            <span className="max-w-48 truncate font-semibold">{f.value}</span>
             <button
-              onClick={() => removeFilter(dim)}
+              onClick={() => onRemove(f.dim)}
               className="rounded px-1 text-muted hover:bg-surface hover:text-text"
-              aria-label={`Remove ${DIMENSIONS[dim]} filter`}
+              aria-label={`Remove ${f.label} filter`}
             >
               ✕
             </button>
@@ -46,10 +75,10 @@ export function StatsToolbar({ title }: { title?: string }) {
           <span className="sr-only">Date range</span>
           <select
             value={period}
-            onChange={(e) => setPeriod(e.target.value as Period)}
+            onChange={(e) => onPeriod(e.target.value as P)}
             className="h-full appearance-none bg-transparent pr-7 pl-2 font-medium outline-none"
           >
-            {PERIODS.map((p) => (
+            {periods.map((p) => (
               <option key={p.value} value={p.value}>
                 {p.label}
               </option>

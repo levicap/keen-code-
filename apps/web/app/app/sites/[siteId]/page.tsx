@@ -32,6 +32,7 @@ import {
 import { useOnline } from "@/lib/realtime";
 import { Board } from "@/components/board/board";
 import { Metric } from "@/components/overview/metric";
+import { ForecastDuel } from "@/components/overview/forecast-duel";
 
 export default function SiteOverviewPage() {
   return (
@@ -99,6 +100,7 @@ function Controls({
   setInterval: (i: "day" | "hour" | null) => void;
 }) {
   const { period, filters, setPeriod, removeFilter } = useStatsParams();
+  const { siteId } = useParams<{ siteId: string }>();
   const singleDay = period === "today" || period === "yesterday";
   const current = interval ?? (singleDay ? "hour" : "day");
   return (
@@ -127,6 +129,14 @@ function Controls({
               See installation
             </button>
           </>
+        )}
+        {!waiting && (
+          <Link
+            href={`/app/sites/${siteId}/wrapped`}
+            className="ml-1 inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-xs font-semibold text-accent hover:bg-accent/15"
+          >
+            ✨ Wrapped
+          </Link>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
@@ -337,7 +347,8 @@ function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null 
 
       <Board site={site} query={query} />
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <ForecastDuel siteId={siteId} />
         <GoalsCard siteId={siteId} query={query} />
         <InsightsCard siteId={siteId} timezone={site.timezone} />
       </div>
