@@ -158,3 +158,25 @@ func (u *UsageRecorder) Record(keyHash []byte) {
 		_, _ = u.Pool.Exec(ctx, `UPDATE api_keys SET last_used_at = now() WHERE key_hash = $1`, keyHash)
 	}()
 }
+
+// Resolve returns the site a key belongs to, for callers that read data with
+// a key (the MCP server). Revoked keys and deleted sites are rejected.
+func (s *Service) Resolve(ctx context.Context, key string) (tenant.Scope, []byte, error) {
+	if !LooksLikeKey(key) {
+		return tenant.Scope{}, nil, ErrInvalid
+	}
+	hash := Hash(s.Pepper, key)
+	var sc tenant.Scope
+	err := s.Pool.QueryRow(ctx, `
+		SELECT k.site_id, k.organization_id FROM api_keys k
+		JOIN sites s ON s.id = k.site_id AND s.deleted_at IS NULL
+		WHERE k.key_hash = $1 AND k.revoked_at IS NULL`, hash).Scan(&sc.SiteID, &sc.OrgID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return tenant.Scope{}, nil, ErrInvalid
+	}
+	if err != nil {
+		return tenant.Scope{}, nil, err
+	}
+	sc.Role = tenant.Viewer // keys only ever read through the MCP server
+	return sc, hash, nil
+}

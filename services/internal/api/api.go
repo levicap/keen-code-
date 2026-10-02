@@ -163,6 +163,9 @@ func (a *API) routes() {
 	rt.authed("POST", "/api/v1/auth/logout", a.logout)
 	rt.authed("GET", "/api/v1/auth/me", a.me)
 	rt.public("GET", "/api/v1/auth/session", a.session)
+	// MCP server for AI assistants, authenticated with a site API key.
+	rt.public("POST", "/api/v1/mcp", a.mcp)
+	rt.public("GET", "/api/v1/mcp", a.mcp)
 	rt.authed("DELETE", "/api/v1/auth/me", a.deleteAccount)
 
 	// Billing (per workspace)

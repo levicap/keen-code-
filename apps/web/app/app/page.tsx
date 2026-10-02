@@ -9,7 +9,7 @@ import { BadgeMedal } from "@/components/badges/badge";
 import { Alert, Spinner, cx } from "@/components/ui";
 import type { Site } from "@/lib/api";
 import { useAllSites } from "@/lib/queries";
-import { fmtCompact, useInstallStatus, useTimeseries } from "@/lib/stats";
+import { fmtCompact, useInstallStatus, useOverview, useTimeseries } from "@/lib/stats";
 import { monotonePath } from "@/components/traffic-revenue-chart";
 
 // A new Google sign-up lands on /app?welcome=google: count it once, then drop
@@ -108,9 +108,12 @@ function BadgeStrip({ siteId }: { siteId: string }) {
 // Sparkline: the project's daily visitors over the last 30 days.
 function Sparkline({ siteId }: { siteId: string }) {
   const series = useTimeseries(siteId, "period=30d&interval=day");
+  // Unique visitors over the whole period, as on the dashboard: summing the
+  // daily counts would count a returning visitor once per day.
+  const overview = useOverview(siteId, "period=30d");
   const points = series.data?.points ?? [];
   const values = points.map((p) => p.visitors ?? 0);
-  const total = values.reduce((a, b) => a + b, 0);
+  const total = overview.data?.current.visitors ?? 0;
   const max = Math.max(1, ...values);
   const W = 300;
   const H = 56;
@@ -119,7 +122,7 @@ function Sparkline({ siteId }: { siteId: string }) {
   return (
     <div className="flex items-end gap-3">
       <div className="shrink-0">
-        <p className="text-lg font-bold tracking-tight tabular-nums">{series.data ? fmtCompact(total) : "–"}</p>
+        <p className="text-lg font-bold tracking-tight tabular-nums">{overview.data ? fmtCompact(total) : "–"}</p>
         <p className="text-[11px] text-muted">visitors · 30 days</p>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-14 min-w-0 flex-1" aria-hidden>

@@ -6,25 +6,58 @@ import { Suspense, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { APIKeysSection } from "@/components/settings/api-keys-section";
+import { MCPSection } from "@/components/settings/mcp-section";
 import { ExportSection } from "@/components/settings/export-section";
 import { GoalsSection } from "@/components/settings/goals-section";
 import { StripeBody } from "@/components/settings/stripe-section";
 import { RevenueCatBody } from "@/components/settings/revenuecat-section";
 import { LiveBadgeSection } from "@/components/settings/live-badge-section";
 import { InstallSnippet } from "@/components/snippet";
-import { Alert, Button, Card, Field, Input, Spinner, cx } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  Field,
+  Input,
+  Spinner,
+  cx,
+} from "@/components/ui";
 import { api, type Site } from "@/lib/api";
 import { useSubmit } from "@/lib/forms";
 import { keys, useOrgs, useSite } from "@/lib/queries";
-import { useInstallStatus, useRevenueCatStatus, useStripeStatus } from "@/lib/stats";
+import {
+  useInstallStatus,
+  useRevenueCatStatus,
+  useStripeStatus,
+} from "@/lib/stats";
 
 const TABS = [
-  { id: "general", label: "General", icon: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4" },
-  { id: "installation", label: "Installation", icon: "M12 4v12m0 0l-4-4m4 4l4-4M4 20h16" },
-  { id: "goals", label: "Goals", icon: "M12 21a9 9 0 100-18 9 9 0 000 18zm0-4a5 5 0 100-10 5 5 0 000 10zm0-4a1 1 0 100-2 1 1 0 000 2z" },
-  { id: "api", label: "API", icon: "M15 7a4 4 0 11-3.9 4.9L4 19v2h3v-2h2v-2h2l1.1-1.1A4 4 0 0115 7z" },
+  {
+    id: "general",
+    label: "General",
+    icon: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4",
+  },
+  {
+    id: "installation",
+    label: "Installation",
+    icon: "M12 4v12m0 0l-4-4m4 4l4-4M4 20h16",
+  },
+  {
+    id: "goals",
+    label: "Goals",
+    icon: "M12 21a9 9 0 100-18 9 9 0 000 18zm0-4a5 5 0 100-10 5 5 0 000 10zm0-4a1 1 0 100-2 1 1 0 000 2z",
+  },
+  {
+    id: "api",
+    label: "API",
+    icon: "M15 7a4 4 0 11-3.9 4.9L4 19v2h3v-2h2v-2h2l1.1-1.1A4 4 0 0115 7z",
+  },
   { id: "export", label: "Import & Export", icon: "M7 7h13l-3-3M17 17H4l3 3" },
-  { id: "integrations", label: "Integrations", icon: "M14 4a2 2 0 114 0v2h2a2 2 0 010 4h-2v4h2a2 2 0 010 4h-2v2H6V6h8V4z" },
+  {
+    id: "integrations",
+    label: "Integrations",
+    icon: "M14 4a2 2 0 114 0v2h2a2 2 0 010 4h-2v4h2a2 2 0 010 4h-2v2H6V6h8V4z",
+  },
   {
     id: "team",
     label: "Team",
@@ -39,7 +72,8 @@ const TAB_INTRO: Record<TabId, string> = {
   goals: "The conversions shown on your dashboard and in funnels.",
   api: "Send events from your backend with a site API key.",
   export: "Take your data with you.",
-  integrations: "Connect a payment provider with read-only credentials to see revenue by source.",
+  integrations:
+    "Connect a payment provider with read-only credentials to see revenue by source.",
   team: "People who can see this site’s analytics.",
 };
 
@@ -56,7 +90,8 @@ function Settings() {
   const site = useSite(siteId);
   const orgs = useOrgs();
   const params = useSearchParams();
-  const tab: TabId = TABS.find((t) => t.id === params.get("tab"))?.id ?? "general";
+  const tab: TabId =
+    TABS.find((t) => t.id === params.get("tab"))?.id ?? "general";
 
   if (site.isPending) return <Spinner />;
   if (site.error) return <Alert>{site.error.message}</Alert>;
@@ -67,7 +102,10 @@ function Settings() {
   return (
     <div className="grid grid-cols-1 items-start gap-6 py-4 md:grid-cols-12">
       <aside className="md:sticky md:top-24 md:col-span-3">
-        <nav aria-label="Site settings" className="flex gap-1 overflow-x-auto rounded-xl bg-surface-2/70 p-1 md:flex-col">
+        <nav
+          aria-label="Site settings"
+          className="flex gap-1 overflow-x-auto rounded-xl bg-surface-2/70 p-1 md:flex-col"
+        >
           {TABS.map((t) => {
             const active = t.id === tab;
             return (
@@ -78,7 +116,9 @@ function Settings() {
                 scroll={false}
                 className={cx(
                   "flex shrink-0 items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-sm transition-colors",
-                  active ? "bg-surface font-semibold text-text shadow-sm" : "font-medium text-muted hover:bg-surface hover:text-text",
+                  active
+                    ? "bg-surface font-semibold text-text shadow-sm"
+                    : "font-medium text-muted hover:bg-surface hover:text-text",
                 )}
               >
                 <svg
@@ -89,7 +129,10 @@ function Settings() {
                   strokeWidth="1.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className={cx("size-[18px] shrink-0", active ? "text-accent" : "text-muted")}
+                  className={cx(
+                    "size-[18px] shrink-0",
+                    active ? "text-accent" : "text-muted",
+                  )}
                 >
                   <path d={t.icon} />
                 </svg>
@@ -103,10 +146,16 @@ function Settings() {
 
       <section className="flex flex-col gap-6 md:col-span-9">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{current.label}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {current.label}
+          </h1>
           <p className="mt-1 text-sm text-muted">{TAB_INTRO[tab]}</p>
         </div>
-        {!canEdit && <Alert kind="info">You have view-only access. Ask an admin to change these settings.</Alert>}
+        {!canEdit && (
+          <Alert kind="info">
+            You have view-only access. Ask an admin to change these settings.
+          </Alert>
+        )}
         {tab === "general" && (
           <>
             <GeneralSection site={site.data} disabled={!canEdit} />
@@ -123,10 +172,21 @@ function Settings() {
             <InstallSnippet site={site.data} />
           </Card>
         )}
-        {tab === "goals" && <GoalsSection siteId={site.data.id} disabled={!canEdit} />}
-        {tab === "api" && <APIKeysSection siteId={site.data.id} canManage={canEdit} />}
-        {tab === "export" && <ExportSection siteId={site.data.id} canManage={canEdit} />}
-        {tab === "integrations" && <Integrations siteId={site.data.id} disabled={!canEdit} />}
+        {tab === "goals" && (
+          <GoalsSection siteId={site.data.id} disabled={!canEdit} />
+        )}
+        {tab === "api" && (
+          <>
+            <APIKeysSection siteId={site.data.id} canManage={canEdit} />
+            <MCPSection />
+          </>
+        )}
+        {tab === "export" && (
+          <ExportSection siteId={site.data.id} canManage={canEdit} />
+        )}
+        {tab === "integrations" && (
+          <Integrations siteId={site.data.id} disabled={!canEdit} />
+        )}
         {tab === "team" && <TeamLink orgId={site.data.organization_id} />}
       </section>
     </div>
@@ -141,7 +201,9 @@ function TrackingStatus({ siteId }: { siteId: string }) {
   return (
     <div className="mt-6 hidden flex-col gap-2 rounded-xl bg-surface p-4 shadow-sm md:flex">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">Tracking</span>
+        <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+          Tracking
+        </span>
         <span
           className={cx(
             "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold",
@@ -150,15 +212,24 @@ function TrackingStatus({ siteId }: { siteId: string }) {
         >
           <span
             aria-hidden
-            className={cx("size-1.5 rounded-full", live ? "animate-pulse bg-good motion-reduce:animate-none" : "bg-warning")}
+            className={cx(
+              "size-1.5 rounded-full",
+              live
+                ? "animate-pulse bg-good motion-reduce:animate-none"
+                : "bg-warning",
+            )}
           />
           {live ? "Live" : "Waiting"}
         </span>
       </div>
       <p className="text-lg font-bold tracking-tight">
-        {st.last_event_at ? `Last event ${relativeTime(st.last_event_at)}` : "No events yet"}
+        {st.last_event_at
+          ? `Last event ${relativeTime(st.last_event_at)}`
+          : "No events yet"}
       </p>
-      <p className="text-xs leading-snug text-muted">Events are collected without cookies or stored IP addresses.</p>
+      <p className="text-xs leading-snug text-muted">
+        Events are collected without cookies or stored IP addresses.
+      </p>
     </div>
   );
 }
@@ -171,7 +242,13 @@ function relativeTime(iso: string) {
   return `${Math.round(s / 86400)} days ago`;
 }
 
-function Integrations({ siteId, disabled }: { siteId: string; disabled: boolean }) {
+function Integrations({
+  siteId,
+  disabled,
+}: {
+  siteId: string;
+  disabled: boolean;
+}) {
   const stripe = useStripeStatus(siteId).data;
   const revenueCat = useRevenueCatStatus(siteId).data;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -180,7 +257,9 @@ function Integrations({ siteId, disabled }: { siteId: string; disabled: boolean 
     <>
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between px-1">
-          <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">Payments &amp; revenue</span>
+          <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+            Payments &amp; revenue
+          </span>
           <span className="text-xs text-muted">Read-only permissions</span>
         </div>
         <div className="flex flex-col justify-between gap-4 rounded-xl bg-surface p-4 shadow-sm transition-shadow hover:shadow-md sm:flex-row sm:items-center">
@@ -193,15 +272,21 @@ function Integrations({ siteId, disabled }: { siteId: string; disabled: boolean 
                 <h3 className="font-semibold">Stripe revenue tracking</h3>
                 {stripe?.connected ? (
                   <span className="inline-flex items-center gap-1.5 rounded bg-good/10 px-1.5 py-0.5 text-[11px] font-medium text-good">
-                    <span aria-hidden className="size-1.5 rounded-full bg-good" />
+                    <span
+                      aria-hidden
+                      className="size-1.5 rounded-full bg-good"
+                    />
                     Connected · {stripe.livemode ? "live" : "test"} mode
                   </span>
                 ) : (
-                  <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-muted">Recommended</span>
+                  <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-muted">
+                    Recommended
+                  </span>
                 )}
               </div>
               <p className="mt-0.5 text-sm text-muted">
-                Connect a Stripe restricted key to see revenue, conversion and revenue per visitor by source, campaign and page.
+                Connect a Stripe restricted key to see revenue, conversion and
+                revenue per visitor by source, campaign and page.
               </p>
             </div>
           </div>
@@ -223,13 +308,17 @@ function Integrations({ siteId, disabled }: { siteId: string; disabled: boolean 
                 <h3 className="font-semibold">RevenueCat in-app purchases</h3>
                 {revenueCat?.connected && (
                   <span className="inline-flex items-center gap-1.5 rounded bg-good/10 px-1.5 py-0.5 text-[11px] font-medium text-good">
-                    <span aria-hidden className="size-1.5 rounded-full bg-good" />
+                    <span
+                      aria-hidden
+                      className="size-1.5 rounded-full bg-good"
+                    />
                     Connected{revenueCat.sandbox ? " · sandbox on" : ""}
                   </span>
                 )}
               </div>
               <p className="mt-0.5 text-sm text-muted">
-                App Store, Google Play and web subscriptions through RevenueCat, attributed to the visits that led to them.
+                App Store, Google Play and web subscriptions through RevenueCat,
+                attributed to the visits that led to them.
               </p>
             </div>
           </div>
@@ -259,7 +348,8 @@ function Integrations({ siteId, disabled }: { siteId: string; disabled: boolean 
         <div>
           <p className="font-semibold">Encrypted key storage</p>
           <p className="mt-0.5 text-sm text-muted">
-            Keys are encrypted with AES-256-GCM before they are stored. Keen Analytics only reads payments and keeps amounts and a hashed
+            Keys are encrypted with AES-256-GCM before they are stored. Keen
+            Analytics only reads payments and keeps amounts and a hashed
             customer reference, never names, emails or card details.
           </p>
         </div>
@@ -273,7 +363,9 @@ function Integrations({ siteId, disabled }: { siteId: string; disabled: boolean 
       >
         <div className="flex flex-col gap-4 p-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">{stripe?.connected ? "Stripe connection" : "Connect Stripe"}</h3>
+            <h3 className="text-lg font-semibold">
+              {stripe?.connected ? "Stripe connection" : "Connect Stripe"}
+            </h3>
             <button
               type="button"
               aria-label="Close"
@@ -291,11 +383,17 @@ function Integrations({ siteId, disabled }: { siteId: string; disabled: boolean 
         ref={rcDialog}
         aria-label="RevenueCat connection"
         className="m-auto w-full max-w-lg rounded-xl border-0 bg-surface p-0 text-text shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm"
-        onClick={(e) => e.target === rcDialog.current && rcDialog.current?.close()}
+        onClick={(e) =>
+          e.target === rcDialog.current && rcDialog.current?.close()
+        }
       >
         <div className="flex flex-col gap-4 p-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">{revenueCat?.connected ? "RevenueCat connection" : "Connect RevenueCat"}</h3>
+            <h3 className="text-lg font-semibold">
+              {revenueCat?.connected
+                ? "RevenueCat connection"
+                : "Connect RevenueCat"}
+            </h3>
             <button
               type="button"
               aria-label="Close"
@@ -316,7 +414,8 @@ function TeamLink({ orgId }: { orgId: string }) {
   return (
     <Card className="flex flex-col items-start gap-3 rounded-xl p-6 shadow-sm">
       <p className="text-sm text-muted">
-        Team members can see all of your projects. Invite people and manage roles on the Team page.
+        Team members can see all of your projects. Invite people and manage
+        roles on the Team page.
       </p>
       <Link href={`/app/orgs/${orgId}/members`}>
         <Button variant="secondary">Manage team</Button>
@@ -325,7 +424,15 @@ function TeamLink({ orgId }: { orgId: string }) {
   );
 }
 
-function Section({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
+function Section({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <Card className="rounded-xl p-6 shadow-sm">
       <h2 className="font-semibold">{title}</h2>
@@ -347,7 +454,10 @@ function OwnVisitsSection({ site }: { site: Site }) {
     >
       <ul className="flex flex-col gap-3">
         {site.domains.map((d) => (
-          <li key={d} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-4 py-3">
+          <li
+            key={d}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-4 py-3"
+          >
             <span className="font-mono text-sm">{d}</span>
             <span className="flex items-center gap-4">
               <a
@@ -358,7 +468,12 @@ function OwnVisitsSection({ site }: { site: Site }) {
               >
                 Stop counting my visits
               </a>
-              <a href={`https://${d}/#keen-count`} target="_blank" rel="noopener" className="text-sm text-muted hover:text-text">
+              <a
+                href={`https://${d}/#keen-count`}
+                target="_blank"
+                rel="noopener"
+                className="text-sm text-muted hover:text-text"
+              >
                 Undo
               </a>
             </span>
@@ -366,8 +481,8 @@ function OwnVisitsSection({ site }: { site: Site }) {
         ))}
       </ul>
       <p className="mt-3 text-xs text-muted">
-        This opens your site in a new tab; that visit isn&rsquo;t counted, and neither is anything after it. Visits from localhost are
-        never counted.
+        This opens your site in a new tab; that visit isn&rsquo;t counted, and
+        neither is anything after it. Visits from localhost are never counted.
       </p>
     </Section>
   );
@@ -379,10 +494,20 @@ function ShareSection({ site, disabled }: { site: Site; disabled: boolean }) {
   const submit = useSubmit();
   const [copied, setCopied] = useState(false);
   const shared = !!site.share_token;
-  const url = shared && typeof window !== "undefined" ? `${window.location.origin}/share/${site.share_token}` : "";
-  const put = (body: { enabled: boolean; revenue?: boolean; regenerate?: boolean }) =>
+  const url =
+    shared && typeof window !== "undefined"
+      ? `${window.location.origin}/share/${site.share_token}`
+      : "";
+  const put = (body: {
+    enabled: boolean;
+    revenue?: boolean;
+    regenerate?: boolean;
+  }) =>
     submit.run(async () => {
-      const updated = await api<Site>("PUT", `/api/v1/sites/${site.id}/share`, { revenue: site.share_revenue, ...body });
+      const updated = await api<Site>("PUT", `/api/v1/sites/${site.id}/share`, {
+        revenue: site.share_revenue,
+        ...body,
+      });
       qc.setQueryData(keys.site(site.id), updated);
     });
 
@@ -392,7 +517,12 @@ function ShareSection({ site, disabled }: { site: Site; disabled: boolean }) {
       description="Share a read-only view of this site’s traffic with anyone who has the link. No account needed."
     >
       {submit.error && <Alert>{submit.error}</Alert>}
-      <label className={cx("flex items-start gap-3 text-sm", disabled && "opacity-60")}>
+      <label
+        className={cx(
+          "flex items-start gap-3 text-sm",
+          disabled && "opacity-60",
+        )}
+      >
         <input
           type="checkbox"
           className="mt-1"
@@ -403,42 +533,78 @@ function ShareSection({ site, disabled }: { site: Site; disabled: boolean }) {
         <span>
           <span className="font-medium">Enable the public dashboard</span>
           <span className="block text-muted">
-            Visitors, pages, sources, locations and devices. Goals, funnels, the AI analyst and settings are never shared. The
-            public page hides small groups the same way you’ve set above, so with hiding off, single visitors appear there too.
+            Visitors, pages, sources, locations and devices. Goals, funnels, the
+            AI analyst and settings are never shared. The public page hides
+            small groups the same way you’ve set above, so with hiding off,
+            single visitors appear there too.
           </span>
         </span>
       </label>
       {shared && (
         <div className="mt-4 flex flex-col gap-4">
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Input readOnly value={url} aria-label="Public dashboard link" onFocus={(e) => e.target.select()} className="font-mono text-xs" />
+            <Input
+              readOnly
+              value={url}
+              aria-label="Public dashboard link"
+              onFocus={(e) => e.target.select()}
+              className="font-mono text-xs"
+            />
             <Button
               variant="secondary"
-              onClick={() => navigator.clipboard?.writeText(url).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1500)))}
+              onClick={() =>
+                navigator.clipboard
+                  ?.writeText(url)
+                  .then(
+                    () => (
+                      setCopied(true),
+                      setTimeout(() => setCopied(false), 1500)
+                    ),
+                  )
+              }
             >
               {copied ? "Copied" : "Copy link"}
             </Button>
-            <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-lg px-3 text-sm font-semibold text-accent hover:bg-accent/10">
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center rounded-lg px-3 text-sm font-semibold text-accent hover:bg-accent/10"
+            >
               Open
             </a>
           </div>
-          <label className={cx("flex items-start gap-3 text-sm", disabled && "opacity-60")}>
+          <label
+            className={cx(
+              "flex items-start gap-3 text-sm",
+              disabled && "opacity-60",
+            )}
+          >
             <input
               type="checkbox"
               className="mt-1"
               disabled={disabled || submit.pending}
               checked={site.share_revenue}
-              onChange={(e) => put({ enabled: true, revenue: e.target.checked })}
+              onChange={(e) =>
+                put({ enabled: true, revenue: e.target.checked })
+              }
             />
             <span>
               <span className="font-medium">Include revenue</span>
-              <span className="block text-muted">Show revenue, conversion rate and revenue per visitor on the public page.</span>
+              <span className="block text-muted">
+                Show revenue, conversion rate and revenue per visitor on the
+                public page.
+              </span>
             </span>
           </label>
           {!disabled && (
             <p className="text-sm text-muted">
               Shared the link with the wrong person?{" "}
-              <button type="button" className="font-medium text-accent hover:underline" onClick={() => put({ enabled: true, regenerate: true })}>
+              <button
+                type="button"
+                className="font-medium text-accent hover:underline"
+                onClick={() => put({ enabled: true, regenerate: true })}
+              >
                 Create a new link
               </button>{" "}
               The current one stops working immediately.
@@ -452,7 +618,10 @@ function ShareSection({ site, disabled }: { site: Site; disabled: boolean }) {
 
 // digits keeps only digits and drops leading zeros ("01" becomes "1").
 function digits(v: string) {
-  return v.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 4);
+  return v
+    .replace(/\D/g, "")
+    .replace(/^0+(?=\d)/, "")
+    .slice(0, 4);
 }
 
 function useSiteUpdate(siteId: string) {
@@ -462,9 +631,15 @@ function useSiteUpdate(siteId: string) {
   const save = (patch: Partial<Site>) =>
     submit.run(async () => {
       setSaved(false);
-      const updated = await api<Site>("PATCH", `/api/v1/sites/${siteId}`, patch);
+      const updated = await api<Site>(
+        "PATCH",
+        `/api/v1/sites/${siteId}`,
+        patch,
+      );
       qc.setQueryData(keys.site(siteId), updated);
-      await qc.invalidateQueries({ queryKey: keys.sites(updated.organization_id) });
+      await qc.invalidateQueries({
+        queryKey: keys.sites(updated.organization_id),
+      });
       setSaved(true);
     });
   return { ...submit, save, saved };
@@ -485,13 +660,29 @@ function GeneralSection({ site, disabled }: { site: Site; disabled: boolean }) {
         }}
       >
         <Field label="Name" htmlFor="name" error={u.fields.name}>
-          <Input id="name" disabled={disabled} value={name} onChange={(e) => setName(e.target.value)} />
+          <Input
+            id="name"
+            disabled={disabled}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
         </Field>
         <Field label="Timezone" htmlFor="timezone" error={u.fields.timezone}>
-          <Input id="timezone" disabled={disabled} value={timezone} onChange={(e) => setTimezone(e.target.value)} />
+          <Input
+            id="timezone"
+            disabled={disabled}
+            value={timezone}
+            onChange={(e) => setTimezone(e.target.value)}
+          />
         </Field>
         <Field label="Currency" htmlFor="currency" error={u.fields.currency}>
-          <Input id="currency" disabled={disabled} maxLength={3} value={currency} onChange={(e) => setCurrency(e.target.value)} />
+          <Input
+            id="currency"
+            disabled={disabled}
+            maxLength={3}
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value)}
+          />
         </Field>
         <SaveRow u={u} disabled={disabled} />
       </form>
@@ -499,7 +690,13 @@ function GeneralSection({ site, disabled }: { site: Site; disabled: boolean }) {
   );
 }
 
-function SaveRow({ u, disabled }: { u: ReturnType<typeof useSiteUpdate>; disabled: boolean }) {
+function SaveRow({
+  u,
+  disabled,
+}: {
+  u: ReturnType<typeof useSiteUpdate>;
+  disabled: boolean;
+}) {
   return (
     <div className="flex items-center gap-3 sm:col-span-full">
       <Button type="submit" loading={u.pending} disabled={disabled}>
@@ -528,7 +725,10 @@ function DomainsSection({ site, disabled }: { site: Site; disabled: boolean }) {
       )}
       <ul className="mb-4 divide-y divide-border rounded-md border border-border">
         {site.domains.map((d) => (
-          <li key={d} className="flex items-center justify-between px-3 py-2 text-sm">
+          <li
+            key={d}
+            className="flex items-center justify-between px-3 py-2 text-sm"
+          >
             <span className="font-mono">{d}</span>
             {!disabled && site.domains.length > 1 && (
               <Button
@@ -536,7 +736,12 @@ function DomainsSection({ site, disabled }: { site: Site; disabled: boolean }) {
                 className="h-7"
                 onClick={() =>
                   s.run(async () => {
-                    apply(await api<Site>("DELETE", `/api/v1/sites/${site.id}/domains/${encodeURIComponent(d)}`));
+                    apply(
+                      await api<Site>(
+                        "DELETE",
+                        `/api/v1/sites/${site.id}/domains/${encodeURIComponent(d)}`,
+                      ),
+                    );
                   })
                 }
               >
@@ -552,14 +757,28 @@ function DomainsSection({ site, disabled }: { site: Site; disabled: boolean }) {
           onSubmit={(e) => {
             e.preventDefault();
             s.run(async () => {
-              apply(await api<Site>("POST", `/api/v1/sites/${site.id}/domains`, { domain }));
+              apply(
+                await api<Site>("POST", `/api/v1/sites/${site.id}/domains`, {
+                  domain,
+                }),
+              );
               setDomain("");
             });
           }}
         >
           <div className="flex-1">
-            <Field label="Add domain" htmlFor="new-domain" error={s.fields.domain}>
-              <Input id="new-domain" placeholder="shop.example.com" required value={domain} onChange={(e) => setDomain(e.target.value)} />
+            <Field
+              label="Add domain"
+              htmlFor="new-domain"
+              error={s.fields.domain}
+            >
+              <Input
+                id="new-domain"
+                placeholder="shop.example.com"
+                required
+                value={domain}
+                onChange={(e) => setDomain(e.target.value)}
+              />
             </Field>
           </div>
           <Button type="submit" variant="secondary" loading={s.pending}>
@@ -586,7 +805,10 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
   const [aiOn, setAiOn] = useState(site.ai_enabled);
 
   return (
-    <Section title="Privacy" description="How visitors are counted, how small groups are protected, and how long data is kept.">
+    <Section
+      title="Privacy"
+      description="How visitors are counted, how small groups are protected, and how long data is kept."
+    >
       <form
         className="flex flex-col gap-6"
         onSubmit={(e) => {
@@ -604,7 +826,9 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
         }}
       >
         <fieldset disabled={disabled} className="flex flex-col gap-3">
-          <legend className="mb-2 text-sm font-medium">Visitor identification</legend>
+          <legend className="mb-2 text-sm font-medium">
+            Visitor identification
+          </legend>
           <ModeOption
             checked={mode === "cookieless"}
             onChange={() => setMode("cookieless")}
@@ -619,8 +843,19 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
           />
           {mode === "first_party" && (
             <div className="ml-7 w-48">
-              <Field label="Identifier lifetime (days)" htmlFor="ttl" error={u.fields.first_party_ttl_days}>
-                <Input id="ttl" type="number" min={1} max={395} value={ttl} onChange={(e) => setTtl(Number(e.target.value))} />
+              <Field
+                label="Identifier lifetime (days)"
+                htmlFor="ttl"
+                error={u.fields.first_party_ttl_days}
+              >
+                <Input
+                  id="ttl"
+                  type="number"
+                  min={1}
+                  max={395}
+                  value={ttl}
+                  onChange={(e) => setTtl(Number(e.target.value))}
+                />
               </Field>
             </div>
           )}
@@ -633,54 +868,123 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
             error={u.fields.k_threshold}
             hint="Segments with fewer visitors show “Not enough data”. Default 5; 1 turns hiding off."
           >
-            <Input id="k" inputMode="numeric" value={kText} onChange={(e) => setK(digits(e.target.value))} />
+            <Input
+              id="k"
+              inputMode="numeric"
+              value={kText}
+              onChange={(e) => setK(digits(e.target.value))}
+            />
           </Field>
-          <Field label="Raw event retention (days)" htmlFor="raw" error={u.fields.raw_retention_days} hint="Default 90.">
-            <Input id="raw" inputMode="numeric" value={rawText} onChange={(e) => setRawDays(digits(e.target.value))} />
+          <Field
+            label="Raw event retention (days)"
+            htmlFor="raw"
+            error={u.fields.raw_retention_days}
+            hint="Default 90."
+          >
+            <Input
+              id="raw"
+              inputMode="numeric"
+              value={rawText}
+              onChange={(e) => setRawDays(digits(e.target.value))}
+            />
           </Field>
-          <Field label="Aggregate retention (months)" htmlFor="agg" error={u.fields.agg_retention_months} hint="Default 24.">
-            <Input id="agg" inputMode="numeric" value={aggText} onChange={(e) => setAggMonths(digits(e.target.value))} />
+          <Field
+            label="Aggregate retention (months)"
+            htmlFor="agg"
+            error={u.fields.agg_retention_months}
+            hint="Default 24."
+          >
+            <Input
+              id="agg"
+              inputMode="numeric"
+              value={aggText}
+              onChange={(e) => setAggMonths(digits(e.target.value))}
+            />
           </Field>
         </fieldset>
         {k === 1 && (
-          <div role="alert" className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
-            <p className="font-semibold text-warning">Small-group hiding is off</p>
+          <div
+            role="alert"
+            className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"
+          >
+            <p className="font-semibold text-warning">
+              Small-group hiding is off
+            </p>
             <p className="mt-1 text-muted">
-              Reports, the Realtime globe and the AI analyst will show groups of a single visitor, for example one visitor from a
-              given country on a given page. Combined with filters, that can describe an identifiable person. Your Privacy center
-              will say that small groups are not hidden, so update your own privacy policy accordingly. Set 2 or more to turn
-              hiding back on.
+              Reports, the Realtime globe and the AI analyst will show groups of
+              a single visitor, for example one visitor from a given country on
+              a given page. Combined with filters, that can describe an
+              identifiable person. Your Privacy center will say that small
+              groups are not hidden, so update your own privacy policy
+              accordingly. Set 2 or more to turn hiding back on.
             </p>
           </div>
         )}
 
-        <label className={cx("flex items-start gap-3 text-sm", disabled && "opacity-60")}>
-          <input type="checkbox" className="mt-1" disabled={disabled} checked={gpc} onChange={(e) => setGpc(e.target.checked)} />
+        <label
+          className={cx(
+            "flex items-start gap-3 text-sm",
+            disabled && "opacity-60",
+          )}
+        >
+          <input
+            type="checkbox"
+            className="mt-1"
+            disabled={disabled}
+            checked={gpc}
+            onChange={(e) => setGpc(e.target.checked)}
+          />
           <span>
             <span className="font-medium">Respect Global Privacy Control</span>
-            <span className="block text-muted">Don’t count visitors whose browser sends a GPC signal.</span>
+            <span className="block text-muted">
+              Don’t count visitors whose browser sends a GPC signal.
+            </span>
           </span>
         </label>
 
-        <label className={cx("flex items-start gap-3 text-sm", disabled && "opacity-60")}>
-          <input type="checkbox" className="mt-1" disabled={disabled} checked={vitals} onChange={(e) => setVitals(e.target.checked)} />
+        <label
+          className={cx(
+            "flex items-start gap-3 text-sm",
+            disabled && "opacity-60",
+          )}
+        >
+          <input
+            type="checkbox"
+            className="mt-1"
+            disabled={disabled}
+            checked={vitals}
+            onChange={(e) => setVitals(e.target.checked)}
+          />
           <span>
             <span className="font-medium">Collect Core Web Vitals</span>
             <span className="block text-muted">
-              Accept page-speed timings (LCP, INP, CLS, FCP, TTFB) from the optional v.js script. Nothing else about the
-              browser is collected.
+              Accept page-speed timings (LCP, INP, CLS, FCP, TTFB) from the
+              optional v.js script. Nothing else about the browser is collected.
             </span>
           </span>
         </label>
 
         {/* AI analyst is hidden for now; the setting is kept. */}
-        <label className={cx("hidden items-start gap-3 text-sm", disabled && "opacity-60")}>
-          <input type="checkbox" className="mt-1" disabled={disabled} checked={aiOn} onChange={(e) => setAiOn(e.target.checked)} />
+        <label
+          className={cx(
+            "hidden items-start gap-3 text-sm",
+            disabled && "opacity-60",
+          )}
+        >
+          <input
+            type="checkbox"
+            className="mt-1"
+            disabled={disabled}
+            checked={aiOn}
+            onChange={(e) => setAiOn(e.target.checked)}
+          />
           <span>
             <span className="font-medium">AI analyst</span>
             <span className="block text-muted">
-              Let members ask questions in plain language. The analyst only sees the same aggregated, threshold-protected
-              numbers as this dashboard; they are sent to Anthropic (Claude) to write the answer.
+              Let members ask questions in plain language. The analyst only sees
+              the same aggregated, threshold-protected numbers as this
+              dashboard; they are sent to Anthropic (Claude) to write the
+              answer.
             </span>
           </span>
         </label>
@@ -700,16 +1004,19 @@ function DangerZone({ site }: { site: Site }) {
         title="Delete this site"
         description={
           <>
-            Stops collecting immediately, then permanently deletes the site, its settings and all its analytics, revenue
-            and performance data, exports, insights and AI conversations, and removes the Stripe webhook. This can’t be
-            undone. Backups expire within 30 days.
+            Stops collecting immediately, then permanently deletes the site, its
+            settings and all its analytics, revenue and performance data,
+            exports, insights and AI conversations, and removes the Stripe
+            webhook. This can’t be undone. Backups expire within 30 days.
           </>
         }
         name={site.name}
         action="Delete site"
         onConfirm={async (confirm) => {
           await api("DELETE", `/api/v1/sites/${site.id}`, { confirm });
-          await qc.invalidateQueries({ queryKey: keys.sites(site.organization_id) });
+          await qc.invalidateQueries({
+            queryKey: keys.sites(site.organization_id),
+          });
           qc.removeQueries({ queryKey: keys.site(site.id) });
           router.replace(`/app?deleted=${encodeURIComponent(site.name)}`);
         }}
@@ -718,7 +1025,17 @@ function DangerZone({ site }: { site: Site }) {
   );
 }
 
-function ModeOption({ checked, onChange, title, body }: { checked: boolean; onChange: () => void; title: string; body: string }) {
+function ModeOption({
+  checked,
+  onChange,
+  title,
+  body,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  title: string;
+  body: string;
+}) {
   return (
     <label
       className={cx(
@@ -726,7 +1043,13 @@ function ModeOption({ checked, onChange, title, body }: { checked: boolean; onCh
         checked ? "border-accent bg-accent-soft" : "border-border",
       )}
     >
-      <input type="radio" name="identity_mode" className="mt-1" checked={checked} onChange={onChange} />
+      <input
+        type="radio"
+        name="identity_mode"
+        className="mt-1"
+        checked={checked}
+        onChange={onChange}
+      />
       <span>
         <span className="font-medium">{title}</span>
         <span className="mt-1 block text-muted">{body}</span>
