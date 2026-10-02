@@ -56,6 +56,7 @@ var knownReferrers = map[string]known{
 	"l.facebook.com":        {"Facebook", "social"},
 	"instagram.com":         {"Instagram", "social"},
 	"threads.net":           {"Threads", "social"},
+	"threads.com":           {"Threads", "social"},
 	"linkedin.com":          {"LinkedIn", "social"},
 	"lnkd.in":               {"LinkedIn", "social"},
 	"reddit.com":            {"Reddit", "social"},
@@ -83,7 +84,7 @@ var sourceAliases = map[string]string{
 	"twitter": "X (Twitter)", "x": "X (Twitter)", "linkedin": "LinkedIn", "reddit": "Reddit",
 	"hackernews": "Hacker News", "hn": "Hacker News", "producthunt": "Product Hunt", "product_hunt": "Product Hunt",
 	"youtube": "YouTube", "tiktok": "TikTok", "newsletter": "Newsletter", "chatgpt": "ChatGPT", "chatgpt.com": "ChatGPT",
-	"perplexity": "Perplexity", "github": "GitHub", "bluesky": "Bluesky",
+	"perplexity": "Perplexity", "github": "GitHub", "bluesky": "Bluesky", "threads": "Threads",
 }
 
 // Input is what the tracker reported for the first event of a session.
