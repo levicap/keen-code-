@@ -55,7 +55,7 @@ const SECTIONS = [
 ];
 
 // Sections that use the stats period and filters keep them when switching.
-const NO_CARRY = new Set(["/settings", "/realtime", "/insights", "/ask", "/privacy", "/badges", "/wrapped"]);
+const NO_CARRY = new Set(["/settings", "/realtime", "/insights", "/ask", "/privacy", "/badges"]);
 
 function Icon({ name, className }: { name: string; className?: string }) {
   return (

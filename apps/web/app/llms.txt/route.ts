@@ -20,7 +20,7 @@ Key facts:
 - Privacy: groups too small to be anonymous are hidden; bots, referrer spam and data-center traffic are filtered out.
 - Install: one script tag (about 1 KB), or the keen-analytics npm package for React, Vue and other frameworks; server-side events API.
 - Public read-only dashboards can be shared by link.
-- Engagement: milestone badges and levels, Keen Wrapped (a shareable month or year in review) and an optional live "online now" badge for websites.
+- Engagement: milestone badges and levels and an optional live "online now" badge for websites.
 
 ## Docs
 

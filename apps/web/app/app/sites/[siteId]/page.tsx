@@ -75,7 +75,9 @@ function Overview() {
         <Card className="flex flex-col gap-4 rounded-3xl p-6">
           <h2 className="font-medium">Install the script</h2>
           <InstallSnippet site={site} />
-          <p className="text-sm text-muted">This page updates by itself as soon as the first event arrives.</p>
+          <p className="text-sm text-muted">
+            This page updates by itself as soon as the first event arrives.
+          </p>
         </Card>
       )}
       <Body site={site} interval={interval} />
@@ -99,7 +101,6 @@ function Controls({
   setInterval: (i: "day" | "hour" | null) => void;
 }) {
   const { period, filters, setPeriod, removeFilter } = useStatsParams();
-  const { siteId } = useParams<{ siteId: string }>();
   const singleDay = period === "today" || period === "yesterday";
   const current = interval ?? (singleDay ? "hour" : "day");
   return (
@@ -118,7 +119,9 @@ function Controls({
                 <span className="relative inline-flex size-2.5 rounded-full bg-good" />
               </span>
             )}
-            <span className="font-semibold tracking-tight">{waiting ? "Waiting for first events" : "Live events active"}</span>
+            <span className="font-semibold tracking-tight">
+              {waiting ? "Waiting for first events" : "Live events active"}
+            </span>
             <span className="text-xs text-muted">·</span>
             <button
               type="button"
@@ -129,34 +132,37 @@ function Controls({
             </button>
           </>
         )}
-        {!waiting && (
-          <Link
-            href={`/app/sites/${siteId}/wrapped`}
-            className="ml-1 inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-xs font-semibold text-accent hover:bg-accent/15"
-          >
-            ✨ Wrapped
-          </Link>
-        )}
       </div>
       <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-        {(Object.entries(filters) as [Dimension, string][]).map(([dim, value]) => (
-          <span
-            key={dim}
-            className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-accent/50 bg-accent-soft pr-1 pl-2.5 text-xs"
-          >
-            <span className="text-muted">{DIMENSIONS[dim]}</span>
-            <span className="max-w-40 truncate font-semibold">{dim === "country" ? countryName(value) : value || "(none)"}</span>
-            <button
-              onClick={() => removeFilter(dim)}
-              className="rounded px-1 text-muted hover:bg-surface hover:text-text"
-              aria-label={`Remove ${DIMENSIONS[dim]} filter`}
+        {(Object.entries(filters) as [Dimension, string][]).map(
+          ([dim, value]) => (
+            <span
+              key={dim}
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-accent/50 bg-accent-soft pr-1 pl-2.5 text-xs"
             >
-              ✕
-            </button>
-          </span>
-        ))}
+              <span className="text-muted">{DIMENSIONS[dim]}</span>
+              <span className="max-w-40 truncate font-semibold">
+                {dim === "country" ? countryName(value) : value || "(none)"}
+              </span>
+              <button
+                onClick={() => removeFilter(dim)}
+                className="rounded px-1 text-muted hover:bg-surface hover:text-text"
+                aria-label={`Remove ${DIMENSIONS[dim]} filter`}
+              >
+                ✕
+              </button>
+            </span>
+          ),
+        )}
         <label className="relative inline-flex h-8 items-center rounded-xl border border-border bg-surface pl-3 text-xs font-medium shadow-sm">
-          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-3.5 text-muted">
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className="size-3.5 text-muted"
+          >
             <path
               d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
               strokeLinecap="round"
@@ -186,7 +192,11 @@ function Controls({
             strokeWidth="2"
             className="pointer-events-none absolute right-2.5 size-3 text-muted"
           >
-            <path d="M19 9l-7 7-7-7" strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d="M19 9l-7 7-7-7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         </label>
         <div
@@ -195,7 +205,8 @@ function Controls({
           className="inline-flex rounded-lg border border-border bg-surface-2 p-0.5 text-xs font-medium"
         >
           {(["day", "hour"] as const).map((i) => {
-            const disabled = i === "hour" ? !HOURLY_OK.includes(period) : singleDay;
+            const disabled =
+              i === "hour" ? !HOURLY_OK.includes(period) : singleDay;
             return (
               <button
                 key={i}
@@ -212,7 +223,9 @@ function Controls({
                 onClick={() => setInterval(i)}
                 className={cx(
                   "rounded-md px-2.5 py-1 disabled:cursor-not-allowed disabled:opacity-40",
-                  current === i ? "bg-surface font-semibold text-text shadow-sm" : "text-muted hover:text-text",
+                  current === i
+                    ? "bg-surface font-semibold text-text shadow-sm"
+                    : "text-muted hover:text-text",
                 )}
               >
                 {i === "day" ? "Daily" : "Hourly"}
@@ -225,11 +238,20 @@ function Controls({
   );
 }
 
-function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null }) {
+function Body({
+  site,
+  interval,
+}: {
+  site: Site;
+  interval: "day" | "hour" | null;
+}) {
   const siteId = site.id;
   const { query } = useStatsParams();
   const overview = useOverview(siteId, query);
-  const series = useTimeseries(siteId, interval ? `${query}&interval=${interval}` : query);
+  const series = useTimeseries(
+    siteId,
+    interval ? `${query}&interval=${interval}` : query,
+  );
   const { connected } = useRevenueConnected(siteId);
   const revenue = useRevenue(siteId, query, connected);
   const revSeries = useRevenueSeries(siteId, query);
@@ -241,19 +263,28 @@ function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null 
   const rev = connected ? revenue.data : undefined;
   const currency = rev?.currency ?? revSeries.data?.currency ?? site.currency;
   const fading = overview.isPlaceholderData || series.isPlaceholderData;
-  const loading = <T,>(v: T | undefined, f: (x: T) => string | null) => (v === undefined ? undefined : f(v));
-  const showRevenueBars = connected && series.data?.interval === "day" && !!revSeries.data;
-  const peak = series.data ? Math.max(0, ...series.data.points.map((p) => p.visitors ?? 0)) : 0;
+  const loading = <T,>(v: T | undefined, f: (x: T) => string | null) =>
+    v === undefined ? undefined : f(v);
+  const showRevenueBars =
+    connected && series.data?.interval === "day" && !!revSeries.data;
+  const peak = series.data
+    ? Math.max(0, ...series.data.points.map((p) => p.visitors ?? 0))
+    : 0;
 
   return (
     <>
       <Card
-        className={cx("rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-opacity sm:p-7", fading && "opacity-60")}
+        className={cx(
+          "rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-opacity sm:p-7",
+          fading && "opacity-60",
+        )}
       >
         <div className="grid grid-cols-2 gap-x-3 gap-y-5 border-b border-border pb-6 sm:grid-cols-4 lg:grid-cols-7">
           <Metric
             label="Visitors"
-            value={loading(cur, (c) => (c.visitors === null ? null : fmtInt(c.visitors)))}
+            value={loading(cur, (c) =>
+              c.visitors === null ? null : fmtInt(c.visitors),
+            )}
             current={cur?.visitors}
             previous={prev?.visitors}
           />
@@ -261,7 +292,11 @@ function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null 
             label="Revenue"
             value={
               connected
-                ? loading(rev, (r) => (r.current.revenue === null ? null : fmtMoney(r.current.revenue, r.currency, true)))
+                ? loading(rev, (r) =>
+                    r.current.revenue === null
+                      ? null
+                      : fmtMoney(r.current.revenue, r.currency, true),
+                  )
                 : "connect"
             }
             current={rev?.current.revenue}
@@ -272,7 +307,11 @@ function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null 
             label="Conversion rate"
             value={
               connected
-                ? loading(rev, (r) => (r.current.conversion_rate === null ? null : fmtPct(r.current.conversion_rate)))
+                ? loading(rev, (r) =>
+                    r.current.conversion_rate === null
+                      ? null
+                      : fmtPct(r.current.conversion_rate),
+                  )
                 : "—"
             }
             current={rev?.current.conversion_rate}
@@ -285,7 +324,10 @@ function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null 
                 ? loading(rev, (r) =>
                     r.current.revenue_per_visitor === null
                       ? null
-                      : fmtMoney(Math.round(r.current.revenue_per_visitor), r.currency),
+                      : fmtMoney(
+                          Math.round(r.current.revenue_per_visitor),
+                          r.currency,
+                        ),
                   )
                 : "—"
             }
@@ -294,14 +336,26 @@ function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null 
           />
           <Metric
             label="Bounce rate"
-            value={loading(cur, (c) => (c.bounce_rate === null ? (c.suppressed ? null : "—") : fmtPct(c.bounce_rate)))}
+            value={loading(cur, (c) =>
+              c.bounce_rate === null
+                ? c.suppressed
+                  ? null
+                  : "—"
+                : fmtPct(c.bounce_rate),
+            )}
             current={cur?.bounce_rate}
             previous={prev?.bounce_rate}
             upIsGood={false}
           />
           <Metric
             label="Session time"
-            value={loading(cur, (c) => (c.avg_duration === null ? (c.suppressed ? null : "—") : fmtDuration(c.avg_duration)))}
+            value={loading(cur, (c) =>
+              c.avg_duration === null
+                ? c.suppressed
+                  ? null
+                  : "—"
+                : fmtDuration(c.avg_duration),
+            )}
             current={cur?.avg_duration}
             previous={prev?.avg_duration}
           />
@@ -309,7 +363,10 @@ function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null 
             label={
               <span className="flex items-center gap-1.5">
                 Online
-                <span aria-hidden className="size-2 animate-pulse rounded-full bg-good motion-reduce:animate-none" />
+                <span
+                  aria-hidden
+                  className="size-2 animate-pulse rounded-full bg-good motion-reduce:animate-none"
+                />
               </span>
             }
             value={online.data === undefined ? undefined : fmtInt(online.data)}
@@ -319,20 +376,33 @@ function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null 
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-4 pb-2 text-xs font-medium text-muted">
           <span className="flex items-center gap-1.5">
-            <span aria-hidden className="inline-block h-0.5 w-3 rounded-full bg-series-1" />
+            <span
+              aria-hidden
+              className="inline-block h-0.5 w-3 rounded-full bg-series-1"
+            />
             Unique visitors{peak > 0 && ` (peak: ${fmtInt(peak)})`}
           </span>
           {showRevenueBars && (
             <span className="flex items-center gap-1.5">
-              <span aria-hidden className="inline-block size-2.5 rounded-sm bg-series-2" />
+              <span
+                aria-hidden
+                className="inline-block size-2.5 rounded-sm bg-series-2"
+              />
               Daily revenue ({currency})
             </span>
           )}
         </div>
         {series.data ? (
           <TrafficRevenueChart
-            visitors={series.data.points.map((p) => ({ t: p.t, v: p.visitors }))}
-            revenue={showRevenueBars ? revSeries.data!.points.map((p) => ({ t: p.t, v: p.revenue })) : null}
+            visitors={series.data.points.map((p) => ({
+              t: p.t,
+              v: p.visitors,
+            }))}
+            revenue={
+              showRevenueBars
+                ? revSeries.data!.points.map((p) => ({ t: p.t, v: p.revenue }))
+                : null
+            }
             currency={currency}
             interval={series.data.interval}
             timezone={site.timezone}
@@ -370,17 +440,26 @@ function Panel({
   return (
     <Card className="flex min-h-[240px] flex-col rounded-2xl p-5 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-2 border-b border-border pb-3">
-        {typeof title === "string" ? <h2 className="text-sm font-semibold tracking-tight">{title}</h2> : title}
+        {typeof title === "string" ? (
+          <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+        ) : (
+          title
+        )}
         {action ??
           (href && (
-            <Link href={href} className="text-xs font-medium text-muted hover:text-text">
+            <Link
+              href={href}
+              className="text-xs font-medium text-muted hover:text-text"
+            >
               See all
             </Link>
           ))}
       </div>
       <div className="flex flex-1 flex-col">{children}</div>
       {footer && (
-        <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-xs text-muted">{footer}</div>
+        <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-xs text-muted">
+          {footer}
+        </div>
       )}
     </Card>
   );
@@ -398,14 +477,20 @@ function GoalsCard({ siteId, query }: { siteId: string; query: string }) {
   const stats = useGoalStats(siteId, query);
   const goals = stats.data?.goals ?? [];
   return (
-    <Panel title="Goals & events" href={goals.length ? `/app/sites/${siteId}/settings?tab=goals` : undefined}>
+    <Panel
+      title="Goals & events"
+      href={
+        goals.length ? `/app/sites/${siteId}/settings?tab=goals` : undefined
+      }
+    >
       {!stats.data ? (
         <Spinner />
       ) : goals.length === 0 ? (
         <Empty>
           <span className="font-semibold text-text">No goals yet</span>
           <span className="mt-1 max-w-56 text-[11px] leading-relaxed font-normal">
-            Track clicks, signups or purchases with <code>keen.track()</code> and turn them into goals.
+            Track clicks, signups or purchases with <code>keen.track()</code>{" "}
+            and turn them into goals.
           </span>
           <Link
             href={`/app/sites/${siteId}/settings?tab=goals`}
@@ -417,7 +502,10 @@ function GoalsCard({ siteId, query }: { siteId: string; query: string }) {
       ) : (
         <ul className="flex flex-col gap-1 text-sm">
           {goals.slice(0, 6).map((g) => (
-            <li key={g.id} className="flex items-center justify-between gap-2 border-b border-border/60 py-1.5 last:border-0">
+            <li
+              key={g.id}
+              className="flex items-center justify-between gap-2 border-b border-border/60 py-1.5 last:border-0"
+            >
               <span className="truncate">{g.name}</span>
               <span className="shrink-0 tabular-nums">
                 {g.visitors === null ? (
@@ -425,7 +513,9 @@ function GoalsCard({ siteId, query }: { siteId: string; query: string }) {
                 ) : (
                   <>
                     <span className="font-medium">{fmtInt(g.visitors)}</span>
-                    <span className="ml-2 text-xs text-muted">{g.rate === null ? "—" : fmtPct(g.rate)}</span>
+                    <span className="ml-2 text-xs text-muted">
+                      {g.rate === null ? "—" : fmtPct(g.rate)}
+                    </span>
                   </>
                 )}
               </span>
@@ -437,7 +527,13 @@ function GoalsCard({ siteId, query }: { siteId: string; query: string }) {
   );
 }
 
-function InsightsCard({ siteId, timezone }: { siteId: string; timezone: string }) {
+function InsightsCard({
+  siteId,
+  timezone,
+}: {
+  siteId: string;
+  timezone: string;
+}) {
   const insights = useInsights(siteId, 2);
   const list = insights.data ?? [];
   return (
@@ -448,7 +544,8 @@ function InsightsCard({ siteId, timezone }: { siteId: string; timezone: string }
         <Empty>
           <span className="font-semibold text-text">Nothing unusual yet</span>
           <span className="mt-1 max-w-56 text-[11px] leading-relaxed font-normal">
-            Significant changes in traffic, conversion and revenue appear here once there’s a full week of data.
+            Significant changes in traffic, conversion and revenue appear here
+            once there’s a full week of data.
           </span>
         </Empty>
       ) : (
@@ -460,13 +557,19 @@ function InsightsCard({ siteId, timezone }: { siteId: string; timezone: string }
                   aria-hidden
                   className={cx(
                     "size-1.5 rounded-full",
-                    i.severity === "warning" ? "bg-warning" : i.severity === "positive" ? "bg-good" : "bg-accent",
+                    i.severity === "warning"
+                      ? "bg-warning"
+                      : i.severity === "positive"
+                        ? "bg-good"
+                        : "bg-accent",
                   )}
                 />
                 <span className="text-muted">
-                  {new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: timezone }).format(
-                    new Date(i.period_end),
-                  )}
+                  {new Intl.DateTimeFormat("en", {
+                    month: "short",
+                    day: "numeric",
+                    timeZone: timezone,
+                  }).format(new Date(i.period_end))}
                 </span>
               </p>
               <p className="mt-0.5 font-medium">{i.title}</p>
