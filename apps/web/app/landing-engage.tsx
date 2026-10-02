@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { BadgeMedal } from "@/components/badges/badge";
 
 // "Analytics you'll actually open": the features that bring people back
-// (badges, Wrapped, Forecast Duel, the live badge), each with a small visual.
+// (badges, Wrapped, the live badge), each with a small visual.
 // The numbers in the visuals are examples.
 
 function Feature({ title, body, children }: { title: string; body: string; children: ReactNode }) {
@@ -21,7 +21,7 @@ function Feature({ title, body, children }: { title: string; body: string; child
 
 export function LandingEngage() {
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <Feature title="Badges & quests" body="18 badges to unlock as your site grows, from your first visit to 100,000 visitors and your first sale. Level up as you go.">
         <div className="flex items-center -space-x-2.5">
           <BadgeMedal questKey="install" track="setup" earned size={46} />
@@ -43,26 +43,6 @@ export function LandingEngage() {
         </div>
       </Feature>
 
-      <Feature title="Forecast Duel" body="Guess this week's visitors and revenue, then see who on your team came closest. Keen plays too. Can you beat it?">
-        <ol className="flex w-48 flex-col gap-1.5 text-sm">
-          {[
-            ["You", 94, true],
-            ["Sam", 81, false],
-            ["Keen 🤖", 77, false],
-          ].map(([name, score, me], i) => (
-            <li
-              key={String(name)}
-              className={`flex items-center justify-between rounded-lg px-3 py-1.5 ${me ? "bg-accent/10" : "bg-surface-2/70"}`}
-            >
-              <span className="font-medium">
-                <span className="mr-2 text-muted">{i + 1}.</span>
-                {name}
-              </span>
-              <span className="rounded-md bg-good/15 px-1.5 py-0.5 text-[11px] font-semibold text-good tabular-nums">{score}</span>
-            </li>
-          ))}
-        </ol>
-      </Feature>
 
       <Feature title="Live badge for your site" body="Show visitors how many people are on your site right now with a tiny badge. Optional, one number, nothing else.">
         <div className="flex flex-col items-center gap-3">

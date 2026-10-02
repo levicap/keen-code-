@@ -32,7 +32,6 @@ import {
 import { useOnline } from "@/lib/realtime";
 import { Board } from "@/components/board/board";
 import { Metric } from "@/components/overview/metric";
-import { ForecastDuel } from "@/components/overview/forecast-duel";
 
 export default function SiteOverviewPage() {
   return (
@@ -347,8 +346,7 @@ function Body({ site, interval }: { site: Site; interval: "day" | "hour" | null 
 
       <Board site={site} query={query} />
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-        <ForecastDuel siteId={siteId} />
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <GoalsCard siteId={siteId} query={query} />
         <InsightsCard siteId={siteId} timezone={site.timezone} />
       </div>

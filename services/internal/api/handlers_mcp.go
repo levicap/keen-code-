@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
 
 	"keen/internal/analytics"
 	"keen/internal/apikeys"
@@ -349,4 +352,12 @@ func (a *API) mcpCall(r *http.Request, sc tenant.Scope, name string, args map[st
 		return res.Value(), err
 	}
 	return nil, errUnknownTool
+}
+
+// revenueConnected reports whether the site has a revenue source (Stripe or RevenueCat).
+func (a *API) revenueConnected(ctx context.Context, siteID uuid.UUID) (bool, error) {
+	var ok bool
+	err := a.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM stripe_connections WHERE site_id = $1)
+		OR EXISTS (SELECT 1 FROM revenuecat_connections WHERE site_id = $1)`, siteID).Scan(&ok)
+	return ok, err
 }
