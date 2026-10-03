@@ -38,6 +38,7 @@ import { RevenueTab } from "./revenue-tab";
 import { QuestToast } from "./quests-tab";
 import { BoardShell, TRAFFIC_TABS } from "./shell";
 import { TrafficTab } from "./traffic";
+import { VisitReplay } from "./visit-replay";
 
 // The shared traffic tabs first (same as the public dashboard and the landing
 // demo), then the private ones.
@@ -660,6 +661,7 @@ function PersonSheet({ site, query, personKey, onClose }: { site: Site; query: s
   const tl = useTimeline(site.id, personKey, query);
   const dialog = useRef<HTMLDialogElement>(null);
   const [newestFirst, setNewestFirst] = useState(false);
+  const [view, setView] = useState<"timeline" | "replay">("timeline");
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     dialog.current?.showModal();
@@ -752,14 +754,35 @@ function PersonSheet({ site, query, personKey, onClose }: { site: Site; query: s
               </dl>
             </aside>
             <section className="flex min-h-0 flex-col">
-              <div className="mb-2 flex justify-end gap-4 text-xs font-semibold tracking-wide text-muted uppercase">
+              <div className="mb-2 flex items-center justify-end gap-4 text-xs font-semibold tracking-wide text-muted uppercase">
+                <div className="mr-auto flex rounded-lg bg-surface-2 p-0.5 normal-case" role="tablist" aria-label="View">
+                  {(["timeline", "replay"] as const).map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="tab"
+                      aria-selected={view === v}
+                      onClick={() => setView(v)}
+                      className={cx("rounded-md px-3 py-1 capitalize", view === v ? "bg-surface text-text shadow-sm" : "hover:text-text")}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </div>
+                {view === "timeline" && (
+                  <>
                 <button type="button" onClick={() => setNewestFirst((v) => !v)} className="hover:text-text">
                   ⇅ {newestFirst ? "Newest first" : "Oldest first"}
                 </button>
                 <button type="button" onClick={copy} className="hover:text-text">
                   {copied ? "Copied" : "Copy"}
                 </button>
+                  </>
+                )}
               </div>
+              {view === "replay" ? (
+                <VisitReplay events={t.events} timezone={site.timezone} />
+              ) : (
               <ol className="min-h-0 flex-1 overflow-y-auto pr-2">
                 {events.map((e, i) => {
                   const newDay = i === 0 || dayOf(events[i - 1].ts) !== dayOf(e.ts);
@@ -773,6 +796,7 @@ function PersonSheet({ site, query, personKey, onClose }: { site: Site; query: s
                   );
                 })}
               </ol>
+              )}
             </section>
           </div>
         )}

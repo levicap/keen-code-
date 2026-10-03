@@ -271,6 +271,10 @@ select option:disabled {
   opacity: 0;
   animation: quest-pop 900ms ease-out forwards;
 }
+@keyframes replay-pop {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
 @keyframes quest-pop {
   0% { transform: translateY(0) scale(0.4); opacity: 1; }
   100% { transform: translateY(-34px) rotate(160deg) scale(1); opacity: 0; }
