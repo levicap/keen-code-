@@ -802,6 +802,7 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
   const k = Number(kText);
   const [gpc, setGpc] = useState(site.respect_gpc);
   const [vitals, setVitals] = useState(site.vitals_enabled);
+  const [heatmaps, setHeatmaps] = useState(site.heatmaps_enabled);
   const [aiOn, setAiOn] = useState(site.ai_enabled);
 
   return (
@@ -821,6 +822,7 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
             agg_retention_months: Number(aggText),
             respect_gpc: gpc,
             vitals_enabled: vitals,
+            heatmaps_enabled: heatmaps,
             ai_enabled: aiOn,
           });
         }}
@@ -960,6 +962,23 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
             <span className="block text-muted">
               Accept page-speed timings (LCP, INP, CLS, FCP, TTFB) from the
               optional v.js script. Nothing else about the browser is collected.
+            </span>
+          </span>
+        </label>
+
+        <label className={cx("flex items-start gap-3 text-sm", disabled && "opacity-60")}>
+          <input
+            type="checkbox"
+            className="mt-1"
+            disabled={disabled}
+            checked={heatmaps}
+            onChange={(e) => setHeatmaps(e.target.checked)}
+          />
+          <span>
+            <span className="font-medium">Collect heatmaps</span>
+            <span className="block text-muted">
+              Accept click positions from the optional h.js script: where on the page a click landed, the window width and the
+              page height. No text, element or form value is collected.
             </span>
           </span>
         </label>

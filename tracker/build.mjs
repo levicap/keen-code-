@@ -32,4 +32,12 @@ await build({
   target: "es2017",
   legalComments: "none",
 });
-console.log("built", [...Object.keys(variants), "v.js"].join(", "), "→", outDir);
+// Optional heatmaps script.
+await build({
+  entryPoints: [join(here, "src", "heatmap.js")],
+  outfile: join(outDir, "h.js"),
+  minify: true,
+  target: "es2017",
+  legalComments: "none",
+});
+console.log("built", [...Object.keys(variants), "v.js", "h.js"].join(", "), "→", outDir);

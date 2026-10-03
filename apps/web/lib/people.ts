@@ -54,6 +54,27 @@ export const useReplayFrame = (siteId: string) =>
     staleTime: 60 * 60 * 1000,
   });
 
+// useLiveFrame says where a site's live pages can be framed from (visit
+// replays, heatmaps), or why they can't. The dashboard's own host can always
+// be framed: its headers allow the same origin, whatever the server-side check
+// managed to fetch.
+export function useLiveFrame(siteId: string): { domain: string | null; why: string | null } {
+  const check = useReplayFrame(siteId);
+  const d = check.data;
+  if (!d) return { domain: null, why: null };
+  const sameHost =
+    !!d.domain && typeof window !== "undefined" && d.domain.replace(/^www\./, "") === window.location.hostname.replace(/^www\./, "");
+  if (sameHost) return { domain: window.location.host, why: null };
+  if (d.frameable && d.domain) return { domain: d.domain, why: null };
+  const why =
+    d.reason === "blocked"
+      ? `${d.domain} doesn't allow being shown inside other sites (X-Frame-Options or frame-ancestors), so an outline is shown.`
+      : d.reason === "no_domain"
+        ? "Add your site's domain in Settings to see its live pages here."
+        : `${d.domain ?? "The site"} couldn't be reached to load the live page, so an outline is shown.`;
+  return { domain: null, why };
+}
+
 export const useGoalSeries = (siteId: string, q: string) =>
   useQuery({
     queryKey: ["stats", siteId, "goals/series", q],

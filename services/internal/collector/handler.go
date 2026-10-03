@@ -50,6 +50,7 @@ type Handler struct {
 	Sessions    SessionStore
 	Sink        Sink
 	Vitals      VitalsSink // nil disables Core Web Vitals
+	Clicks      ClickSink  // nil disables heatmaps
 	Geo         geo.Locator
 	DataCenters botfilter.DataCenters // nil: no data-center filtering
 	TrustProxy  bool
@@ -84,6 +85,9 @@ type payload struct {
 	CLS  *float64 `json:"cls"`
 	FCP  *float64 `json:"fcp"`
 	TTFB *float64 `json:"ttfb"`
+	// Heatmap clicks (/c only): [x, y] in page pixels, and the page height
+	Clicks [][]float64 `json:"k"`
+	PageH  float64     `json:"ph"`
 }
 
 func (h *Handler) Routes(mux *http.ServeMux) {
@@ -93,6 +97,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("OPTIONS /r", preflight)
 	mux.HandleFunc("POST /v", h.vitals)
 	mux.HandleFunc("OPTIONS /v", preflight)
+	mux.HandleFunc("POST /c", h.clicks)
+	mux.HandleFunc("OPTIONS /c", preflight)
 	if h.KeyPepper != nil {
 		mux.HandleFunc("POST /api/v1/events", h.serverEvent)
 	}

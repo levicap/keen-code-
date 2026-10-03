@@ -32,6 +32,7 @@ type ingest struct {
 	srv    *httptest.Server
 	writer *collector.BatchWriter
 	vitals *collector.Batcher[collector.Vitals]
+	clicks *collector.Batcher[collector.Click]
 	cancel context.CancelFunc
 }
 
@@ -48,9 +49,11 @@ func (e *env) collector(locs fixedGeo) *ingest {
 	go w.Run(ctx)
 	vw := collector.NewVitalsWriter(e.ch, log, 10_000, 10_000, time.Hour)
 	go vw.Run(ctx)
+	cw := collector.NewClickWriter(e.ch, log, 10_000, 10_000, time.Hour)
+	go cw.Run(ctx)
 	h := &collector.Handler{
 		Log: log, Sites: sites, Salts: identity.NewSalts(e.pool), Sessions: collector.NewMemorySessions(10_000),
-		Sink: w, Vitals: vw, Geo: locs, TrustProxy: true,
+		Sink: w, Vitals: vw, Clicks: cw, Geo: locs, TrustProxy: true,
 		VisitorRate: ratelimit.NewMemory(10_000, 10_000), SiteRate: ratelimit.NewMemory(100_000, 100_000),
 		Hasher: ratelimit.NewKeyHasher(), Now: time.Now,
 		KeyPepper: apikeys.Pepper(e.cfg.MasterKey), KeyRate: ratelimit.NewMemory(10_000, 10_000),
@@ -58,7 +61,7 @@ func (e *env) collector(locs fixedGeo) *ingest {
 	}
 	mux := http.NewServeMux()
 	h.Routes(mux)
-	in := &ingest{t: e.t, srv: httptest.NewServer(mux), writer: w, vitals: vw, cancel: cancel}
+	in := &ingest{t: e.t, srv: httptest.NewServer(mux), writer: w, vitals: vw, clicks: cw, cancel: cancel}
 	e.t.Cleanup(in.srv.Close)
 	return in
 }
@@ -87,6 +90,7 @@ func (in *ingest) flush() {
 	in.cancel()
 	in.writer.Wait()
 	in.vitals.Wait()
+	in.clicks.Wait()
 }
 
 func TestIngestAndStats(t *testing.T) {

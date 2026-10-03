@@ -10,6 +10,7 @@ const TITLES: Record<string, string> = {
   revenue: "Revenue",
   funnels: "Funnels",
   performance: "Performance",
+  heatmaps: "Heatmaps",
 };
 
 // StatsToolbar is the header row of a stats page: the section title, then the

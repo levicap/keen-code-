@@ -90,6 +90,8 @@ func run() error {
 	go writer.Run(writerCtx)
 	vitals := collector.NewVitalsWriter(chConn, log, 50_000, 5_000, time.Second)
 	go vitals.Run(writerCtx)
+	clicks := collector.NewClickWriter(chConn, log, 100_000, 10_000, time.Second)
+	go clicks.Run(writerCtx)
 
 	h := &collector.Handler{
 		Log:         log,
@@ -98,6 +100,7 @@ func run() error {
 		Sessions:    sessions,
 		Sink:        writer,
 		Vitals:      vitals,
+		Clicks:      clicks,
 		Geo:         locator,
 		DataCenters: dataCenters,
 		TrustProxy:  cfg.TrustProxy,
@@ -154,5 +157,6 @@ func run() error {
 	stopWriter()
 	writer.Wait()
 	vitals.Wait()
+	clicks.Wait()
 	return err
 }

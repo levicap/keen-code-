@@ -61,6 +61,7 @@ type Exporter struct {
 var exportQueries = []struct{ File, SQL string }{
 	{"events.csv", `SELECT * EXCEPT (site_id) FROM events WHERE site_id = ? ORDER BY ts`},
 	{"web_vitals.csv", `SELECT * EXCEPT (site_id) FROM web_vitals WHERE site_id = ? ORDER BY ts`},
+	{"clicks.csv", `SELECT * EXCEPT (site_id) FROM clicks WHERE site_id = ? ORDER BY ts`},
 	{"daily_stats.csv", `SELECT toDate(hour) AS day, dim, value, uniqMerge(visitors) AS visitors, uniqMerge(sessions) AS sessions,
 		sum(pageviews) AS pageviews, sum(events) AS events FROM stats_hourly WHERE site_id = ? GROUP BY day, dim, value ORDER BY day, dim, value`},
 	{"revenue_events.csv", `SELECT * EXCEPT (site_id, version) FROM revenue_events FINAL WHERE site_id = ? ORDER BY ts`},
@@ -75,6 +76,7 @@ events.csv               Every pageview and custom event still within the raw re
                          visitor_id and session_id are pseudonymous hashes; they cannot be
                          linked back to a person, IP address or device.
 web_vitals.csv           Core Web Vitals measurements (milliseconds; CLS is unitless).
+clicks.csv               Heatmap clicks: page position in pixels, viewport width and page height.
 daily_stats.csv          Daily visitors, sessions, pageviews and events per dimension value
                          (dim is empty for site totals). Kept for the aggregate retention period.
 revenue_events.csv       Stripe payments and refunds in minor currency units (cents).

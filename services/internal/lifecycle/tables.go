@@ -7,6 +7,7 @@ package lifecycle
 var siteTables = []chTable{
 	{Name: "events", TimeColumn: "ts", Retention: raw},
 	{Name: "web_vitals", TimeColumn: "ts", Retention: raw},
+	{Name: "clicks", TimeColumn: "ts", Retention: raw},
 	{Name: "stats_hourly", TimeColumn: "hour", Retention: aggregate},
 	{Name: "revenue_events", TimeColumn: "ts", Retention: aggregate},
 	{Name: "customer_attribution", TimeColumn: "touched_at", Retention: aggregate},

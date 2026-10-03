@@ -43,6 +43,7 @@ type Site struct {
 	AggRetentionMonths int       `json:"agg_retention_months"`
 	RespectGPC         bool      `json:"respect_gpc"`
 	VitalsEnabled      bool      `json:"vitals_enabled"`
+	HeatmapsEnabled    bool      `json:"heatmaps_enabled"`
 	AIEnabled          bool      `json:"ai_enabled"`
 	// ShareToken is the secret in the public dashboard link; nil when the
 	// site isn't shared. Only returned to members.
@@ -159,14 +160,14 @@ func newPublicID() string {
 
 const siteColumns = `s.id, s.organization_id, s.public_id, s.name, s.timezone, s.currency, s.identity_mode,
 	s.first_party_ttl_days, s.k_threshold, s.raw_retention_days, s.agg_retention_months, s.respect_gpc,
-	s.vitals_enabled, s.ai_enabled, s.share_token, s.share_revenue, s.badge_enabled, s.created_at,
+	s.vitals_enabled, s.heatmaps_enabled, s.ai_enabled, s.share_token, s.share_revenue, s.badge_enabled, s.created_at,
 	COALESCE((SELECT array_agg(d.hostname ORDER BY d.created_at, d.hostname) FROM site_domains d WHERE d.site_id = s.id), '{}')`
 
 func scanSite(row pgx.Row) (Site, error) {
 	var st Site
 	err := row.Scan(&st.ID, &st.OrgID, &st.PublicID, &st.Name, &st.Timezone, &st.Currency, &st.IdentityMode,
 		&st.FirstPartyTTLDays, &st.KThreshold, &st.RawRetentionDays, &st.AggRetentionMonths, &st.RespectGPC,
-		&st.VitalsEnabled, &st.AIEnabled, &st.ShareToken, &st.ShareRevenue, &st.BadgeEnabled, &st.CreatedAt, &st.Domains)
+		&st.VitalsEnabled, &st.HeatmapsEnabled, &st.AIEnabled, &st.ShareToken, &st.ShareRevenue, &st.BadgeEnabled, &st.CreatedAt, &st.Domains)
 	return st, err
 }
 
@@ -277,6 +278,7 @@ type UpdateInput struct {
 	AggRetentionMonths *int    `json:"agg_retention_months"`
 	RespectGPC         *bool   `json:"respect_gpc"`
 	VitalsEnabled      *bool   `json:"vitals_enabled"`
+	HeatmapsEnabled    *bool   `json:"heatmaps_enabled"`
 	AIEnabled          *bool   `json:"ai_enabled"`
 	BadgeEnabled       *bool   `json:"badge_enabled"`
 }
@@ -334,11 +336,12 @@ func (s *Service) Update(ctx context.Context, sc tenant.Scope, in UpdateInput) (
 				vitals_enabled       = COALESCE($12, vitals_enabled),
 				ai_enabled           = COALESCE($13, ai_enabled),
 				badge_enabled        = COALESCE($14, badge_enabled),
+				heatmaps_enabled     = COALESCE($15, heatmaps_enabled),
 				updated_at           = now()
 			WHERE id = $1 AND organization_id = $2 AND deleted_at IS NULL`,
 			sc.SiteID, sc.OrgID, in.Name, in.Timezone, in.Currency, in.IdentityMode, in.FirstPartyTTLDays,
 			in.KThreshold, in.RawRetentionDays, in.AggRetentionMonths, in.RespectGPC, in.VitalsEnabled, in.AIEnabled,
-			in.BadgeEnabled)
+			in.BadgeEnabled, in.HeatmapsEnabled)
 		if err != nil {
 			return err
 		}

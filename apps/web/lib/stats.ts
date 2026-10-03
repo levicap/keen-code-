@@ -430,6 +430,26 @@ export const VITALS: { key: VitalKey; name: string; label: string; help: string 
   { key: "ttfb", name: "TTFB", label: "Time to First Byte", help: "How quickly the server responded." },
 ];
 
+export type HeatDevice = "desktop" | "tablet" | "mobile";
+export type HeatCell = { col: number; row: number; clicks: number };
+export type Heatmap = {
+  page: string;
+  device: HeatDevice;
+  clicks: number;
+  sessions: number;
+  width: number; // typical window width, px
+  height: number; // typical page height, px
+  cols: number;
+  row_h: number;
+  cells: HeatCell[];
+  hidden: number; // clicks in spots below the minimum group size
+  scroll: number[] | null; // share of visits reaching each 10% of the page
+};
+export const useHeatmapPages = (siteId: string, q: string, device: HeatDevice) =>
+  useStat<{ enabled: boolean; pages: { page: string; clicks: number }[] }>(siteId, "stats/heatmap/pages", `${q}&device=${device}`);
+export const useHeatmap = (siteId: string, q: string, page: string | null, device: HeatDevice) =>
+  useStat<Heatmap>(siteId, "stats/heatmap", `${q}&device=${device}&page=${encodeURIComponent(page ?? "")}`, { enabled: !!page });
+
 export const useVitals = (siteId: string, q: string) => useStat<VitalsResponse>(siteId, "stats/vitals", q);
 export const useVitalsBreakdown = (siteId: string, dim: "page" | "device" | "country", q: string, limit = 25) =>
   useStat<Breakdown<VitalsRow>>(siteId, `stats/vitals/breakdown/${dim}`, `${q}&limit=${limit}`);

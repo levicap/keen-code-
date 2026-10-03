@@ -24,6 +24,7 @@ const ICONS: Record<string, ReactNode> = {
   funnels: <path d="M3 4h18l-7 8v6l-4 2v-8L3 4z" />,
   geo: <path d="M4 17c3-6 7-8 16-9M4 17a2 2 0 100 .1M20 8a2 2 0 100 .1M9 20c2-3 5-5 11-5" />,
   performance: <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />,
+  heatmaps: <path d="M12 22c4-3 7-6.5 7-11a7 7 0 00-14 0c0 4.5 3 8 7 11zM12 14a3 3 0 100-6 3 3 0 000 6z" />,
   insights: <path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z" />,
   privacy: <path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3z" />,
   badges: (
@@ -47,6 +48,7 @@ const SECTIONS = [
   { href: "/pages", label: "Pages", icon: "pages" },
   { href: "/revenue", label: "Revenue", icon: "revenue" },
   { href: "/funnels", label: "Funnels", icon: "funnels" },
+  { href: "/heatmaps", label: "Heatmaps", icon: "heatmaps" },
   { href: "/performance", label: "Performance", icon: "performance" },
   { href: "/insights", label: "Insights", icon: "insights" },
   { href: "/badges", label: "Badges", icon: "badges" },

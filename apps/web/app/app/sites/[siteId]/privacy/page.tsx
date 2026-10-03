@@ -99,6 +99,7 @@ function DataMatrix({ site, revenue }: { site: Site; revenue: boolean }) {
               Custom events you send, with up to 10 properties; values that look like emails, phone or card numbers are dropped
             </Item>
             {site.vitals_enabled && <Item ok>Page-speed timings (Core Web Vitals: LCP, INP, CLS, FCP, TTFB)</Item>}
+            {site.heatmaps_enabled && <Item ok>Where on a page clicks land (position only, never what was clicked or typed)</Item>}
             {revenue && (
               <Item ok>
                 Payments from Stripe: amount, currency and product. Customers are identified by a keyed hash, not their Stripe ID,
@@ -237,7 +238,7 @@ function Services({ site, revenue, ai }: { site: Site; revenue: boolean; ai: boo
 function policyText(site: Site, revenue: boolean, ai: boolean) {
   const parts = [
     `We use Keen Analytics, a privacy-first analytics service, to understand how our website is used and which traffic leads to sales. Keen Analytics does not use cookies${site.identity_mode === "first_party" ? " (it stores one random identifier in your browser's local storage for up to " + site.first_party_ttl_days + " days)" : " or store anything on your device"}, does not collect or store IP addresses, and does not track you across other websites.`,
-    `It records the pages you visit, the referring website, campaign tags in links, your country and region, and your device type, browser and operating system.${site.vitals_enabled ? " It also measures how quickly pages load." : ""} Your IP address and browser details are used only momentarily to derive these and are never stored.`,
+    `It records the pages you visit, the referring website, campaign tags in links, your country and region, and your device type, browser and operating system.${site.vitals_enabled ? " It also measures how quickly pages load." : ""}${site.heatmaps_enabled ? " It records where on a page you click, without what you click on or type." : ""} Your IP address and browser details are used only momentarily to derive these and are never stored.`,
   ];
   if (revenue) {
     parts.push(

@@ -21,6 +21,7 @@ type Site struct {
 	IdentityMode  string
 	RespectGPC    bool
 	VitalsEnabled bool
+	Heatmaps      bool
 	Key           []byte // per-site HMAC key (decrypted)
 	hosts         map[string]bool
 }
@@ -80,7 +81,7 @@ func (c *SiteCache) SiteForKey(keyHash []byte) (*Site, bool) {
 // Load reads all active sites.
 func (c *SiteCache) Load(ctx context.Context) error {
 	rows, err := c.pool.Query(ctx, `
-		SELECT s.id, s.organization_id, s.public_id, s.identity_mode, s.respect_gpc, s.vitals_enabled, k.key_ciphertext,
+		SELECT s.id, s.organization_id, s.public_id, s.identity_mode, s.respect_gpc, s.vitals_enabled, s.heatmaps_enabled, k.key_ciphertext,
 		       COALESCE(array_agg(d.hostname) FILTER (WHERE d.hostname IS NOT NULL), '{}')
 		FROM sites s
 		JOIN site_keys k ON k.site_id = s.id
@@ -98,7 +99,7 @@ func (c *SiteCache) Load(ctx context.Context) error {
 		var s Site
 		var sealed []byte
 		var hosts []string
-		if err := rows.Scan(&s.ID, &s.OrgID, &s.PublicID, &s.IdentityMode, &s.RespectGPC, &s.VitalsEnabled, &sealed, &hosts); err != nil {
+		if err := rows.Scan(&s.ID, &s.OrgID, &s.PublicID, &s.IdentityMode, &s.RespectGPC, &s.VitalsEnabled, &s.Heatmaps, &sealed, &hosts); err != nil {
 			rows.Close()
 			return err
 		}

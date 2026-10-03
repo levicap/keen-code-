@@ -84,6 +84,7 @@ export type Site = {
   agg_retention_months: number;
   respect_gpc: boolean;
   vitals_enabled: boolean;
+  heatmaps_enabled: boolean;
   ai_enabled: boolean;
   share_token: string | null; // public dashboard link secret; null when not shared
   share_revenue: boolean;
@@ -91,7 +92,9 @@ export type Site = {
   created_at: string;
 };
 
-export function trackingSnippet(site: Pick<Site, "public_id" | "identity_mode" | "first_party_ttl_days" | "vitals_enabled">): string {
+export function trackingSnippet(
+  site: Pick<Site, "public_id" | "identity_mode" | "first_party_ttl_days" | "vitals_enabled" | "heatmaps_enabled">,
+): string {
   const main =
     site.identity_mode === "first_party"
       ? `<script defer data-site="${site.public_id}" data-ttl="${site.first_party_ttl_days}" src="${COLLECTOR_URL}/js/a.p.js"></script>`
@@ -99,5 +102,8 @@ export function trackingSnippet(site: Pick<Site, "public_id" | "identity_mode" |
   const vitals = site.vitals_enabled
     ? `\n<script defer data-site="${site.public_id}" src="${COLLECTOR_URL}/js/v.js"></script>`
     : "";
-  return main + vitals;
+  const heatmaps = site.heatmaps_enabled
+    ? `\n<script defer data-site="${site.public_id}" src="${COLLECTOR_URL}/js/h.js"></script>`
+    : "";
+  return main + vitals + heatmaps;
 }

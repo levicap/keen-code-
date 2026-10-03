@@ -12,9 +12,10 @@ import (
 //go:embed static/*.js
 var static embed.FS
 
-// ServeScripts serves /js/a.js (cookieless), /js/a.p.js (first-party) and /js/v.js (Core Web Vitals).
+// ServeScripts serves /js/a.js (cookieless), /js/a.p.js (first-party), /js/v.js
+// (Core Web Vitals) and /js/h.js (heatmaps).
 func ServeScripts(mux *http.ServeMux) {
-	for _, name := range []string{"a.js", "a.p.js", "v.js"} {
+	for _, name := range []string{"a.js", "a.p.js", "v.js", "h.js"} {
 		body, err := static.ReadFile("static/" + name)
 		if err != nil {
 			panic(err)

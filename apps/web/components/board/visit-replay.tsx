@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DimIcon } from "@/components/dim-icon";
 import { cx } from "@/components/ui";
-import { useReplayFrame, type TimelineEvent } from "@/lib/people";
+import { useLiveFrame, type TimelineEvent } from "@/lib/people";
 
 // VisitReplay plays one visit back from the events Keen already stores: the
 // page in the address bar, how far down it was scrolled, events as they fired
@@ -75,20 +75,7 @@ export function VisitReplay({ siteId, events, timezone }: { siteId: string; even
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const visit = visits[Math.min(vi, visits.length - 1)];
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const check = useReplayFrame(siteId);
-  // The dashboard's own host can always be framed (its headers allow the
-  // same origin), whatever the server-side check managed to fetch.
-  const sameHost =
-    !!check.data?.domain && typeof window !== "undefined" && check.data.domain.replace(/^www\./, "") === window.location.hostname.replace(/^www\./, "");
-  const domain = check.data?.frameable || sameHost ? (sameHost ? window.location.host : check.data!.domain) : null;
-  const why =
-    check.data && !domain
-      ? check.data.reason === "blocked"
-        ? `${check.data.domain} doesn't allow being shown inside other sites (X-Frame-Options or frame-ancestors), so an outline is shown.`
-        : check.data.reason === "no_domain"
-          ? "Add your site's domain in Settings to see its live pages here."
-          : `${check.data.domain ?? "The site"} couldn't be reached to load the live page, so an outline is shown.`
-      : null;
+  const { domain, why } = useLiveFrame(siteId);
   const [outline, setOutline] = useState(false);
   const live = !!domain && !outline;
   const [box, setBox] = useState({ w: 0, h: 0 });

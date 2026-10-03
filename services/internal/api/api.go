@@ -241,6 +241,8 @@ func (a *API) routes() {
 	rt.shared(a, "/api/v1/share/{token}/stats/revenue/breakdown/{dim}", true, a.statsRevenueBreakdown)
 
 	// Core Web Vitals
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/heatmap", tenant.Viewer, a.statsHeatmap)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/heatmap/pages", tenant.Viewer, a.statsHeatmapPages)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/vitals", tenant.Viewer, a.statsVitals)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/vitals/breakdown/{dim}", tenant.Viewer, a.statsVitalsBreakdown)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/vitals/conversion", tenant.Viewer, a.statsVitalsConversion)
