@@ -50,7 +50,7 @@ type TimelineResponse = { enabled: boolean; currency?: string; timeline?: { pers
 export const useReplayFrame = (siteId: string) =>
   useQuery({
     queryKey: ["replay-frame", siteId],
-    queryFn: () => api<{ frameable: boolean; domain: string | null }>("GET", `/api/v1/sites/${siteId}/replay/frame`),
+    queryFn: () => api<{ frameable: boolean; domain: string | null; reason: "" | "blocked" | "unreachable" | "error" | "no_domain" }>("GET", `/api/v1/sites/${siteId}/replay/frame`),
     staleTime: 60 * 60 * 1000,
   });
 

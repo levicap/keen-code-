@@ -20,12 +20,19 @@ import (
 // it. Browsers can't tell the dashboard whether a frame was refused, so the
 // API checks the site's framing headers once and caches the answer.
 
-const frameCheckTTL = time.Hour
+// A yes is kept for an hour; a no is rechecked sooner, so fixing a site's
+// headers shows up quickly, and a failed request sooner still.
+const (
+	frameOKTTL      = time.Hour
+	frameBlockedTTL = 5 * time.Minute
+	frameErrorTTL   = time.Minute
+)
 
 type frameCheck struct {
-	ok   bool
-	host string // where the page is served from after redirects
-	exp  time.Time
+	ok     bool
+	reason string // why not, when ok is false
+	host   string // where the page is served from after redirects
+	exp    time.Time
 }
 
 var (
@@ -94,14 +101,15 @@ func frameable(h http.Header, pageOrigin, appOrigin string) bool {
 	return true
 }
 
-func (a *API) checkFrame(ctx context.Context, domain string) (bool, string) {
+func (a *API) checkFrame(ctx context.Context, domain string) (frameCheck, string) {
 	frameMu.Lock()
 	c, hit := frameCache[domain]
 	frameMu.Unlock()
 	if hit && time.Now().Before(c.exp) {
-		return c.ok, c.host
+		return c, c.host
 	}
-	ok, host := false, domain
+	c = frameCheck{host: domain, reason: "unreachable"}
+	ttl := frameErrorTTL
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+domain+"/", nil)
 	if err == nil {
 		req.Header.Set("User-Agent", "KeenAnalytics-ReplayCheck/1.0")
@@ -109,14 +117,22 @@ func (a *API) checkFrame(ctx context.Context, domain string) (bool, string) {
 			_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 64<<10))
 			res.Body.Close()
 			final := res.Request.URL
-			host = final.Host
-			ok = res.StatusCode < 400 && frameable(res.Header, final.Scheme+"://"+final.Host, a.cfg.AppOrigin)
+			c.host = final.Host
+			switch {
+			case res.StatusCode >= 400:
+				c.reason = "error"
+			case frameable(res.Header, final.Scheme+"://"+final.Host, a.cfg.AppOrigin):
+				c.ok, c.reason, ttl = true, "", frameOKTTL
+			default:
+				c.reason, ttl = "blocked", frameBlockedTTL
+			}
 		}
 	}
 	frameMu.Lock()
-	frameCache[domain] = frameCheck{ok: ok, host: host, exp: time.Now().Add(frameCheckTTL)}
+	c.exp = time.Now().Add(ttl)
+	frameCache[domain] = c
 	frameMu.Unlock()
-	return ok, host
+	return c, c.host
 }
 
 // replayFrame: whether visit replays can show the site's live pages, and
@@ -126,11 +142,11 @@ func (a *API) replayFrame(w http.ResponseWriter, r *http.Request, _ *auth.Sessio
 	if err != nil {
 		return err
 	}
-	out := map[string]any{"frameable": false, "domain": nil}
+	out := map[string]any{"frameable": false, "domain": nil, "reason": "no_domain"}
 	if len(site.Domains) > 0 {
 		d := strings.ToLower(strings.TrimPrefix(site.Domains[0], "*."))
-		ok, host := a.checkFrame(r.Context(), d)
-		out["frameable"], out["domain"] = ok, host
+		c, host := a.checkFrame(r.Context(), d)
+		out["frameable"], out["domain"], out["reason"] = c.ok, host, c.reason
 	}
 	httpx.JSON(w, http.StatusOK, out)
 	return nil
