@@ -15,7 +15,8 @@ same information for that site's settings.
 | Device, browser, OS | Parsed from the user agent and screen width in memory | Families only (e.g. "mobile", "Chrome", "iOS") |
 | Scroll depth | Tracker keeps the furthest point reached on each page and sends it when the visitor leaves the page | One percentage (1–100) per page view; no scroll positions or timings |
 | Custom events | `keen.track(name, props)` or server-side events | Name and ≤ 10 properties; values that look like emails, phone or card numbers are dropped |
-| Core Web Vitals | Optional `v.js` | LCP, INP, CLS, FCP, TTFB per page view |
+| Core Web Vitals | Optional `v.js`, loaded by the tracker when the site turns it on | LCP, INP, CLS, FCP, TTFB per page view |
+| Heatmap clicks | Optional `h.js`, loaded by the tracker when the site turns it on | Click position in page pixels, window width and page height; never the element, its text or input values |
 | Visitor | See below | A 64-bit hash |
 
 **Never stored or logged:**

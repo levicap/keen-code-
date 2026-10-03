@@ -16,9 +16,9 @@ Key facts:
 
 - No cookies by default; visitors are counted with a hash that changes daily. IP addresses are never stored.
 - Revenue attribution: payments from Stripe and in-app purchases from RevenueCat (App Store, Google Play, web) are credited to the source, campaign and page that first brought the customer.
-- Reports: traffic sources, UTM campaigns, pages, scroll depth, countries, devices, goals, funnels, user journeys, Core Web Vitals, a live 3D visitor globe and automatic insights.
+- Reports: traffic sources, UTM campaigns, pages, scroll depth, countries, devices, goals, funnels, user journeys, click heatmaps, visit replays, Core Web Vitals, a live 3D visitor globe and automatic insights.
 - Privacy: groups too small to be anonymous are hidden; bots, referrer spam and data-center traffic are filtered out.
-- Install: one script tag (about 1 KB), or the keen-analytics npm package for React, Vue and other frameworks; server-side events API.
+- Install: one script tag (about 1.2 KB; optional Core Web Vitals and heatmaps are switched on in the dashboard and loaded by the same tag), or the keen-analytics npm package for React, Vue and other frameworks; server-side events API.
 - Public read-only dashboards can be shared by link.
 - Engagement: milestone badges and levels and an optional live "online now" badge for websites.
 

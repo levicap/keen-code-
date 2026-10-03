@@ -76,9 +76,9 @@ function Heatmaps() {
 
       {list.length === 0 ? (
         <Card className="p-6 text-sm text-muted">
-          No clicks recorded on {DEVICES.find((d) => d.id === device)!.label.toLowerCase()} in this period. Clicks come from the
-          optional <code className="font-mono text-text">h.js</code> script (under 1 KB), which sends where on the page each click
-          landed, and nothing about what was clicked.
+          No clicks recorded on {DEVICES.find((d) => d.id === device)!.label.toLowerCase()} in this period. Clicks come from the{" "}
+          <code className="font-mono text-text">h.js</code> add-on (about 0.5 KB), which your tracking script loads when heatmaps
+          are on. It sends where on the page each click landed, and nothing about what was clicked.
         </Card>
       ) : heat.isPending || !heat.data ? (
         <Spinner />

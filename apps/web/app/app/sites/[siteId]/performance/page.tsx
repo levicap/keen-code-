@@ -80,8 +80,9 @@ function Performance() {
         </Card>
       ) : summary.page_loads === 0 ? (
         <Card className="p-6 text-sm text-muted">
-          No performance data for this period. Measurements come from real visitors&rsquo; browsers through the optional{" "}
-          <code className="font-mono text-text">v.js</code> script (under 1 KB), which reports five timings per page load and
+          No performance data for this period. Measurements come from real visitors&rsquo; browsers through the{" "}
+          <code className="font-mono text-text">v.js</code> add-on (under 1 KB), which your tracking script loads when this is
+          on. It reports five timings per page load and
           nothing else.
         </Card>
       ) : (

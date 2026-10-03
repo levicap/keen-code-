@@ -15,7 +15,7 @@ Dashboard (Next.js, Netlify) ◀──▶ Go API ◀────────┤
 
 ## Collection pipeline
 
-1. **Tracker** (`tracker/src/tracker.js`, ~0.7 KB gzipped). It sends the event name, pathname
+1. **Tracker** (`tracker/src/tracker.js`, ~1.2 KB gzipped, the only tag a site installs). It sends the event name, pathname
    (no query string or fragment), referring hostname (first pageview only), viewport width,
    `utm_source/medium/campaign` and `ref`, whether an ad click ID was present (never its value),
    and custom-event properties. It never reads cookies, form values, keystrokes, pointer
@@ -47,7 +47,10 @@ Dashboard (Next.js, Netlify) ◀──▶ Go API ◀────────┤
 
 ## Core Web Vitals
 
-- `v.js` (optional, ~0.7 KB gzipped, a separate script tag) observes LCP, INP (approximated as the
+- Optional add-ons are loaded by the tracker, not installed: the collector answers the page's first
+  pageview with the features the site turned on (`{"v":1,"h":1}`), and the tracker then injects
+  `v.js` and/or `h.js` (same collector, same nonce). Sites with neither on download nothing extra.
+- `v.js` (optional, ~0.7 KB gzipped) observes LCP, INP (approximated as the
   slowest interaction), CLS (largest session window; 0 when nothing shifts), FCP and TTFB with
   the Performance APIs. It sends five numbers once, when the page is hidden. It reads no
   elements, resource URLs or interaction targets; a test enforces this.

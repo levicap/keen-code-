@@ -12,7 +12,7 @@ revenue — without tracking people across the web.
 | `services/` | Go module: `cmd/api` (dashboard API), `cmd/collector` (event ingestion), `cmd/worker` (Stripe processing, attribution, insights, exports, deletion, retention), `cmd/seed` (dev data), `cmd/migrate` |
 | `services/migrations/` | PostgreSQL and ClickHouse migrations (goose, embedded in the binaries) |
 | `apps/web/` | Next.js 16 dashboard (TypeScript, Tailwind CSS v4), deployed to Netlify |
-| `tracker/` | Tracking scripts built into the collector: `a.js` (cookieless) and `a.p.js` (first-party mode), both under 1 KB gzipped, plus the optional `v.js` Core Web Vitals script |
+| `tracker/` | Tracking scripts built into the collector: `a.js` (cookieless) and `a.p.js` (first-party mode), about 1.2–1.3 KB gzipped, the only tag a site installs. They load the optional add-ons `v.js` (Core Web Vitals) and `h.js` (heatmaps) themselves when the site turns them on |
 | `tools/` | Generators for the coarse-geography tables (Natural Earth) and the self-hosted OpenStreetMap basemap |
 | `deploy/` | Docker Compose for local dependencies and production (Caddy, encrypted backups), env template |
 | `docs/` | [Architecture](docs/architecture.md), [privacy inventory](docs/privacy.md), [data deletion](docs/data-deletion.md), [threat model](docs/threat-model.md), [deployment](docs/deploy.md), [server-side events](docs/server-side-events.md) |
@@ -90,7 +90,7 @@ docker compose up --build        # whole stack: dashboard :3000, API :8080, coll
 ```sh
 pnpm test:go                # unit tests, including repository-wide privacy guards
 pnpm test:go:integration    # API, collector, analyst tools and insights against Postgres and ClickHouse, incl. the cross-tenant suite
-pnpm tracker:test           # tracker size budget (1.2 KB gzipped) and forbidden-API checks
+pnpm tracker:test           # tracker size budget (1.5 KB gzipped) and forbidden-API checks
 pnpm lint:web && pnpm build:web
 ```
 

@@ -41,7 +41,7 @@ export default function OpengraphImage() {
           <div style={{ fontSize: 40, fontWeight: 700, color: "#9d99f8" }}>without tracking anyone.</div>
         </div>
         <div style={{ display: "flex", gap: 28, fontSize: 24, color: "#c7c8d4" }}>
-          {["No cookies by default", "Stripe revenue attribution", "Funnels & journeys", "About 1 KB script"].map((t) => (
+          {["No cookies by default", "Stripe revenue attribution", "Funnels & journeys", "One 1.2 KB script"].map((t) => (
             <div key={t} style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <div style={{ width: 10, height: 10, borderRadius: 5, background: "#1da391" }} />
               {t}

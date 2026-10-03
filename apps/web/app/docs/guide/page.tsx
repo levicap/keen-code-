@@ -25,6 +25,7 @@ const TOC: TocItem[] = [
   { id: "goals", label: "Goals" },
   { id: "funnels", label: "Funnels" },
   { id: "journeys", label: "Journeys" },
+  { id: "heatmaps", label: "Heatmaps" },
   { id: "performance", label: "Performance" },
   { id: "insights", label: "Insights" },
   { id: "privacy", label: "Privacy center" },
@@ -206,10 +207,18 @@ export default function GuidePage() {
         </p>
       </Section>
 
+      <Section id="heatmaps" title="Heatmaps">
+        <p>
+          Where people click on a page, drawn over the live page, and how far down they scroll it. Pick a page and a device type.
+          Turn it on in <b>Settings → General → Privacy</b>: your tracking script loads it by itself, so there&rsquo;s nothing to
+          add to your site. Only click positions are recorded, never what was clicked or typed.
+        </p>
+      </Section>
+
       <Section id="performance" title="Performance">
         <p>
           How fast your pages feel to real visitors (Core Web Vitals), and whether slow visits convert less. Turn it on in{" "}
-          <b>Settings → General → Privacy</b>.
+          <b>Settings → General → Privacy</b>; like heatmaps, it needs no change to your site.
         </p>
       </Section>
 
@@ -254,6 +263,7 @@ export default function GuidePage() {
             ["Data retention", "How long data is kept before it’s deleted."],
             ["Global Privacy Control", "Skip visitors whose browser asks not to be tracked."],
             ["Core Web Vitals", "Collect page-speed data."],
+            ["Heatmaps", "Record where on a page clicks land."],
           ]}
         />
       </Section>

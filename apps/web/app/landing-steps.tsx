@@ -128,7 +128,7 @@ export function LandingSteps() {
       <StepCard
         n={1}
         title="Install Keen Analytics"
-        body="Add one script tag to your site in under a minute, or npm install keen-analytics for React, Vue and more. About 1 KB."
+        body="Add one script tag to your site in under a minute, or npm install keen-analytics for React, Vue and more. About 1.2 KB, and extras like heatmaps switch on from your dashboard."
       >
         <CodeVisual />
       </StepCard>

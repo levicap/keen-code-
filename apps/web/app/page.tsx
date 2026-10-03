@@ -54,8 +54,8 @@ const FEATURES: { title: string; body: string; icon: string; tone: string }[] = 
     tone: "bg-warning/10 text-warning",
   },
   {
-    title: "Scroll depth, automatically",
-    body: "See how far people read every page. No setup, and turn it into a goal without code.",
+    title: "Heatmaps & scroll depth",
+    body: "See where people click and how far they read. Scroll depth is automatic; heatmaps switch on in Settings, no new code.",
     icon: "M12 4v16m0 0l-5-5m5 5l5-5M5 4h14",
     tone: "bg-series-2/10 text-series-2",
   },
@@ -168,7 +168,7 @@ export default function Home() {
             <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 pt-6 text-xs font-medium text-muted sm:text-sm">
               <Check>No cookies by default</Check>
               <Check>No cross-site tracking</Check>
-              <Check>About 1 KB</Check>
+              <Check>One 1.2 KB script</Check>
               <Check>Works with any stack</Check>
             </div>
           </div>
@@ -293,7 +293,7 @@ export default function Home() {
               <div className="relative space-y-3 overflow-hidden rounded-2xl border border-white/10 bg-[#16171d] p-6 font-mono text-xs text-[#eaebf0] shadow-lg lg:col-span-6">
                 <div className="flex items-center justify-between border-b border-white/10 pb-2 text-[11px] text-white/60">
                   <span>index.html</span>
-                  <span className="text-emerald-300">~1 KB · 0 cookies</span>
+                  <span className="text-emerald-300">~1.2 KB · 0 cookies</span>
                 </div>
                 <div className="overflow-x-auto leading-relaxed whitespace-nowrap">
                   <span className="text-pink-400">&lt;script</span> <span className="text-indigo-300">defer</span>{" "}
@@ -312,11 +312,13 @@ export default function Home() {
                   {" }"} <span className="text-pink-400">from</span>{" "}
                   <span className="text-emerald-300">&quot;keen-analytics/react&quot;</span>
                 </div>
-                <div className="pt-1 text-[11px] text-white/50">Add once. Data appears within seconds.</div>
+                <div className="pt-1 text-[11px] text-white/50">
+                  Add once. Data appears within seconds; Web Vitals and heatmaps switch on from your dashboard.
+                </div>
               </div>
               <div className="grid grid-cols-3 gap-4 text-center lg:col-span-6">
                 {[
-                  { v: "~1 KB", l: "Tracking script", c: "" },
+                  { v: "~1.2 KB", l: "One tracking script", c: "" },
                   { v: "0", l: "Cookies set by default", c: "text-accent" },
                   { v: "0", l: "IP addresses stored", c: "text-good" },
                 ].map((s) => (

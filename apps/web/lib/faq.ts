@@ -9,7 +9,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "How is Keen Analytics different from Google Analytics?",
-    a: "Keen Analytics sets no cookies by default, never stores IP addresses and doesn't follow people across sites. Visitors are counted with a hash that changes every day, and groups too small to be anonymous are hidden. Revenue attribution, funnels and a live visitor globe are built in, and the tracking script is about 1 KB.",
+    a: "Keen Analytics sets no cookies by default, never stores IP addresses and doesn't follow people across sites. Visitors are counted with a hash that changes every day, and groups too small to be anonymous are hidden. Revenue attribution, funnels and a live visitor globe are built in, and the single tracking script is about 1.2 KB.",
   },
   {
     q: "Does Keen Analytics use cookies?",
@@ -25,11 +25,11 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "How do I install it?",
-    a: "Add one script tag to your site, or install the keen-analytics npm package for React, Vue and other JavaScript frameworks. Your backend can also send events with an API key. Data appears within seconds.",
+    a: "Add one script tag to your site, or install the keen-analytics npm package for React, Vue and other JavaScript frameworks. Optional extras such as Core Web Vitals and heatmaps are switched on in Settings; the same tag loads them, so you never edit your site again. Your backend can also send events with an API key. Data appears within seconds.",
   },
   {
     q: "Will it slow down my website?",
-    a: "No. The script is about 1 KB, loads with defer, and sends data with the browser's sendBeacon API so it never blocks the page.",
+    a: "No. The script is about 1.2 KB, loads with defer, and sends data in the background (fetch with keepalive, then the browser's sendBeacon API) so it never blocks the page. Web Vitals and heatmaps add a small file only on sites that turn them on.",
   },
   {
     q: "Is bot and spam traffic filtered out?",
