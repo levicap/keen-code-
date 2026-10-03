@@ -81,23 +81,21 @@ func (c Config) IsProd() bool { return c.Env == "prod" }
 func Load() (Config, error) {
 	var errs []string
 	c := Config{
-		Env:           get("KEEN_ENV", "dev"),
-		APIAddr:       get("KEEN_API_ADDR", ":8080"),
-		CollectorAddr: get("KEEN_COLLECTOR_ADDR", ":8081"),
-		GeoIPPath:     get("KEEN_GEOIP_PATH", ""),
-		ASNPath:       get("KEEN_ASN_PATH", ""),
-		MetricsAddr:   getAllowEmpty("KEEN_METRICS_ADDR", "127.0.0.1:9464"),
-		PostgresURL:   get("KEEN_PG_URL", "postgres://keen:keen@localhost:5432/keen?sslmode=disable"),
-		ClickHouseURL: get("KEEN_CH_URL", "clickhouse://keen:keen@localhost:9000/keen"),
-		AppOrigin:     strings.TrimRight(get("KEEN_APP_ORIGIN", "http://localhost:3000"), "/"),
-		CookieDomain:  get("KEEN_COOKIE_DOMAIN", ""),
-		PublicAPIURL:  strings.TrimRight(get("KEEN_PUBLIC_API_URL", "http://localhost:8080"), "/"),
-		StripeAPIURL:  get("KEEN_STRIPE_API_URL", "https://api.stripe.com"),
-		SMTPURL:       get("KEEN_SMTP_URL", "smtp://localhost:1025"),
-		MailFrom:      get("KEEN_MAIL_FROM", "Keen Analytics <no-reply@keenanalytics.example>"),
-		// Dev default: a directory shared by the local API and worker processes.
-		ObjectStoreURL: get("KEEN_OBJECT_STORE", "file://"+filepath.ToSlash(filepath.Join(os.TempDir(), "keen-objects"))),
-		// The standard SDK variable, so existing Anthropic setups work unchanged.
+		Env:             get("KEEN_ENV", "dev"),
+		APIAddr:         get("KEEN_API_ADDR", ":8080"),
+		CollectorAddr:   get("KEEN_COLLECTOR_ADDR", ":8081"),
+		GeoIPPath:       get("KEEN_GEOIP_PATH", ""),
+		ASNPath:         get("KEEN_ASN_PATH", ""),
+		MetricsAddr:     getAllowEmpty("KEEN_METRICS_ADDR", "127.0.0.1:9464"),
+		PostgresURL:     get("KEEN_PG_URL", "postgres://keen:keen@localhost:5432/keen?sslmode=disable"),
+		ClickHouseURL:   get("KEEN_CH_URL", "clickhouse://keen:keen@localhost:9000/keen"),
+		AppOrigin:       strings.TrimRight(get("KEEN_APP_ORIGIN", "http://localhost:3000"), "/"),
+		CookieDomain:    get("KEEN_COOKIE_DOMAIN", ""),
+		PublicAPIURL:    strings.TrimRight(get("KEEN_PUBLIC_API_URL", "http://localhost:8080"), "/"),
+		StripeAPIURL:    get("KEEN_STRIPE_API_URL", "https://api.stripe.com"),
+		SMTPURL:         get("KEEN_SMTP_URL", "smtp://localhost:1025"),
+		MailFrom:        get("KEEN_MAIL_FROM", "Keen Analytics <no-reply@keenanalytics.example>"),
+		ObjectStoreURL:  get("KEEN_OBJECT_STORE", "file://"+filepath.ToSlash(filepath.Join(os.TempDir(), "keen-objects"))),
 		AnthropicAPIKey: os.Getenv("ANTHROPIC_API_KEY"),
 		AIModel:         get("KEEN_AI_MODEL", "claude-opus-5"),
 
@@ -166,8 +164,6 @@ func Load() (Config, error) {
 	return c, nil
 }
 
-// getAllowEmpty returns def only when key is unset; an explicitly empty value
-// disables the feature.
 func getAllowEmpty(key, def string) string {
 	if v, ok := os.LookupEnv(key); ok {
 		return v
@@ -182,7 +178,6 @@ func get(key, def string) string {
 	return def
 }
 
-// billingPrices reads KEEN_PRICE_<PLAN>_<MONTH|YEAR>_<EUR|USD>=price_… variables.
 func billingPrices() map[string]string {
 	out := map[string]string{}
 	for _, kv := range os.Environ() {

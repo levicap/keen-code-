@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { COLLECTOR_URL } from "@/lib/api";
+import { API_URL, COLLECTOR_URL } from "@/lib/api";
 import { CodeBlock } from "./code-block";
 import { DocsShell, Section, type TocItem } from "./shell";
 
 export const metadata: Metadata = {
   title: "Install guide: script tag & npm package",
   description:
-    "Add Keen Analytics to any website: a one-line script tag, or the keen-analytics npm package for React, Next.js, Vue, Angular, Svelte and more. Custom events, Stripe revenue attribution and server-side events.",
+    "Add Keen Analytics to any website: a one-line script tag, or the keen-analytics npm package for React, Next.js, Vue, Angular, Svelte and more. Custom events, Stripe revenue attribution, server-side events and an MCP server for AI assistants.",
   alternates: { canonical: "/docs" },
   openGraph: { type: "article", url: "/docs", title: "Install guide: script tag & npm package · Keen Analytics", images: ["/opengraph-image"] },
   twitter: { card: "summary_large_image", images: ["/opengraph-image"] },
@@ -15,6 +15,18 @@ export const metadata: Metadata = {
 
 const HOST = COLLECTOR_URL;
 const SITE = "YOUR_SITE_ID";
+const MCP_URL = `${API_URL}/api/v1/mcp`;
+const MCP_TOOLS = [
+  ["get_site", "The site's name, domains, timezone, currency and whether revenue is connected"],
+  ["get_overview", "Visitors, visits, pageviews, bounce rate and visit time, with the previous period"],
+  ["get_timeseries", "Visitors and pageviews per hour or day"],
+  ["get_breakdown", "Top values of a dimension: source, referrer, campaign, landing page, country, device, browser…"],
+  ["get_pages", "Top pages with entries, exits and scroll depth"],
+  ["get_goals", "Each goal with its visitors, completions and conversion rate"],
+  ["get_realtime", "Visitors in the last 5 minutes, with their pages, sources and locations"],
+  ["get_revenue", "Revenue, refunds, customers, revenue per visitor and MRR (amounts in cents)"],
+  ["get_revenue_breakdown", "Revenue by the traffic that first brought each customer: source, campaign, country… or by product"],
+];
 
 const TOC: TocItem[] = [
   { id: "before", label: "Before you start" },
@@ -28,6 +40,7 @@ const TOC: TocItem[] = [
   { id: "events", label: "Custom events" },
   { id: "revenue", label: "Revenue attribution" },
   { id: "server", label: "Server-side events" },
+  { id: "mcp", label: "AI assistants (MCP)" },
   { id: "options", label: "Options" },
   { id: "csp", label: "Content Security Policy" },
   { id: "verify", label: "Check the installation" },
@@ -232,6 +245,59 @@ const token = await ref();`}
             />
             <p className="text-sm text-muted">
               Keep the key on your server: requests from a browser are rejected. The <code>ref</code> is valid for 48 hours.
+            </p>
+          </Section>
+
+          <Section id="mcp" title="AI assistants (MCP)">
+            <p>
+              Ask Claude, Cursor or any other MCP client about your analytics in plain language: “Which sources brought the most
+              visitors this month?”, “What changed since last week?”. Keen Analytics runs a remote MCP server: connect it with an API
+              key from <b>Settings → API</b>. A key gives read-only access to that one site.
+            </p>
+            <CodeBlock lang="text" code={MCP_URL} />
+            <p>Claude Code:</p>
+            <CodeBlock
+              lang="sh"
+              code={`claude mcp add --transport http keen ${MCP_URL} \\
+  --header "Authorization: Bearer keen_sk_…"`}
+            />
+            <p>Cursor, VS Code and other clients with a JSON config:</p>
+            <CodeBlock
+              lang="json"
+              code={`{
+  "mcpServers": {
+    "keen": {
+      "url": "${MCP_URL}",
+      "headers": { "Authorization": "Bearer keen_sk_…" }
+    }
+  }
+}`}
+            />
+            <div className="my-4 overflow-x-auto rounded-xl border border-border">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-surface-2 text-xs text-muted uppercase">
+                  <tr>
+                    <th className="px-3 py-2">Tool</th>
+                    <th className="px-3 py-2">What it returns</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {MCP_TOOLS.map(([name, desc]) => (
+                    <tr key={name}>
+                      <td className="px-3 py-2 align-top">
+                        <code>{name}</code>
+                      </td>
+                      <td className="px-3 py-2 text-muted">{desc}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-sm text-muted">
+              Tools take a <code>period</code> (<code>today</code>, <code>yesterday</code>, <code>7d</code>, <code>30d</code>,{" "}
+              <code>90d</code>, <code>12m</code>, or <code>custom</code> with <code>from</code> and <code>to</code> dates) and optional
+              filters such as <code>{`{"country": "FR"}`}</code>. Treat the key like a password: revoke it in Settings at any time.
+              Limited to 120 requests per minute.
             </p>
           </Section>
 

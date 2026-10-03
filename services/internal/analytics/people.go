@@ -138,6 +138,9 @@ type personRow struct {
 
 const peopleLimit = 100
 
+// personCols' aliases (source, country, os…) share names with columns that
+// filters test, so queries using it set prefer_column_name_to_alias: without
+// it ClickHouse would apply a filter like source = 'Google' to the aggregate.
 const personCols = `visitor_id,
 	argMin(country, ts) AS country, argMin(region, ts) AS region, argMin(device_type, ts) AS device,
 	argMin(os, ts) AS os, argMin(browser, ts) AS browser, argMin(if(source = '', 'Direct', source), ts) AS source,
@@ -171,7 +174,8 @@ func (e *Engine) People(ctx context.Context, sc tenant.Scope, q Query, currency 
 		FROM events WHERE `+where+` AND visitor_id IN (
 			SELECT visitor_id FROM events WHERE `+where+`
 			GROUP BY visitor_id ORDER BY max(ts) DESC LIMIT `+strconv.Itoa(peopleLimit)+`)
-		GROUP BY visitor_id ORDER BY last_seen DESC`, p); err != nil {
+		GROUP BY visitor_id ORDER BY last_seen DESC
+		SETTINGS prefer_column_name_to_alias = 1`, p); err != nil {
 		return privacy.Safe[[]Person]{}, err
 	}
 	out, err := e.people(ctx, sc, q, currency, rows)
@@ -193,7 +197,8 @@ func (e *Engine) Converters(ctx context.Context, sc tenant.Scope, q Query, g goa
 		FROM events WHERE `+where+` AND visitor_id IN (
 			SELECT visitor_id FROM events WHERE `+where+` AND `+cond+`
 			GROUP BY visitor_id ORDER BY min(ts) DESC LIMIT `+strconv.Itoa(peopleLimit)+`)
-		GROUP BY visitor_id ORDER BY completed DESC`, p); err != nil {
+		GROUP BY visitor_id ORDER BY completed DESC
+		SETTINGS prefer_column_name_to_alias = 1`, p); err != nil {
 		return privacy.Safe[[]Person]{}, err
 	}
 	out, err := e.people(ctx, sc, q, currency, rows)
