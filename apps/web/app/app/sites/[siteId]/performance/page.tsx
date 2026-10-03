@@ -70,7 +70,7 @@ function Performance() {
             <Link className="underline" href={`/app/sites/${siteId}/settings`}>
               Settings
             </Link>
-            , then add the v.js line from the install snippet.
+            . Your tracking script picks it up on the next page load: no change to your site is needed.
           </Alert>
         </div>
       )}

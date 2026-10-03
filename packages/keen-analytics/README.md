@@ -87,7 +87,7 @@ const token = await ref();
 | `host` | required | Collector URL |
 | `firstParty` | `false` | First-party storage mode: keeps a random ID in your site's localStorage for multi-day attribution. It may require consent in some jurisdictions. |
 | `ttlDays` | `30` | First-party mode only: days before that ID is replaced |
-| `vitals` | `false` | Also measure Core Web Vitals |
+| `vitals` | `false` | Deprecated and ignored: turn Core Web Vitals and heatmaps on in Settings; the tracker loads them itself |
 | `nonce` | none | CSP nonce for the injected script |
 
 `ignoreThisBrowser()` stops counting your own visits; `ignoreThisBrowser(false)` turns counting back on. Visits from `localhost` are never counted.

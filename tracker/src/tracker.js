@@ -9,6 +9,10 @@
 // Never: cookies, fingerprinting, keystrokes, mouse movement, form values,
 // page content, or identifiers shared across sites.
 //
+// Optional features are switched in the dashboard, not on the site: the first
+// pageview's response says which are on, and this script then loads v.js
+// (Core Web Vitals) and/or h.js (heatmap click positions) itself.
+//
 // Revenue attribution: keen.ref() resolves to a short-lived signed token
 // for the current visit, to pass to Stripe as client_reference_id or
 // metadata.keen_ref. Stripe Payment Links (buy.stripe.com) on the page get
@@ -26,7 +30,7 @@
   var base = attr("api") || new URL(script.src).origin;
   var loc = w.location;
   var nav = w.navigator;
-  var lastPath, refPromise;
+  var lastPath, refPromise, loaded;
   var referrer = d.referrer ? new URL(d.referrer).hostname : "";
   var payLinks = 'a[href^="https://buy.stripe.com/"]';
 
@@ -49,7 +53,7 @@
     try {
       if (loc.hash == "#keen-ignore") localStorage.setItem("keen_ignore", 1);
       if (loc.hash == "#keen-count") localStorage.removeItem("keen_ignore");
-      // keenIgnored tells v.js, which reads no storage itself.
+      // keenIgnored tells v.js and h.js, which read no storage themselves.
       if (localStorage.getItem("keen_ignore")) return (w.keenIgnored = 1);
     } catch (e) {}
     return /^(localhost|127\.|\[::1\])/.test(loc.hostname) || loc.protocol == "file:" || nav.webdriver;
@@ -79,6 +83,36 @@
     var b = body(name, props, path);
     referrer = "";
     nav.sendBeacon(base + "/e", b);
+  }
+
+  // The page load's first pageview is sent with fetch to read which optional
+  // scripts the site turned on; later events use sendBeacon.
+  function hit() {
+    if (blocked()) return;
+    var b = body("pageview");
+    referrer = "";
+    if (loaded) return nav.sendBeacon(base + "/e", b);
+    loaded = 1;
+    fetch(base + "/e", { method: "POST", body: b, keepalive: true })
+      .then(function (r) {
+        return r.json();
+      })
+      .then(
+        function (f) {
+          f.v && load("v");
+          f.h && load("h");
+        },
+        function () {}, // no flags (empty body) or a network error: nothing to load
+      );
+  }
+
+  function load(n) {
+    var s = d.createElement("script");
+    s.src = base + "/js/" + n + ".js";
+    s.setAttribute("data-site", site);
+    s.setAttribute("data-api", base);
+    if (script.nonce) s.nonce = script.nonce; // a nonce-based CSP allows it like a.js
+    d.head.appendChild(s);
   }
 
   function ref() {
@@ -127,7 +161,7 @@
     if (lastPath != loc.pathname) {
       flush();
       lastPath = loc.pathname;
-      send("pageview");
+      hit();
       measure();
       decorate(d.querySelectorAll(payLinks));
     }

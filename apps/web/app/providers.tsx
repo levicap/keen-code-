@@ -19,8 +19,8 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={getQueryClient()}>
       {/* Keen Analytics measures its own website with its own package. It
           counts nothing on localhost, so development visits aren't recorded. */}
-      {/* vitals also loads v.js for Core Web Vitals (the Performance report). */}
-      {KEEN_SITE_ID && <KeenAnalytics site={KEEN_SITE_ID} host={KEEN_HOST} vitals />}
+      {/* Core Web Vitals are on in this site's settings; the tracker loads v.js itself. */}
+      {KEEN_SITE_ID && <KeenAnalytics site={KEEN_SITE_ID} host={KEEN_HOST} />}
       {children}
     </QueryClientProvider>
   );

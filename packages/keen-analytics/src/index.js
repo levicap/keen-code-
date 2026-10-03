@@ -37,15 +37,9 @@ export function init(options) {
       window[KEY] = null;
       reject(new Error("keen: could not load " + s.src));
     };
+    // Core Web Vitals and heatmaps are switched on in the dashboard; the
+    // script then loads them itself (the old vitals option is not needed).
     document.head.appendChild(s);
-    if (options.vitals) {
-      var v = document.createElement("script");
-      v.src = host + "/js/v.js";
-      v.defer = true;
-      v.setAttribute("data-site", options.site);
-      if (options.nonce) v.nonce = options.nonce;
-      document.head.appendChild(v);
-    }
   }));
   // A blocked script (ad blocker, CSP) must never break the host app.
   loading.catch(function () {});

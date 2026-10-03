@@ -6,7 +6,10 @@
 // page is hidden or unloaded, so a page view costs at most one request.
 (function (w, d) {
   var script = d.currentScript;
-  if (!script) return;
+  // a.js loads this script itself when heatmaps are on; a second copy (an old
+  // manual tag) does nothing.
+  if (!script || w.__keenH) return;
+  w.__keenH = 1;
   var site = script.getAttribute("data-site");
   var base = script.getAttribute("data-api") || new URL(script.src).origin;
   var loc = w.location;

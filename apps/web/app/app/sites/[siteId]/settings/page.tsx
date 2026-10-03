@@ -960,8 +960,9 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
           <span>
             <span className="font-medium">Collect Core Web Vitals</span>
             <span className="block text-muted">
-              Accept page-speed timings (LCP, INP, CLS, FCP, TTFB) from the
-              optional v.js script. Nothing else about the browser is collected.
+              Measure page-speed timings (LCP, INP, CLS, FCP, TTFB). The tracking
+              script loads its small v.js add-on when this is on: no change to your
+              site is needed. Nothing else about the browser is collected.
             </span>
           </span>
         </label>
@@ -977,8 +978,8 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
           <span>
             <span className="font-medium">Collect heatmaps</span>
             <span className="block text-muted">
-              Accept click positions from the optional h.js script: where on the page a click landed, the window width and the
-              page height. No text, element or form value is collected.
+              Record where on the page clicks land, the window width and the page height. The tracking script loads its small
+              h.js add-on when this is on: no change to your site is needed. No text, element or form value is collected.
             </span>
           </span>
         </label>

@@ -297,3 +297,37 @@ func TestVitalsEndpoint(t *testing.T) {
 		t.Fatalf("unexpected row %+v", v)
 	}
 }
+
+// A pageview's response tells the tracker which optional scripts to load.
+func TestPageviewFeatureFlags(t *testing.T) {
+	none := site("n", "n.example")
+	v := site("v", "v.example")
+	v.VitalsEnabled = true
+	hm := site("h", "h.example")
+	hm.Heatmaps = true
+	both := site("b", "b.example")
+	both.VitalsEnabled, both.Heatmaps = true, true
+	h, _ := newTestHandler(fakeSites{"n": none, "v": v, "h": hm, "b": both}, time.Now())
+	mux := http.NewServeMux()
+	h.Routes(mux)
+	post := func(body, origin string) (int, string) {
+		req := httptest.NewRequest("POST", "/e", strings.NewReader(body))
+		req.Header.Set("Origin", origin)
+		req.Header.Set("User-Agent", chromeUA)
+		req.RemoteAddr = "203.0.113.9:1"
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec.Code, rec.Body.String()
+	}
+	for _, c := range []struct{ id, want string }{{"n", ""}, {"v", `{"v":1}`}, {"h", `{"h":1}`}, {"b", `{"v":1,"h":1}`}} {
+		if code, body := post(`{"s":"`+c.id+`","p":"/"}`, "https://"+c.id+".example"); code != http.StatusAccepted || body != c.want {
+			t.Errorf("site %s pageview: %d %q, want %q", c.id, code, body, c.want)
+		}
+	}
+	// Other events don't carry the flags.
+	for _, body := range []string{`{"s":"b","n":"Signup","p":"/"}`, `{"s":"b","n":"$scroll","p":"/","pr":{"d":40}}`} {
+		if code, got := post(body, "https://b.example"); code != http.StatusAccepted || got != "" {
+			t.Errorf("%s: %d %q, want no body", body, code, got)
+		}
+	}
+}

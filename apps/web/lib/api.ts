@@ -92,18 +92,10 @@ export type Site = {
   created_at: string;
 };
 
-export function trackingSnippet(
-  site: Pick<Site, "public_id" | "identity_mode" | "first_party_ttl_days" | "vitals_enabled" | "heatmaps_enabled">,
-): string {
-  const main =
-    site.identity_mode === "first_party"
-      ? `<script defer data-site="${site.public_id}" data-ttl="${site.first_party_ttl_days}" src="${COLLECTOR_URL}/js/a.p.js"></script>`
-      : `<script defer data-site="${site.public_id}" src="${COLLECTOR_URL}/js/a.js"></script>`;
-  const vitals = site.vitals_enabled
-    ? `\n<script defer data-site="${site.public_id}" src="${COLLECTOR_URL}/js/v.js"></script>`
-    : "";
-  const heatmaps = site.heatmaps_enabled
-    ? `\n<script defer data-site="${site.public_id}" src="${COLLECTOR_URL}/js/h.js"></script>`
-    : "";
-  return main + vitals + heatmaps;
+// trackingSnippet is the one tag a site needs. Core Web Vitals and heatmaps
+// are switched in Settings: when on, the tracker loads v.js / h.js itself.
+export function trackingSnippet(site: Pick<Site, "public_id" | "identity_mode" | "first_party_ttl_days">): string {
+  return site.identity_mode === "first_party"
+    ? `<script defer data-site="${site.public_id}" data-ttl="${site.first_party_ttl_days}" src="${COLLECTOR_URL}/js/a.p.js"></script>`
+    : `<script defer data-site="${site.public_id}" src="${COLLECTOR_URL}/js/a.js"></script>`;
 }

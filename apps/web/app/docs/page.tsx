@@ -369,7 +369,6 @@ const token = await ref();`}
 const OPTIONS: [string, string, string][] = [
   ["site", "data-site", "Your site ID (required)."],
   ["host", "src", "Your collector URL (required for npm; the script’s own origin for the tag)."],
-  ["vitals", "load /js/v.js", "Also measure Core Web Vitals (LCP, INP, CLS…)."],
   ["firstParty", "use /js/a.p.js", "First-party storage: a random ID in your site’s localStorage for multi-day attribution. May require consent in some places."],
   ["ttlDays", "data-ttl", "First-party mode only: days before that ID is replaced (default 30)."],
   ["nonce", "nonce", "CSP nonce for the injected script."],

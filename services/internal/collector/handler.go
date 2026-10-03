@@ -251,7 +251,33 @@ func (h *Handler) event(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	metricAccepted.Inc()
+	if name == "pageview" {
+		// Tell the tracker which optional scripts this site turned on, so it
+		// loads them itself and the site needs only one tag.
+		if f := features(res.site); f != "" {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusAccepted)
+			_, _ = w.Write([]byte(f))
+			return
+		}
+	}
 	w.WriteHeader(http.StatusAccepted)
+}
+
+// features is the pageview response body: {"v":1} for Core Web Vitals,
+// {"h":1} for heatmaps, or "" when neither is on.
+func features(s *Site) string {
+	var f []string
+	if s.VitalsEnabled {
+		f = append(f, `"v":1`)
+	}
+	if s.Heatmaps {
+		f = append(f, `"h":1`)
+	}
+	if len(f) == 0 {
+		return ""
+	}
+	return "{" + strings.Join(f, ",") + "}"
 }
 
 // ref returns a signed attribution token for the visitor's current session,

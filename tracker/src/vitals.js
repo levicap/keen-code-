@@ -6,7 +6,10 @@
 // targets are collected. INP is approximated as the slowest interaction.
 (function (w, d) {
   var script = d.currentScript;
-  if (!script || !w.PerformanceObserver) return;
+  // a.js loads this script itself when vitals are on; a second copy (an old
+  // manual tag) does nothing.
+  if (!script || !w.PerformanceObserver || w.__keenV) return;
+  w.__keenV = 1;
   var site = script.getAttribute("data-site");
   var base = script.getAttribute("data-api") || new URL(script.src).origin;
   var loc = w.location;

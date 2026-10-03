@@ -7,7 +7,10 @@ export interface KeenOptions {
   firstParty?: boolean;
   /** First-party mode only: days before the stored ID is replaced (default 30). */
   ttlDays?: number;
-  /** Also load the Core Web Vitals script. */
+  /**
+   * @deprecated Not needed: turn Core Web Vitals (and heatmaps) on in the
+   * dashboard's Settings and the tracker loads them itself. Ignored.
+   */
   vitals?: boolean;
   /** CSP nonce for the injected script tags. */
   nonce?: string;
