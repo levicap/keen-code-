@@ -781,7 +781,7 @@ function PersonSheet({ site, query, personKey, onClose }: { site: Site; query: s
                 )}
               </div>
               {view === "replay" ? (
-                <VisitReplay events={t.events} timezone={site.timezone} />
+                <VisitReplay siteId={site.id} events={t.events} timezone={site.timezone} />
               ) : (
               <ol className="min-h-0 flex-1 overflow-y-auto pr-2">
                 {events.map((e, i) => {

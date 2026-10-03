@@ -45,6 +45,15 @@ export type TimelineEvent = {
 type People = { enabled: boolean; currency?: string; people?: Person[] };
 type TimelineResponse = { enabled: boolean; currency?: string; timeline?: { person: Person; events: TimelineEvent[] } };
 
+// Whether visit replays can show the site's live pages (the API checks the
+// site's framing headers) and from which domain.
+export const useReplayFrame = (siteId: string) =>
+  useQuery({
+    queryKey: ["replay-frame", siteId],
+    queryFn: () => api<{ frameable: boolean; domain: string | null }>("GET", `/api/v1/sites/${siteId}/replay/frame`),
+    staleTime: 60 * 60 * 1000,
+  });
+
 export const useGoalSeries = (siteId: string, q: string) =>
   useQuery({
     queryKey: ["stats", siteId, "goals/series", q],

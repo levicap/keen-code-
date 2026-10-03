@@ -209,6 +209,7 @@ func (a *API) routes() {
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/online/stream", tenant.Viewer, a.statsOnlineStream)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/goals/series", tenant.Viewer, a.statsGoalSeries)
 	rt.site("GET", "/api/v1/sites/{siteID}/milestones", tenant.Viewer, a.siteMilestones)
+	rt.site("GET", "/api/v1/sites/{siteID}/replay/frame", tenant.Viewer, a.replayFrame)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/people", tenant.Viewer, a.statsPeople)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/people/{key}", tenant.Viewer, a.statsPersonTimeline)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/goals/{goalID}/people", tenant.Viewer, a.statsGoalConverters)

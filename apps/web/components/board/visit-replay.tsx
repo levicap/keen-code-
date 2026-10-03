@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DimIcon } from "@/components/dim-icon";
 import { cx } from "@/components/ui";
-import type { TimelineEvent } from "@/lib/people";
+import { useReplayFrame, type TimelineEvent } from "@/lib/people";
 
 // VisitReplay plays one visit back from the events Keen already stores: the
 // page in the address bar, how far down it was scrolled, events as they fired
 // and the time between them. Nothing is recorded beyond the timeline; the page
-// itself is a placeholder, never the visitor's screen.
+// shown is today's version of the page loaded live (or an outline), never
+// the visitor's screen.
 
 type Step = { e: TimelineEvent; at: number; dwell: number; depth: number };
 type Visit = { start: string; source: string; referrer: string; steps: Step[] };
@@ -18,6 +19,10 @@ const SPEEDS = [1, 2, 4] as const;
 // (at 1×), so a 20-minute read doesn't stall the replay.
 const MIN_STEP = 900;
 const MAX_STEP = 4500;
+// The live page is laid out at desktop width and scaled into the frame, one
+// screen tall: pages can't be scrolled across origins, so scroll depth shows
+// on the frame's scrollbar.
+const PAGE_W = 1280;
 
 function visitsOf(events: TimelineEvent[]): Visit[] {
   const out: Visit[] = [];
@@ -62,7 +67,7 @@ function caption(e: TimelineEvent): string {
   return `Triggered ${e.name}`;
 }
 
-export function VisitReplay({ events, timezone }: { events: TimelineEvent[]; timezone: string }) {
+export function VisitReplay({ siteId, events, timezone }: { siteId: string; events: TimelineEvent[]; timezone: string }) {
   const visits = useMemo(() => visitsOf(events), [events]);
   const [vi, setVi] = useState(visits.length - 1);
   const [step, setStep] = useState(0);
@@ -70,6 +75,19 @@ export function VisitReplay({ events, timezone }: { events: TimelineEvent[]; tim
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const visit = visits[Math.min(vi, visits.length - 1)];
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const check = useReplayFrame(siteId);
+  const domain = check.data?.frameable ? check.data.domain : null;
+  const [outline, setOutline] = useState(false);
+  const live = !!domain && !outline;
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!playing || !visit || step >= visit.steps.length - 1) return;
@@ -136,9 +154,38 @@ export function VisitReplay({ events, timezone }: { events: TimelineEvent[]; tim
             <DimIcon dim="source" value={visit.source} />
             {visit.referrer || visit.source}
           </span>
+          {domain && (
+            <button
+              type="button"
+              onClick={() => setOutline((v) => !v)}
+              className="shrink-0 rounded-md border border-border px-2 py-0.5 text-xs text-muted hover:text-text"
+              title={live ? "Show a page outline instead" : "Load the live page from your site"}
+            >
+              {live ? "Outline" : "Live page"}
+            </button>
+          )}
         </div>
-        <div className="relative min-h-48 flex-1 overflow-hidden">
-          {/* Placeholder page; the viewport slides down with the scroll depth. */}
+        <div ref={frame} className="relative min-h-48 flex-1 overflow-hidden bg-surface">
+          {live && domain && box.w > 0 ? (
+            // Scripts are off: the page can't run (or count a visit with the
+            // tracker) inside the dashboard.
+            <iframe
+              key={page}
+              src={`https://${domain}${page.startsWith("/") ? page : `/${page}`}`}
+              title={`Live page ${page}`}
+              sandbox=""
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              tabIndex={-1}
+              className="pointer-events-none absolute top-0 left-0 origin-top-left border-0 bg-white"
+              style={{
+                width: PAGE_W,
+                height: (box.h * PAGE_W) / box.w,
+                transform: `scale(${box.w / PAGE_W})`,
+              }}
+            />
+          ) : (
+          /* Outline page; the viewport slides down with the scroll depth. */
           <div
             key={page}
             className="absolute inset-x-0 top-0 flex flex-col gap-3 px-8 py-6 transition-transform duration-700 ease-out motion-reduce:transition-none"
@@ -157,6 +204,7 @@ export function VisitReplay({ events, timezone }: { events: TimelineEvent[]; tim
               <div key={i} className="h-3 rounded bg-border/60" style={{ width: `${50 + ((i * 23) % 45)}%` }} />
             ))}
           </div>
+          )}
           {/* Scrollbar showing how far down the page the visitor got */}
           <div className="absolute top-3 right-2 bottom-3 w-1.5 rounded-full bg-border/60" aria-hidden>
             <div
@@ -195,7 +243,8 @@ export function VisitReplay({ events, timezone }: { events: TimelineEvent[]; tim
         <div className="relative flex h-9 flex-1 items-center">
           <div className="absolute inset-x-0 h-1 rounded-full bg-border" />
           <div className="absolute left-0 h-1 rounded-full bg-accent" style={{ width: `${(step / Math.max(1, visit.steps.length - 1)) * 100}%` }} />
-          {visit.steps.map((s, i) => (
+          {visit.steps.map((s, i) =>
+            s.e.name === "$scroll" ? null : (
             <button
               key={i}
               type="button"
@@ -215,7 +264,8 @@ export function VisitReplay({ events, timezone }: { events: TimelineEvent[]; tim
                 )}
               />
             </button>
-          ))}
+            ),
+          )}
         </div>
         <div className="flex shrink-0 overflow-hidden rounded-lg border border-border text-xs" role="group" aria-label="Speed">
           {SPEEDS.map((s) => (
