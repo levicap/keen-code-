@@ -6,6 +6,7 @@ import { RevenueRows } from "@/components/board/revenue-tab";
 import { BoardShell } from "@/components/board/shell";
 import { TrafficList, type TrafficKind } from "@/components/board/traffic";
 import { Metric } from "@/components/overview/metric";
+import { ChartTitle, KeyInsightsCard, KpiCard, KpiGrid } from "@/components/overview/dashboard-parts";
 import { ToolbarView } from "@/components/stats-toolbar";
 import { TrafficRevenueChart } from "@/components/traffic-revenue-chart";
 import { Card } from "@/components/ui";
@@ -259,25 +260,43 @@ export function LandingDemo() {
           onRemove={() => setSource(null)}
         />
 
-        <Card className="-mt-6 rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] sm:p-7">
-          <div className="grid grid-cols-2 gap-x-3 gap-y-5 border-b border-border pb-6 sm:grid-cols-4 lg:grid-cols-7">
-            <Metric label="Visitors" value={fmtInt(visitors)} current={visitors} previous={pVisitors} />
-            <Metric label="Revenue" value={fmtMoney(revenue, CURRENCY, true)} current={revenue} previous={pRevenue} />
-            <Metric label="Conversion rate" value={fmtPct(conv)} current={conv} previous={pConv} />
-            <Metric label="Revenue/visitor" value={fmtMoney(Math.round(rpv), CURRENCY)} current={rpv} previous={pRpv} />
-            <Metric label="Bounce rate" value={fmtPct(bounce)} current={bounce} previous={bounce * 1.04} upIsGood={false} />
-            <Metric label="Session time" value={fmtDuration(102 + (source ?? 0) * 7)} />
-            <Metric
-              label={
-                <span className="flex items-center gap-1.5">
-                  Online
-                  <span aria-hidden className="size-2 animate-pulse rounded-full bg-good motion-reduce:animate-none" />
-                </span>
-              }
-              value={fmtInt(Math.max(1, Math.round(23 * scaled)))}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-4 pb-2 text-xs font-medium text-muted">
+        <div className="-mt-6">
+          <KpiGrid>
+            <KpiCard kind="visitors">
+              <Metric label="Visitors" value={fmtInt(visitors)} current={visitors} previous={pVisitors} />
+            </KpiCard>
+            <KpiCard kind="revenue">
+              <Metric label="Revenue" value={fmtMoney(revenue, CURRENCY, true)} current={revenue} previous={pRevenue} />
+            </KpiCard>
+            <KpiCard kind="conversion">
+              <Metric label="Conversion rate" value={fmtPct(conv)} current={conv} previous={pConv} />
+            </KpiCard>
+            <KpiCard kind="rpv">
+              <Metric label="Revenue/visitor" value={fmtMoney(Math.round(rpv), CURRENCY)} current={rpv} previous={pRpv} />
+            </KpiCard>
+            <KpiCard kind="bounce">
+              <Metric label="Bounce rate" value={fmtPct(bounce)} current={bounce} previous={bounce * 1.04} upIsGood={false} />
+            </KpiCard>
+            <KpiCard kind="session">
+              <Metric label="Session time" value={fmtDuration(102 + (source ?? 0) * 7)} />
+            </KpiCard>
+            <KpiCard kind="online">
+              <Metric
+                label={
+                  <span className="flex items-center gap-1.5">
+                    Online
+                    <span aria-hidden className="size-2 animate-pulse rounded-full bg-good motion-reduce:animate-none" />
+                  </span>
+                }
+                value={fmtInt(Math.max(1, Math.round(23 * scaled)))}
+              />
+            </KpiCard>
+          </KpiGrid>
+        </div>
+
+        <Card className="rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] sm:p-7">
+          <ChartTitle />
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-3 pb-2 text-xs font-medium text-muted">
             <span className="flex items-center gap-1.5">
               <span aria-hidden className="inline-block h-0.5 w-3 rounded-full bg-series-1" />
               Unique visitors{peak > 0 && ` (peak: ${fmtInt(peak)})`}
@@ -290,35 +309,50 @@ export function LandingDemo() {
           <TrafficRevenueChart visitors={series} revenue={revSeries} currency={CURRENCY} interval="day" timezone={TZ} />
         </Card>
 
-        <BoardShell
-          label="Demo board"
-          tabs={[...PRIVATE_TABS]}
-          tab={tab}
-          onTab={setTab}
-          search={search}
-          onSearch={setSearch}
-          searchPlaceholder={searchPlaceholder(tab)}
-        >
-          {tab === "sources" && <TrafficList kind="source" data={sourcesData} search={search} onSelect={filterBy} />}
-          {tab === "revenue" && <RevenueRows rows={revenueRows} currency={CURRENCY} search={search} onSelect={filterBy} />}
-          {tab === "pages" && <TrafficList kind="page" data={traffic.page} search={search} onSelect={() => {}} />}
-          {tab === "countries" && <TrafficList kind="country" data={traffic.country} search={search} onSelect={() => {}} />}
-          {tab === "devices" && <TrafficList kind="device" data={traffic.device} search={search} onSelect={() => {}} />}
-          {tab === "goal" && <GoalPanel goals={goals} timezone={TZ} search={search} />}
-          {tab === "funnel" && (
-            <FunnelPanel
-              steps={steps}
-              picker={<Picker label="Funnel" value="checkout" options={[{ value: "checkout", label: "Visit to purchase" }]} onChange={() => {}} />}
-            />
-          )}
-          {tab === "user" && <PeopleList kind="user" people={shownPeople} search={search} currency={CURRENCY} timezone={TZ} />}
-          {tab === "journey" && (
-            <div className="flex flex-col gap-3">
-              <Picker label="Goal" value="purchase" options={[{ value: "purchase", label: "Purchase" }]} onChange={() => {}} />
-              <PeopleList kind="journey" people={shownPeople.filter((p) => p.customer)} search={search} currency={CURRENCY} timezone={TZ} />
-            </div>
-          )}
-        </BoardShell>
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+          <div className="min-w-0 xl:col-span-8">
+            <BoardShell
+              label="Demo board"
+              tabs={[...PRIVATE_TABS]}
+              tab={tab}
+              onTab={setTab}
+              search={search}
+              onSearch={setSearch}
+              searchPlaceholder={searchPlaceholder(tab)}
+            >
+              {tab === "sources" && <TrafficList kind="source" data={sourcesData} search={search} onSelect={filterBy} />}
+              {tab === "revenue" && <RevenueRows rows={revenueRows} currency={CURRENCY} search={search} onSelect={filterBy} />}
+              {tab === "pages" && <TrafficList kind="page" data={traffic.page} search={search} onSelect={() => {}} />}
+              {tab === "countries" && <TrafficList kind="country" data={traffic.country} search={search} onSelect={() => {}} />}
+              {tab === "devices" && <TrafficList kind="device" data={traffic.device} search={search} onSelect={() => {}} />}
+              {tab === "goal" && <GoalPanel goals={goals} timezone={TZ} search={search} />}
+              {tab === "funnel" && (
+                <FunnelPanel
+                  steps={steps}
+                  picker={<Picker label="Funnel" value="checkout" options={[{ value: "checkout", label: "Visit to purchase" }]} onChange={() => {}} />}
+                />
+              )}
+              {tab === "user" && <PeopleList kind="user" people={shownPeople} search={search} currency={CURRENCY} timezone={TZ} />}
+              {tab === "journey" && (
+                <div className="flex flex-col gap-3">
+                  <Picker label="Goal" value="purchase" options={[{ value: "purchase", label: "Purchase" }]} onChange={() => {}} />
+                  <PeopleList kind="journey" people={shownPeople.filter((p) => p.customer)} search={search} currency={CURRENCY} timezone={TZ} />
+                </div>
+              )}
+            </BoardShell>
+          </div>
+          <KeyInsightsCard
+            input={{
+              visitors,
+              previous: pVisitors,
+              bounce,
+              points: series.map((p) => ({ t: p.t, visitors: p.v })),
+              interval: "day",
+              timezone: TZ,
+              topSource: sourcesData.rows[0] ?? null,
+            }}
+          />
+        </div>
       </div>
     </div>
   );

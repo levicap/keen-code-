@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { siRevenuecat, siStripe, type SimpleIcon } from "simple-icons";
 
 // "How it works": three steps, each with a small illustration on top.
 // The figures in the third card are an example, not real data.
@@ -56,17 +57,26 @@ function Tile({ label, className, children }: { label: string; className: string
   );
 }
 
+// The brand's official mark (Simple Icons), in white on its colour.
+function BrandMark({ icon }: { icon: SimpleIcon }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-10" fill="#fff">
+      <path d={icon.path} />
+    </svg>
+  );
+}
+
 function ConnectVisual() {
   return (
     <div className="flex h-full items-center justify-center gap-6 bg-gradient-to-b from-surface to-surface-2">
       <Tile label="Stripe" className="bg-[#635BFF]">
-        S
+        <BrandMark icon={siStripe} />
       </Tile>
       <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5 text-muted">
         <path d="M8 7h11m0 0-3-3m3 3-3 3M16 17H5m0 0 3 3m-3-3 3-3" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <Tile label="RevenueCat" className="bg-[#F25A5A]">
-        R
+      <Tile label="RevenueCat" className="bg-[#F2545B]">
+        <BrandMark icon={siRevenuecat} />
       </Tile>
     </div>
   );

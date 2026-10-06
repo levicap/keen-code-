@@ -8,6 +8,7 @@ import { BoardShell, TRAFFIC_TABS } from "@/components/board/shell";
 import { TrafficTab } from "@/components/board/traffic";
 import { RevenueTable } from "@/components/board/revenue-tab";
 import { Metric } from "@/components/overview/metric";
+import { ChartTitle, KeyInsightsCard, KpiCard, KpiGrid } from "@/components/overview/dashboard-parts";
 import { StatsToolbar } from "@/components/stats-toolbar";
 import { TrafficRevenueChart } from "@/components/traffic-revenue-chart";
 import { Card, Spinner, cx } from "@/components/ui";
@@ -19,6 +20,7 @@ import {
   fmtInt,
   fmtMoney,
   fmtPct,
+  useBreakdown,
   useOverview,
   useRevenue,
   useRevenueSeries,
@@ -108,6 +110,7 @@ function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
   const revenue = useRevenue(token, query, info.revenue);
   const revSeries = useRevenueSeries(token, query, info.revenue);
   const online = useOnline(`/api/v1/share/${token}`).data;
+  const top = useBreakdown(token, "source", query, 1);
   const cur = overview.data?.current;
   const prev = overview.data?.previous;
   const rev = info.revenue ? revenue.data : undefined;
@@ -121,69 +124,79 @@ function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
     <div className="flex flex-col gap-6">
       <StatsToolbar />
 
-      {/* Same layout as the site dashboard: headline numbers, then the chart. */}
-      <Card className={cx("rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-opacity sm:p-7", fading && "opacity-60")}>
-        <div
-          className={cx(
-            "grid grid-cols-2 gap-x-3 gap-y-5 border-b border-border pb-6 sm:grid-cols-4",
-            info.revenue ? "lg:grid-cols-7" : "lg:grid-cols-4",
-          )}
-        >
-          <Metric
-            label="Visitors"
-            value={loading(cur, (c) => (c.visitors === null ? null : fmtInt(c.visitors)))}
-            current={cur?.visitors}
-            previous={prev?.visitors}
-          />
+      {/* Same layout as the site dashboard: headline numbers, the chart, then the board and key insights. */}
+      <KpiGrid wide={info.revenue} fading={fading}>
+          <KpiCard kind="visitors">
+            <Metric
+              label="Visitors"
+              value={loading(cur, (c) => (c.visitors === null ? null : fmtInt(c.visitors)))}
+              current={cur?.visitors}
+              previous={prev?.visitors}
+            />
+          </KpiCard>
           {info.revenue && (
             <>
-              <Metric
-                label="Revenue"
-                value={loading(rev, (r) => (r.current.revenue === null ? null : fmtMoney(r.current.revenue, r.currency, true)))}
-                current={rev?.current.revenue}
-                previous={rev?.previous.revenue}
-              />
-              <Metric
-                label="Conversion rate"
-                value={loading(rev, (r) => (r.current.conversion_rate === null ? null : fmtPct(r.current.conversion_rate)))}
-                current={rev?.current.conversion_rate}
-                previous={rev?.previous.conversion_rate}
-              />
-              <Metric
-                label="Revenue/visitor"
-                value={loading(rev, (r) =>
-                  r.current.revenue_per_visitor === null ? null : fmtMoney(Math.round(r.current.revenue_per_visitor), r.currency),
-                )}
-                current={rev?.current.revenue_per_visitor}
-                previous={rev?.previous.revenue_per_visitor}
-              />
+              <KpiCard kind="revenue">
+                <Metric
+                  label="Revenue"
+                  value={loading(rev, (r) => (r.current.revenue === null ? null : fmtMoney(r.current.revenue, r.currency, true)))}
+                  current={rev?.current.revenue}
+                  previous={rev?.previous.revenue}
+                />
+              </KpiCard>
+              <KpiCard kind="conversion">
+                <Metric
+                  label="Conversion rate"
+                  value={loading(rev, (r) => (r.current.conversion_rate === null ? null : fmtPct(r.current.conversion_rate)))}
+                  current={rev?.current.conversion_rate}
+                  previous={rev?.previous.conversion_rate}
+                />
+              </KpiCard>
+              <KpiCard kind="rpv">
+                <Metric
+                  label="Revenue/visitor"
+                  value={loading(rev, (r) =>
+                    r.current.revenue_per_visitor === null ? null : fmtMoney(Math.round(r.current.revenue_per_visitor), r.currency),
+                  )}
+                  current={rev?.current.revenue_per_visitor}
+                  previous={rev?.previous.revenue_per_visitor}
+                />
+              </KpiCard>
             </>
           )}
-          <Metric
-            label="Bounce rate"
-            value={loading(cur, (c) => (c.bounce_rate === null ? (c.suppressed ? null : "—") : fmtPct(c.bounce_rate)))}
-            current={cur?.bounce_rate}
-            previous={prev?.bounce_rate}
-            upIsGood={false}
-          />
-          <Metric
-            label="Session time"
-            value={loading(cur, (c) => (c.avg_duration === null ? (c.suppressed ? null : "—") : fmtDuration(c.avg_duration)))}
-            current={cur?.avg_duration}
-            previous={prev?.avg_duration}
-          />
-          <Metric
-            label={
-              <span className="flex items-center gap-1.5">
-                Online
-                <span aria-hidden className="size-2 animate-pulse rounded-full bg-good motion-reduce:animate-none" />
-              </span>
-            }
-            value={online === undefined ? undefined : fmtInt(online)}
-          />
-        </div>
+          <KpiCard kind="bounce">
+            <Metric
+              label="Bounce rate"
+              value={loading(cur, (c) => (c.bounce_rate === null ? (c.suppressed ? null : "—") : fmtPct(c.bounce_rate)))}
+              current={cur?.bounce_rate}
+              previous={prev?.bounce_rate}
+              upIsGood={false}
+            />
+          </KpiCard>
+          <KpiCard kind="session">
+            <Metric
+              label="Session time"
+              value={loading(cur, (c) => (c.avg_duration === null ? (c.suppressed ? null : "—") : fmtDuration(c.avg_duration)))}
+              current={cur?.avg_duration}
+              previous={prev?.avg_duration}
+            />
+          </KpiCard>
+          <KpiCard kind="online">
+            <Metric
+              label={
+                <span className="flex items-center gap-1.5">
+                  Online
+                  <span aria-hidden className="size-2 animate-pulse rounded-full bg-good motion-reduce:animate-none" />
+                </span>
+              }
+              value={online === undefined ? undefined : fmtInt(online)}
+            />
+          </KpiCard>
+      </KpiGrid>
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-4 pb-2 text-xs font-medium text-muted">
+      <Card className={cx("rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-opacity sm:p-7", fading && "opacity-60")}>
+        <ChartTitle />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-3 pb-2 text-xs font-medium text-muted">
           <span className="flex items-center gap-1.5">
             <span aria-hidden className="inline-block h-0.5 w-3 rounded-full bg-series-1" />
             Unique visitors{peak > 0 && ` (peak: ${fmtInt(peak)})`}
@@ -210,7 +223,22 @@ function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
         )}
       </Card>
 
-      <PublicBoard token={token} query={query} info={info} currency={currency} />
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+        <div className="min-w-0 xl:col-span-8">
+          <PublicBoard token={token} query={query} info={info} currency={currency} />
+        </div>
+        <KeyInsightsCard
+          input={{
+            visitors: cur?.visitors ?? null,
+            previous: prev?.visitors ?? null,
+            bounce: cur?.bounce_rate ?? null,
+            points: series.data?.points ?? [],
+            interval: series.data?.interval ?? "day",
+            timezone: info.timezone,
+            topSource: top.data?.rows[0] ?? null,
+          }}
+        />
+      </div>
     </div>
   );
 }

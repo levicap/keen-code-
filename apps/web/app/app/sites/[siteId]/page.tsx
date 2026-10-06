@@ -8,7 +8,7 @@ import { InstallSnippet } from "@/components/snippet";
 import { TrafficRevenueChart } from "@/components/traffic-revenue-chart";
 import { Alert, Card, Spinner, cx } from "@/components/ui";
 import { useInsights } from "@/lib/ai";
-import { type Site } from "@/lib/api";
+import { API_URL, type Site } from "@/lib/api";
 import { useSite } from "@/lib/queries";
 import {
   DIMENSIONS,
@@ -18,6 +18,7 @@ import {
   fmtInt,
   fmtMoney,
   fmtPct,
+  useBreakdown,
   useGoalStats,
   useInstallStatus,
   useOverview,
@@ -32,6 +33,7 @@ import {
 import { useOnline } from "@/lib/realtime";
 import { Board } from "@/components/board/board";
 import { Metric } from "@/components/overview/metric";
+import { ChartTitle, ICONS, KeyInsightsCard, KpiCard, KpiGrid, PanelIcon, type InsightPoint } from "@/components/overview/dashboard-parts";
 
 export default function SiteOverviewPage() {
   return (
@@ -65,6 +67,7 @@ function Overview() {
   return (
     <div className="flex flex-col gap-5">
       <Controls
+        site={site}
         waiting={waiting}
         known={!!install.data}
         onInstall={() => setShowInstall((v) => !v)}
@@ -88,12 +91,14 @@ function Overview() {
 const HOURLY_OK: Period[] = ["today", "yesterday", "7d", "30d"];
 
 function Controls({
+  site,
   waiting,
   known,
   onInstall,
   interval,
   setInterval,
 }: {
+  site: Site;
   waiting: boolean;
   known: boolean;
   onInstall: () => void;
@@ -104,8 +109,16 @@ function Controls({
   const singleDay = period === "today" || period === "yesterday";
   const current = interval ?? (singleDay ? "hour" : "day");
   return (
-    <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-h-8 items-center gap-2.5 text-sm">
+    <div className="flex flex-col gap-4 pt-1 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-2.5">
+      <div className="flex items-center gap-4">
+        <SiteMark site={site} />
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-extrabold tracking-tight">{site.name}</h1>
+          <p className="text-sm text-muted">Track your website&rsquo;s visitors, revenue and engagement in real time.</p>
+        </div>
+      </div>
+      <div className="flex min-h-6 items-center gap-2.5 text-sm">
         {known && (
           <>
             {waiting ? (
@@ -133,7 +146,8 @@ function Controls({
           </>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+      </div>
+      <div className="flex flex-wrap items-center gap-2 self-start lg:pt-1.5">
         {(Object.entries(filters) as [Dimension, string][]).map(
           ([dim, value]) => (
             <span
@@ -273,108 +287,123 @@ function Body({
 
   return (
     <>
+      <KpiGrid fading={fading}>
+          <KpiCard kind="visitors">
+            <Metric
+              label="Visitors"
+              value={loading(cur, (c) =>
+                c.visitors === null ? null : fmtInt(c.visitors),
+              )}
+              current={cur?.visitors}
+              previous={prev?.visitors}
+            />
+          </KpiCard>
+          <KpiCard kind="revenue">
+            <Metric
+              label="Revenue"
+              value={
+                connected
+                  ? loading(rev, (r) =>
+                      r.current.revenue === null
+                        ? null
+                        : fmtMoney(r.current.revenue, r.currency, true),
+                    )
+                  : "connect"
+              }
+              current={rev?.current.revenue}
+              previous={rev?.previous.revenue}
+              connectHref={`/app/sites/${siteId}/settings?tab=integrations`}
+            />
+          </KpiCard>
+          <KpiCard kind="conversion">
+            <Metric
+              label="Conversion rate"
+              value={
+                connected
+                  ? loading(rev, (r) =>
+                      r.current.conversion_rate === null
+                        ? null
+                        : fmtPct(r.current.conversion_rate),
+                    )
+                  : "—"
+              }
+              current={rev?.current.conversion_rate}
+              previous={rev?.previous.conversion_rate}
+            />
+          </KpiCard>
+          <KpiCard kind="rpv">
+            <Metric
+              label="Revenue/visitor"
+              value={
+                connected
+                  ? loading(rev, (r) =>
+                      r.current.revenue_per_visitor === null
+                        ? null
+                        : fmtMoney(
+                            Math.round(r.current.revenue_per_visitor),
+                            r.currency,
+                          ),
+                    )
+                  : "—"
+              }
+              current={rev?.current.revenue_per_visitor}
+              previous={rev?.previous.revenue_per_visitor}
+            />
+          </KpiCard>
+          <KpiCard kind="bounce">
+            <Metric
+              label="Bounce rate"
+              value={loading(cur, (c) =>
+                c.bounce_rate === null
+                  ? c.suppressed
+                    ? null
+                    : "—"
+                  : fmtPct(c.bounce_rate),
+              )}
+              current={cur?.bounce_rate}
+              previous={prev?.bounce_rate}
+              upIsGood={false}
+            />
+          </KpiCard>
+          <KpiCard kind="session">
+            <Metric
+              label="Session time"
+              value={loading(cur, (c) =>
+                c.avg_duration === null
+                  ? c.suppressed
+                    ? null
+                    : "—"
+                  : fmtDuration(c.avg_duration),
+              )}
+              current={cur?.avg_duration}
+              previous={prev?.avg_duration}
+            />
+          </KpiCard>
+          <KpiCard kind="online">
+            <Metric
+              label={
+                <span className="flex items-center gap-1.5">
+                  Online
+                  <span
+                    aria-hidden
+                    className="size-2 animate-pulse rounded-full bg-good motion-reduce:animate-none"
+                  />
+                </span>
+              }
+              value={online.data === undefined ? undefined : fmtInt(online.data)}
+              href={`/app/sites/${siteId}/realtime`}
+            />
+          </KpiCard>
+      </KpiGrid>
+
       <Card
         className={cx(
           "rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-opacity sm:p-7",
           fading && "opacity-60",
         )}
       >
-        <div className="grid grid-cols-2 gap-x-3 gap-y-5 border-b border-border pb-6 sm:grid-cols-4 lg:grid-cols-7">
-          <Metric
-            label="Visitors"
-            value={loading(cur, (c) =>
-              c.visitors === null ? null : fmtInt(c.visitors),
-            )}
-            current={cur?.visitors}
-            previous={prev?.visitors}
-          />
-          <Metric
-            label="Revenue"
-            value={
-              connected
-                ? loading(rev, (r) =>
-                    r.current.revenue === null
-                      ? null
-                      : fmtMoney(r.current.revenue, r.currency, true),
-                  )
-                : "connect"
-            }
-            current={rev?.current.revenue}
-            previous={rev?.previous.revenue}
-            connectHref={`/app/sites/${siteId}/settings?tab=integrations`}
-          />
-          <Metric
-            label="Conversion rate"
-            value={
-              connected
-                ? loading(rev, (r) =>
-                    r.current.conversion_rate === null
-                      ? null
-                      : fmtPct(r.current.conversion_rate),
-                  )
-                : "—"
-            }
-            current={rev?.current.conversion_rate}
-            previous={rev?.previous.conversion_rate}
-          />
-          <Metric
-            label="Revenue/visitor"
-            value={
-              connected
-                ? loading(rev, (r) =>
-                    r.current.revenue_per_visitor === null
-                      ? null
-                      : fmtMoney(
-                          Math.round(r.current.revenue_per_visitor),
-                          r.currency,
-                        ),
-                  )
-                : "—"
-            }
-            current={rev?.current.revenue_per_visitor}
-            previous={rev?.previous.revenue_per_visitor}
-          />
-          <Metric
-            label="Bounce rate"
-            value={loading(cur, (c) =>
-              c.bounce_rate === null
-                ? c.suppressed
-                  ? null
-                  : "—"
-                : fmtPct(c.bounce_rate),
-            )}
-            current={cur?.bounce_rate}
-            previous={prev?.bounce_rate}
-            upIsGood={false}
-          />
-          <Metric
-            label="Session time"
-            value={loading(cur, (c) =>
-              c.avg_duration === null
-                ? c.suppressed
-                  ? null
-                  : "—"
-                : fmtDuration(c.avg_duration),
-            )}
-            current={cur?.avg_duration}
-            previous={prev?.avg_duration}
-          />
-          <Metric
-            label={
-              <span className="flex items-center gap-1.5">
-                Online
-                <span
-                  aria-hidden
-                  className="size-2 animate-pulse rounded-full bg-good motion-reduce:animate-none"
-                />
-              </span>
-            }
-            value={online.data === undefined ? undefined : fmtInt(online.data)}
-            href={`/app/sites/${siteId}/realtime`}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-4 pb-2 text-xs font-medium text-muted">
+        <ChartTitle />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-3 pb-2 text-xs font-medium text-muted">
           <span className="flex items-center gap-1.5">
             <span
               aria-hidden
@@ -414,7 +443,20 @@ function Body({
         )}
       </Card>
 
-      <Board site={site} query={query} />
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+        <div className="min-w-0 xl:col-span-8">
+          <Board site={site} query={query} />
+        </div>
+        <KeyInsights
+          site={site}
+          query={query}
+          visitors={cur?.visitors ?? null}
+          previous={prev?.visitors ?? null}
+          bounce={cur?.bounce_rate ?? null}
+          points={series.data?.points ?? []}
+          interval={series.data?.interval ?? "day"}
+        />
+      </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <GoalsCard siteId={siteId} query={query} />
@@ -426,25 +468,28 @@ function Body({
 
 function Panel({
   title,
+  icon,
+  tint = "",
   href,
   action,
   footer,
   children,
 }: {
   title: ReactNode;
+  icon?: ReactNode;
+  tint?: string;
   href?: string;
   action?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <Card className="flex min-h-[240px] flex-col rounded-2xl p-5 shadow-sm">
-      <div className="mb-3 flex items-center justify-between gap-2 border-b border-border pb-3">
-        {typeof title === "string" ? (
-          <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
-        ) : (
-          title
-        )}
+    <Card className={cx("flex min-h-[240px] flex-col rounded-3xl p-5 shadow-sm", tint)}>
+      <div className="mb-3 flex items-center justify-between gap-2 pb-1">
+        <h2 className="flex items-center gap-2.5 text-sm font-bold tracking-tight">
+          {icon}
+          {title}
+        </h2>
         {action ??
           (href && (
             <Link
@@ -479,6 +524,8 @@ function GoalsCard({ siteId, query }: { siteId: string; query: string }) {
   return (
     <Panel
       title="Goals & events"
+      icon={<PanelIcon d={ICONS.target} tone="bg-accent-soft text-accent" />}
+      tint="bg-gradient-to-br from-accent-soft/40 to-transparent"
       href={
         goals.length ? `/app/sites/${siteId}/settings?tab=goals` : undefined
       }
@@ -537,7 +584,12 @@ function InsightsCard({
   const insights = useInsights(siteId, 2);
   const list = insights.data ?? [];
   return (
-    <Panel title="Insights" href={`/app/sites/${siteId}/insights`}>
+    <Panel
+      title="Insights"
+      icon={<PanelIcon d={ICONS.spark} tone="bg-good/10 text-good" />}
+      tint="bg-gradient-to-br from-good/5 to-transparent"
+      href={`/app/sites/${siteId}/insights`}
+    >
       {!insights.data ? (
         <Spinner />
       ) : list.length === 0 ? (
@@ -579,5 +631,53 @@ function InsightsCard({
         </ul>
       )}
     </Panel>
+  );
+}
+
+// SiteMark: the website's own icon (fetched by the API), or a chart mark.
+function SiteMark({ site }: { site: Site }) {
+  const [failed, setFailed] = useState(site.domains.length === 0);
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        "flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl shadow-md",
+        failed ? "bg-gradient-to-br from-accent to-sky-500 text-white shadow-accent/20" : "border border-border bg-surface",
+      )}
+    >
+      {failed ? (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="size-7">
+          <path d={ICONS.trend} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- a small icon from the API, no optimisation needed
+        <img src={`${API_URL}/api/v1/sites/${site.id}/favicon`} alt="" className="size-9 object-contain" onError={() => setFailed(true)} />
+      )}
+    </span>
+  );
+}
+
+// KeyInsights: takeaways from this page's numbers; the top source comes from
+// the sources breakdown. The stored, statistically tested insights are in
+// the Insights card below.
+function KeyInsights({
+  site,
+  query,
+  ...input
+}: {
+  site: Site;
+  query: string;
+  visitors: number | null;
+  previous: number | null;
+  bounce: number | null;
+  points: InsightPoint[];
+  interval: "day" | "hour";
+}) {
+  const top = useBreakdown(site.id, "source", query, 1);
+  return (
+    <KeyInsightsCard
+      input={{ ...input, timezone: site.timezone, topSource: top.data?.rows[0] ?? null }}
+      seeAll={`/app/sites/${site.id}/insights`}
+    />
   );
 }
