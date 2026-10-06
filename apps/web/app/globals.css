@@ -271,6 +271,13 @@ select option:disabled {
   opacity: 0;
   animation: quest-pop 900ms ease-out forwards;
 }
+/* Signed-in / signed-out variants on static pages; <html data-auth="in"> is
+   set before paint from a hint, then kept current by the session check. */
+.auth-in { display: none; }
+.auth-out { display: contents; }
+:root[data-auth="in"] .auth-in { display: contents; }
+:root[data-auth="in"] .auth-out { display: none; }
+
 @keyframes replay-pop {
   from { transform: translateY(8px); opacity: 0; }
   to { transform: none; opacity: 1; }

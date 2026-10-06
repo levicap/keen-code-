@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
+import { authHintScript } from "@/lib/auth-hint";
 import { DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -54,6 +55,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="preconnect" href={API_ORIGIN} crossOrigin="use-credentials" />
         {/* The theme follows the system setting; forget a choice saved by the old theme switch. */}
         <script dangerouslySetInnerHTML={{ __html: `try{localStorage.removeItem("keen-theme")}catch(e){}` }} />
+        {/* Signed-in visitors see "Go to dashboard" from the first paint (see lib/auth-hint). */}
+        <script dangerouslySetInnerHTML={{ __html: authHintScript }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
         <Providers>{children}</Providers>
