@@ -1,30 +1,37 @@
 import Link from "next/link";
+import { siAngular, siHtml5, siNextdotjs, siReact, siRevenuecat, siStripe, siSvelte, siVuedotjs, type SimpleIcon } from "simple-icons";
 
 // "Analytics you'll actually want to open": what Keen connects to today, as
 // tiles and a hub diagram. Only real integrations are listed.
 
-type Tile = { name: string; how: string; mark: string; bg: string; fg?: string };
+type Tile = { name: string; how: string; icon?: SimpleIcon; mark?: string; bg?: string };
 
+// Brand marks from Simple Icons, drawn white on the brand's colour.
 const TILES: Tile[] = [
-  { name: "Stripe", how: "Revenue", mark: "S", bg: "#635BFF" },
-  { name: "RevenueCat", how: "In-app purchases", mark: "RC", bg: "#F25A5A" },
-  { name: "React", how: "npm component", mark: "⚛", bg: "#20232A", fg: "#61DAFB" },
-  { name: "Next.js", how: "app/layout.tsx", mark: "N", bg: "#000000" },
-  { name: "Vue & Nuxt", how: "KeenPlugin", mark: "V", bg: "#42B883" },
-  { name: "Angular", how: "init()", mark: "A", bg: "#DD0031" },
-  { name: "Svelte & Astro", how: "init()", mark: "S", bg: "#FF3E00" },
-  { name: "Any website", how: "one script tag", mark: "</>", bg: "#334155" },
+  { name: "Stripe", how: "Revenue", icon: siStripe },
+  { name: "RevenueCat", how: "In-app purchases", icon: siRevenuecat },
+  { name: "React", how: "npm component", icon: siReact, bg: "#20232A" },
+  { name: "Next.js", how: "app/layout.tsx", icon: siNextdotjs },
+  { name: "Vue & Nuxt", how: "KeenPlugin", icon: siVuedotjs },
+  { name: "Angular", how: "init()", icon: siAngular, bg: "#DD0031" },
+  { name: "Svelte & Astro", how: "init()", icon: siSvelte },
+  { name: "Any website", how: "one script tag", icon: siHtml5 },
   { name: "Your backend", how: "events API", mark: "{}", bg: "#0F766E" },
 ];
 
-function Mark({ t, size = "size-7 text-[11px]" }: { t: Tile; size?: string }) {
+function Mark({ t, size = "size-8", glyph = "size-4" }: { t: Tile; size?: string; glyph?: string }) {
+  const bg = t.bg ?? (t.icon ? `#${t.icon.hex}` : "#334155");
+  // React's brand colour is the logo itself: draw it in colour on dark.
+  const fill = t.icon === siReact ? `#${siReact.hex}` : "#fff";
   return (
-    <span
-      aria-hidden
-      className={`flex shrink-0 items-center justify-center rounded-lg font-extrabold ${size}`}
-      style={{ background: t.bg, color: t.fg ?? "#fff" }}
-    >
-      {t.mark}
+    <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-lg ${size}`} style={{ background: bg }}>
+      {t.icon ? (
+        <svg viewBox="0 0 24 24" className={glyph} fill={fill}>
+          <path d={t.icon.path} />
+        </svg>
+      ) : (
+        <span className="font-mono text-xs font-extrabold text-white">{t.mark}</span>
+      )}
     </span>
   );
 }
@@ -84,7 +91,7 @@ export function LandingIntegrations() {
             className="absolute -translate-x-1/2 -translate-y-1/2 rounded-xl bg-surface p-1.5 shadow-md"
             style={{ left: `${h.x}%`, top: `${h.y}%` }}
           >
-            <Mark t={TILES[h.i]} size="size-9 text-xs" />
+            <Mark t={TILES[h.i]} size="size-10" glyph="size-5" />
           </span>
         ))}
       </div>

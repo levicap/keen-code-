@@ -141,10 +141,6 @@ export default function Home() {
         <section className="relative overflow-hidden pt-14 pb-16 sm:pt-20 lg:pt-24 lg:pb-24">
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
             <div className="space-y-6">
-              <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
-                <span aria-hidden className="size-1.5 rounded-full bg-accent" />
-                Privacy-first analytics that shows revenue
-              </span>
               <h1 className="text-4xl leading-[1.1] font-extrabold tracking-tight text-balance sm:text-5xl lg:text-[3.4rem]">
                 Traffic in. Revenue out,{" "}
                 <span className="bg-gradient-to-r from-accent to-sky-500 bg-clip-text text-transparent">without tracking anyone</span>

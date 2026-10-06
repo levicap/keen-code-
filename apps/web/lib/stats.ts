@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, useContext, useMemo } from "react";
 import { api } from "./api";
@@ -139,6 +139,35 @@ export const useInstallStatus = (siteId: string, poll: boolean) =>
   useStat<{ has_events: boolean; last_event_at: string | null }>(siteId, "install-status", "", {
     refetchInterval: poll ? 3000 : undefined,
   });
+
+// useSitesSummary reads each site's 30-day overview and install status with
+// the same query keys as useOverview / useInstallStatus, so the projects list
+// and its cards share one request per site.
+export function useSitesSummary(siteIds: string[]) {
+  const overview = useQueries({
+    queries: siteIds.map((id) => ({
+      queryKey: ["stats", id, "stats/overview", "period=30d", `/api/v1/sites/${id}`],
+      queryFn: () => api<Overview>("GET", `/api/v1/sites/${id}/stats/overview?period=30d`),
+    })),
+  });
+  const status = useQueries({
+    queries: siteIds.map((id) => ({
+      queryKey: ["stats", id, "install-status", "", `/api/v1/sites/${id}`],
+      queryFn: () => api<{ has_events: boolean; last_event_at: string | null }>("GET", `/api/v1/sites/${id}/install-status`),
+    })),
+  });
+  return new Map(
+    siteIds.map((id, i) => [
+      id,
+      {
+        visitors: overview[i].data?.current.visitors ?? null,
+        previous: overview[i].data?.previous.visitors ?? null,
+        live: status[i].data?.has_events ?? null,
+        lastEvent: status[i].data?.last_event_at ?? null,
+      },
+    ]),
+  );
+}
 
 // Formatting helpers.
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });

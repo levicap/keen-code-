@@ -18,5 +18,12 @@ func TestReplayFrameCheck(t *testing.T) {
 	if r["frameable"] != false || r["domain"] != "replay.invalid" {
 		t.Fatalf("frame check = %v", r)
 	}
-	e.signup("other@example.com").must(http.StatusNotFound, "GET", path, nil)
+	other := e.signup("other@example.com")
+	other.must(http.StatusNotFound, "GET", path, nil)
+
+	// The website's icon: none for a domain that serves nothing, and never
+	// for another organization.
+	icon := "/api/v1/sites/" + site["id"].(string) + "/favicon"
+	u.must(http.StatusNotFound, "GET", icon, nil)
+	other.must(http.StatusNotFound, "GET", icon, nil)
 }
