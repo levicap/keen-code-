@@ -1,61 +1,73 @@
-// The hero's dashboard preview: a still picture of the overview with sample
-// numbers (the interactive demo further down is the real thing).
+import Image from "next/image";
+import mascot from "@/public/mascot/kee-k.webp";
 
-const KPIS = [
-  { label: "Revenue", value: "$18,273", delta: "12.6%" },
-  { label: "Visitors", value: "30.8K", delta: "6.7%" },
-  { label: "Conversion rate", value: "2.2%", delta: "12.1%" },
-  { label: "Avg. time on site", value: "1m 42s", delta: "0.9%" },
+// The hero's illustration: Kee, the mascot, in front of a soft globe, with a
+// floating revenue card. The card's figures are an example, not real data.
+
+const ROWS = [
+  { label: "Visitors", value: "8,392", delta: "16%", dot: "bg-series-1" },
+  { label: "Conversion rate", value: "3.7%", delta: "46%", dot: "bg-good" },
+  { label: "MRR", value: "$12,428", delta: "23%", dot: "bg-warning" },
 ];
-
-// 30 days of visitors, shaped like a real month (weekday peaks, weekend dips).
-const BARS = [52, 61, 58, 66, 49, 34, 38, 63, 70, 64, 72, 55, 40, 42, 69, 75, 71, 80, 62, 45, 47, 74, 96, 78, 84, 66, 50, 53, 82, 88];
 
 export function LandingHeroPreview() {
   return (
-    <div className="relative">
-      <div aria-hidden className="absolute -top-10 -right-6 size-72 rounded-full bg-accent/25 blur-3xl" />
-      <div aria-hidden className="absolute -bottom-10 -left-8 size-56 rounded-full bg-sky-400/20 blur-3xl" />
-      <figure
-        aria-label="Keen Analytics dashboard with sample data"
-        className="relative rounded-2xl border border-border bg-surface p-5 shadow-2xl shadow-accent/10"
+    <div className="relative mx-auto aspect-[1.15] w-full max-w-xl">
+      {/* glow and a globe-like sphere behind the mascot */}
+      <div aria-hidden className="absolute -top-6 right-0 size-72 rounded-full bg-accent/25 blur-3xl sm:size-96" />
+      <div
+        aria-hidden
+        className="absolute top-0 right-4 size-56 rounded-full shadow-2xl shadow-accent/30 sm:size-72"
+        style={{
+          background:
+            "radial-gradient(circle at 35% 30%, #9fb4ff 0%, #4f5ff0 38%, #23208f 72%, #120f4a 100%)",
+        }}
       >
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-2 text-sm font-bold">
-            <span className="flex size-6 items-center justify-center rounded-md bg-accent text-xs font-extrabold text-on-accent">K</span>
-            Keen Analytics
-          </span>
-          <span className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-medium text-muted">Last 30 days</span>
+        <div
+          className="absolute inset-0 rounded-full opacity-40"
+          style={{
+            background:
+              "repeating-linear-gradient(90deg, transparent 0 22px, rgba(255,255,255,.18) 22px 23px), repeating-linear-gradient(0deg, transparent 0 22px, rgba(255,255,255,.12) 22px 23px)",
+            maskImage: "radial-gradient(circle, #000 60%, transparent 72%)",
+          }}
+        />
+      </div>
+
+      <Image
+        src={mascot}
+        alt="Kee, the Keen Analytics mascot, holding a laptop and giving a thumbs up"
+        priority
+        sizes="(min-width: 1024px) 420px, 70vw"
+        className="absolute bottom-0 left-0 w-[78%] drop-shadow-2xl"
+      />
+
+      {/* floating revenue card */}
+      <figure
+        aria-label="Example revenue summary"
+        className="absolute right-0 bottom-[12%] w-60 rotate-[-4deg] rounded-2xl border border-border bg-surface/95 p-4 shadow-2xl shadow-accent/15 backdrop-blur sm:w-64"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-2xl font-extrabold tracking-tight tabular-nums">$12,428</p>
+            <p className="text-[11px] text-muted">
+              Revenue <span className="font-semibold text-good">↑ 23%</span>
+            </p>
+          </div>
+          <svg aria-hidden viewBox="0 0 80 32" className="h-8 w-20">
+            <path d="M2 28 L14 22 L24 25 L36 15 L46 18 L58 8 L68 11 L78 3" fill="none" className="stroke-series-1" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </div>
-        <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {KPIS.map((k) => (
-            <div key={k.label}>
-              <dt className="text-[11px] text-muted">{k.label}</dt>
-              <dd className="mt-0.5 text-lg font-extrabold tracking-tight tabular-nums">{k.value}</dd>
-              <dd className="text-[11px] font-semibold text-good tabular-nums">↑ {k.delta}</dd>
-            </div>
+        <ul className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3 text-xs">
+          {ROWS.map((r) => (
+            <li key={r.label} className="flex items-center gap-2">
+              <span className={`size-1.5 rounded-full ${r.dot}`} />
+              <span className="flex-1 text-muted">{r.label}</span>
+              <span className="font-semibold tabular-nums">{r.value}</span>
+              <span className="w-9 text-right text-[10px] font-semibold text-good">↑{r.delta}</span>
+            </li>
           ))}
-        </dl>
-        <div className="mt-4 flex justify-end gap-4 text-[11px] text-muted">
-          <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-series-1" />
-            Visitors
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-good" />
-            Revenue days
-          </span>
-        </div>
-        <div aria-hidden className="mt-2 flex h-36 items-end gap-[3px] border-b border-border">
-          {BARS.map((h, i) => (
-            <span
-              key={i}
-              className={`flex-1 rounded-t-[3px] ${i % 4 === 2 ? "bg-good/80" : "bg-series-1/80"}`}
-              style={{ height: `${h}%` }}
-            />
-          ))}
-        </div>
-        <figcaption className="mt-2 text-right text-[10px] text-muted">Sample data</figcaption>
+        </ul>
+        <figcaption className="mt-2 text-right text-[9px] text-muted">Sample data</figcaption>
       </figure>
     </div>
   );

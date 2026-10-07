@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Caveat } from "next/font/google";
+import Image from "next/image";
+import mascot from "@/public/mascot/kee-k.webp";
 import { JsonLd } from "@/components/json-ld";
 import { Logo } from "@/components/ui";
 import { DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -32,52 +34,52 @@ function Eyebrow({ children }: { children: ReactNode }) {
 
 const FEATURES: { title: string; body: string; icon: string; tone: string }[] = [
   {
-    title: "Revenue attribution",
-    body: "See which sources, campaigns and pages bring paying customers, from Stripe or in-app purchases via RevenueCat.",
-    icon: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
-    tone: "bg-good/10 text-good",
-  },
-  {
     title: "Funnels & journeys",
-    body: "Spot where people drop off, and the paths that lead to a sale.",
+    body: "See where people drop off and find what's blocking growth.",
     icon: "M3 4h18l-7 8v6l-4 2v-8L3 4z",
     tone: "bg-accent-soft text-accent",
   },
   {
-    title: "Live 3D globe",
-    body: "See who’s on your site right now and what they’re reading.",
-    icon: "M12 21a9 9 0 100-18 9 9 0 000 18zm-9-9h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18",
-    tone: "bg-accent-soft text-accent",
-  },
-  {
-    title: "Automatic insights",
-    body: "Get told when something changes, and why.",
-    icon: "M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z",
-    tone: "bg-warning/10 text-warning",
-  },
-  {
     title: "Heatmaps & scroll depth",
-    body: "See where people click and how far they read. Scroll depth is automatic; heatmaps switch on in Settings, no new code.",
-    icon: "M12 4v16m0 0l-5-5m5 5l5-5M5 4h14",
-    tone: "bg-series-2/10 text-series-2",
+    body: "See what visitors click and how far they read.",
+    icon: "M12 22c4-3 7-6.5 7-11a7 7 0 00-14 0c0 4.5 3 8 7 11zM12 14a3 3 0 100-6 3 3 0 000 6z",
+    tone: "bg-good/10 text-good",
   },
   {
-    title: "Bot filtering built in",
-    body: "Bots, referrer spam and data-center traffic are left out, so you only count real people.",
-    icon: "M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7l8-4zM9 12l2 2 4-4",
+    title: "Visit replays",
+    body: "Play back a visit from first page to purchase.",
+    icon: "M8 5v14l11-7z",
     tone: "bg-accent-soft text-accent",
   },
   {
-    title: "Speed that converts",
-    body: "Find out if slow pages are costing you sales.",
-    icon: "M13 10V3L4 14h7v7l9-11h-7z",
-    tone: "bg-series-2/10 text-series-2",
+    title: "Goals",
+    body: "Turn sign-ups, clicks and purchases into conversions, no code needed.",
+    icon: "M12 21a9 9 0 100-18 9 9 0 000 18zm0-4a5 5 0 100-10 5 5 0 000 10zm0-4a1 1 0 100-2 1 1 0 000 2z",
+    tone: "bg-good/10 text-good",
   },
   {
-    title: "Private by design",
-    body: "No IP addresses stored, and small groups hidden by default, so no one stands out.",
+    title: "Real-time insights",
+    body: "A live globe and automatic insights that explain what changed.",
+    icon: "M13 10V3L4 14h7v7l9-11h-7z",
+    tone: "bg-sky-500/10 text-sky-600",
+  },
+  {
+    title: "Privacy by design",
+    body: "No cookies, no IPs stored, no cross-site tracking. Just real people.",
     icon: "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z",
+    tone: "bg-accent-soft text-accent",
+  },
+  {
+    title: "Easy setup",
+    body: "One script tag. Works with React, Next.js, Vue, Angular, Svelte and more.",
+    icon: "M8 9l-4 3 4 3m8-6l4 3-4 3M13 5l-2 14",
     tone: "bg-good/10 text-good",
+  },
+  {
+    title: "Share & export",
+    body: "Share a public dashboard by link, and export your data anytime.",
+    icon: "M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13",
+    tone: "bg-sky-500/10 text-sky-600",
   },
 ];
 
@@ -164,10 +166,10 @@ export default function Home() {
                 </a>
               </div>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-medium text-muted sm:text-sm">
-                <Check>No cookies or personal data</Check>
-                <Check>Works with any stack</Check>
-                <Check>Set up in minutes</Check>
-                <Check>One 1.2 KB script</Check>
+                <Check>No cookies by default</Check>
+                <Check>No IP addresses</Check>
+                <Check>No cross-site tracking</Check>
+                <Check>One script tag</Check>
               </div>
             </div>
             <LandingHeroPreview />
@@ -216,6 +218,12 @@ export default function Home() {
               </div>
               <div className="relative">
                 <LandingGlobe />
+                <Image
+                  src={mascot}
+                  alt=""
+                  sizes="180px"
+                  className="pointer-events-none absolute -right-6 -bottom-10 hidden w-44 drop-shadow-2xl xl:block"
+                />
               </div>
             </div>
           </div>
@@ -229,7 +237,8 @@ export default function Home() {
               <h2 className="text-3xl font-extrabold tracking-tight">Everything you need, nothing you don&rsquo;t</h2>
               <p className="text-sm text-muted">Powerful, simple and privacy-friendly analytics, from first visit to first payment.</p>
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_15rem]">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map((p) => (
                 <div
                   key={p.title}
@@ -244,13 +253,15 @@ export default function Home() {
                   <p className="text-xs leading-relaxed text-muted">{p.body}</p>
                 </div>
               ))}
-              <p
-                className={`${hand.className} flex items-center justify-center p-4 text-center text-3xl leading-tight text-accent sm:col-span-2 lg:-rotate-3`}
-              >
-                Better insights.
-                <br />
-                Happier visitors.
-              </p>
+            </div>
+              <div className="flex flex-col items-center gap-2">
+                <p className={`${hand.className} -rotate-6 text-center text-3xl leading-tight text-accent`}>
+                  Better insights.
+                  <br />
+                  Happier visitors.
+                </p>
+                <Image src={mascot} alt="" sizes="240px" className="w-48 drop-shadow-xl lg:w-56" />
+              </div>
             </div>
           </div>
         </section>

@@ -1,5 +1,17 @@
 import Link from "next/link";
-import { siAngular, siHtml5, siNextdotjs, siReact, siRevenuecat, siStripe, siSvelte, siVuedotjs, type SimpleIcon } from "simple-icons";
+import {
+  siAngular,
+  siAppstore,
+  siGoogleplay,
+  siHtml5,
+  siNextdotjs,
+  siReact,
+  siRevenuecat,
+  siStripe,
+  siSvelte,
+  siVuedotjs,
+  type SimpleIcon,
+} from "simple-icons";
 
 // "Analytics you'll actually want to open": what Keen connects to today, as
 // tiles and a hub diagram. Only real integrations are listed.
@@ -10,6 +22,8 @@ type Tile = { name: string; how: string; icon?: SimpleIcon; mark?: string; bg?: 
 const TILES: Tile[] = [
   { name: "Stripe", how: "Revenue", icon: siStripe },
   { name: "RevenueCat", how: "In-app purchases", icon: siRevenuecat },
+  { name: "Google Play", how: "via RevenueCat", icon: siGoogleplay, bg: "#01875F" },
+  { name: "App Store", how: "via RevenueCat", icon: siAppstore },
   { name: "React", how: "npm component", icon: siReact, bg: "#20232A" },
   { name: "Next.js", how: "app/layout.tsx", icon: siNextdotjs },
   { name: "Vue & Nuxt", how: "KeenPlugin", icon: siVuedotjs },
@@ -40,9 +54,9 @@ function Mark({ t, size = "size-8", glyph = "size-4" }: { t: Tile; size?: string
 const HUB = [
   { i: 0, x: 18, y: 18 },
   { i: 1, x: 82, y: 18 },
-  { i: 2, x: 12, y: 62 },
-  { i: 4, x: 50, y: 92 },
-  { i: 8, x: 88, y: 64 },
+  { i: 4, x: 12, y: 62 },
+  { i: 6, x: 50, y: 92 },
+  { i: 10, x: 88, y: 64 },
 ];
 
 export function LandingIntegrations() {
