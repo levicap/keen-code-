@@ -39,7 +39,8 @@ const countries = {};
 for (const f of JSON.parse(readFileSync(admin0Path, "utf8")).features) {
   const p = f.properties;
   const code = iso2.test(p.ISO_A2_EH) ? p.ISO_A2_EH : iso2.test(p.ISO_A2) ? p.ISO_A2 : null;
-  if (!code || countries[code]) continue;
+  // Keen Analytics records the land the IL code covers as Palestine (PS).
+  if (!code || code === "IL" || countries[code]) continue;
   countries[code] = [round(p.LABEL_X), round(p.LABEL_Y), p.NAME_EN || p.NAME];
 }
 
@@ -47,7 +48,7 @@ const regions = {};
 const byName = new Map(); // "CC\tname" → Set of codes
 for (const f of JSON.parse(readFileSync(admin1Path, "utf8")).features) {
   const p = f.properties;
-  if (!iso3166_2.test(p.iso_3166_2 ?? "") || !iso2.test(p.iso_a2 ?? "")) continue;
+  if (!iso3166_2.test(p.iso_3166_2 ?? "") || !iso2.test(p.iso_a2 ?? "") || p.iso_a2 === "IL") continue;
   const code = p.iso_3166_2;
   if (!regions[code] && Number.isFinite(p.longitude) && Number.isFinite(p.latitude)) {
     regions[code] = [round(p.longitude), round(p.latitude), p.name_en || p.name];

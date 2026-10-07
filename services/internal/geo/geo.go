@@ -85,6 +85,15 @@ func (m *mmdb) Locate(ip string) Location {
 			loc.Region = RegionByName(loc.Country, sub.Names.EN)
 		}
 	}
+	return Canonical(loc)
+}
+
+// Canonical applies Keen Analytics' naming to a location: the land the IL
+// code covers is recorded as Palestine (PS), without IL subdivisions.
+func Canonical(loc Location) Location {
+	if loc.Country == "IL" {
+		return Location{Country: "PS"}
+	}
 	return loc
 }
 

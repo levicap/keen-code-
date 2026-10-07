@@ -5,7 +5,7 @@ import type { Feature } from "geojson";
 import { addProtocol, Map as MLMap, Marker, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource } from "maplibre-gl";
 import { Protocol } from "pmtiles";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { countryName, fmtInt, type GeoLocation } from "@/lib/stats";
+import { canonicalCountry, canonicalRegion, countryName, fmtInt, type GeoLocation } from "@/lib/stats";
 // A standing person, drawn in the marker's text colour (the accent), with a
 // glow where its feet meet the globe. Decorative: each marker is a group of
 // visitors at a country or region, never one person.
@@ -46,7 +46,8 @@ export function locationKey(l: GeoLocation) {
 
 export function locationLabel(l: GeoLocation, centroids?: Centroids | null) {
   const country = countryName(l.country);
-  const region = l.region ? (centroids?.regions[l.region]?.[2] ?? l.region) : null;
+  const r = canonicalRegion(l.region);
+  const region = r ? (centroids?.regions[r]?.[2] ?? r) : null;
   return region ? `${region}, ${country}` : country;
 }
 
@@ -240,7 +241,8 @@ export default function Globe({
       onReady?.(
         {
           flyTo: (l) => {
-            const c = (l.region && centroids.regions[l.region]) || centroids.countries[l.country];
+            const r = canonicalRegion(l.region);
+            const c = (r && centroids.regions[r]) || centroids.countries[canonicalCountry(l.country)];
             if (c) {
               interacting.current = Date.now();
               map.flyTo({ center: [c[0], c[1]], zoom: l.region ? 4 : 3, essential: true });
@@ -281,7 +283,8 @@ export default function Globe({
     const features: Feature[] = [];
     const next = new Map<string, number>();
     for (const l of locations) {
-      const c = (l.region && centroids.regions[l.region]) || centroids.countries[l.country];
+      const r = canonicalRegion(l.region);
+            const c = (r && centroids.regions[r]) || centroids.countries[canonicalCountry(l.country)];
       if (!c) continue;
       const key = l.id ? `v:${l.id}` : locationKey(l);
       next.set(key, l.visitors);

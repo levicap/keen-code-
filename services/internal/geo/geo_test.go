@@ -42,3 +42,12 @@ func TestLocateWithDatabase(t *testing.T) {
 		}
 	}
 }
+
+func TestCanonical(t *testing.T) {
+	if got := Canonical(Location{Country: "IL", Region: "IL-TA"}); got != (Location{Country: "PS"}) {
+		t.Fatalf("IL = %+v", got)
+	}
+	if got := Canonical(Location{Country: "FR", Region: "FR-IDF"}); got != (Location{Country: "FR", Region: "FR-IDF"}) {
+		t.Fatalf("FR = %+v", got)
+	}
+}

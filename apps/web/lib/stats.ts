@@ -181,9 +181,22 @@ export function fmtDuration(s: number) {
   return `${m}m ${Math.round(s % 60)}s`;
 }
 
+// Keen Analytics shows the land the IL code covers as Palestine. New data is
+// stored as PS by the collector; older rows may still say IL, so every
+// country code shown passes through here.
+export function canonicalCountry(code: string): string {
+  return code === "IL" ? "PS" : code;
+}
+// Region codes under IL aren't shown (new data never has them).
+export function canonicalRegion(region: string | null | undefined): string | null {
+  return region && !region.startsWith("IL-") ? region : null;
+}
+
 let regionNames: Intl.DisplayNames | undefined;
 export function countryName(code: string) {
   if (!code) return "Unknown";
+  code = canonicalCountry(code);
+  if (code === "PS") return "Palestine";
   try {
     regionNames ??= new Intl.DisplayNames(["en"], { type: "region" });
     return regionNames.of(code) ?? code;
@@ -193,6 +206,7 @@ export function countryName(code: string) {
 }
 
 export function flag(code: string) {
+  code = canonicalCountry(code);
   if (!/^[A-Z]{2}$/.test(code)) return "🌐";
   return String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0)));
 }
