@@ -63,7 +63,7 @@ export function LandingGlobe() {
         return (
           <div
             key={b.country}
-            className={`pointer-events-none absolute z-20 ${b.className.includes("hidden") ? "" : "flex"} items-center gap-2.5 rounded-2xl border border-border bg-surface/90 px-3.5 py-2 shadow-lg backdrop-blur-md ${b.className}`}
+            className={`pointer-events-none absolute z-20 ${b.className.includes("hidden") ? "" : "flex"} items-center gap-2.5 rounded-2xl border border-border bg-surface/90 px-3.5 py-2 text-text shadow-lg backdrop-blur-md ${b.className}`}
           >
             <span aria-hidden className="text-lg">
               <Flag code={b.country} className="h-4 w-[21px]" />

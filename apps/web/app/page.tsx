@@ -215,15 +215,11 @@ export default function Home() {
                     </div>
                   ))}
                 </div>
+                {/* Kee, pointing the way to the globe (not over it: badges and map controls live there) */}
+                <Image src={mascot} alt="" sizes="200px" className="hidden w-44 pt-4 drop-shadow-2xl lg:block" />
               </div>
               <div className="relative">
                 <LandingGlobe />
-                <Image
-                  src={mascot}
-                  alt=""
-                  sizes="180px"
-                  className="pointer-events-none absolute -right-6 -bottom-10 hidden w-44 drop-shadow-2xl xl:block"
-                />
               </div>
             </div>
           </div>
