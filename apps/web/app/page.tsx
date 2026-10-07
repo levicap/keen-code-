@@ -238,11 +238,11 @@ export default function Home() {
               <p className="text-sm text-muted">Powerful, simple and privacy-friendly analytics, from first visit to first payment.</p>
             </div>
             <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_15rem]">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {FEATURES.map((p) => (
                 <div
                   key={p.title}
-                  className="space-y-3 rounded-2xl border border-border/70 bg-surface-2/50 p-5 transition-all hover:border-accent/40 hover:shadow-lg"
+                  className="space-y-2.5 rounded-2xl border border-border/70 bg-surface-2/50 p-4 transition-all hover:border-accent/40 hover:shadow-lg sm:space-y-3 sm:p-5"
                 >
                   <div className={`flex size-9 items-center justify-center rounded-xl ${p.tone}`}>
                     <svg aria-hidden className="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

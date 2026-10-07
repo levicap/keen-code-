@@ -1,8 +1,10 @@
 import Image from "next/image";
 import mascot from "@/public/mascot/kee-k.webp";
 
-// The hero's illustration: Kee, the mascot, in front of a soft globe, with a
-// floating revenue card. The card's figures are an example, not real data.
+// The hero's illustration: Kee, the mascot, in front of the Earth (with
+// visitor arcs), and a floating revenue card. The card's figures are an
+// example, not real data. On phones the card sits below the mascot instead of
+// over it.
 
 const ROWS = [
   { label: "Visitors", value: "8,392", delta: "16%", dot: "bg-series-1" },
@@ -12,39 +14,30 @@ const ROWS = [
 
 export function LandingHeroPreview() {
   return (
-    <div className="relative mx-auto aspect-[1.15] w-full max-w-xl">
-      {/* glow and a globe-like sphere behind the mascot */}
-      <div aria-hidden className="absolute -top-6 right-0 size-72 rounded-full bg-accent/25 blur-3xl sm:size-96" />
-      <div
-        aria-hidden
-        className="absolute top-0 right-4 size-56 rounded-full shadow-2xl shadow-accent/30 sm:size-72"
-        style={{
-          background:
-            "radial-gradient(circle at 35% 30%, #9fb4ff 0%, #4f5ff0 38%, #23208f 72%, #120f4a 100%)",
-        }}
-      >
-        <div
-          className="absolute inset-0 rounded-full opacity-40"
-          style={{
-            background:
-              "repeating-linear-gradient(90deg, transparent 0 22px, rgba(255,255,255,.18) 22px 23px), repeating-linear-gradient(0deg, transparent 0 22px, rgba(255,255,255,.12) 22px 23px)",
-            maskImage: "radial-gradient(circle, #000 60%, transparent 72%)",
-          }}
+    <div className="relative mx-auto w-full max-w-md sm:max-w-xl">
+      <div className="relative aspect-[1.15] w-full">
+        <div aria-hidden className="absolute top-0 right-0 size-[70%] rounded-full bg-accent/20 blur-3xl" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- a static vector, no optimisation needed */}
+        <img
+          src="/mascot/earth.svg"
+          alt=""
+          width={400}
+          height={400}
+          className="absolute -top-[4%] -right-[4%] w-[66%] drop-shadow-2xl"
+        />
+        <Image
+          src={mascot}
+          alt="Kee, the Keen Analytics mascot, holding a laptop and giving a thumbs up"
+          priority
+          sizes="(min-width: 1024px) 440px, 80vw"
+          className="absolute bottom-0 left-0 w-[78%] drop-shadow-2xl"
         />
       </div>
-
-      <Image
-        src={mascot}
-        alt="Kee, the Keen Analytics mascot, holding a laptop and giving a thumbs up"
-        priority
-        sizes="(min-width: 1024px) 420px, 70vw"
-        className="absolute bottom-0 left-0 w-[78%] drop-shadow-2xl"
-      />
 
       {/* floating revenue card */}
       <figure
         aria-label="Example revenue summary"
-        className="absolute right-0 bottom-[12%] w-60 rotate-[-4deg] rounded-2xl border border-border bg-surface/95 p-4 shadow-2xl shadow-accent/15 backdrop-blur sm:w-64"
+        className="relative z-10 mx-auto -mt-8 w-64 rotate-[-3deg] rounded-2xl border border-border bg-surface/95 p-4 shadow-2xl shadow-accent/15 backdrop-blur sm:absolute sm:right-0 sm:bottom-[10%] sm:mt-0"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -54,7 +47,14 @@ export function LandingHeroPreview() {
             </p>
           </div>
           <svg aria-hidden viewBox="0 0 80 32" className="h-8 w-20">
-            <path d="M2 28 L14 22 L24 25 L36 15 L46 18 L58 8 L68 11 L78 3" fill="none" className="stroke-series-1" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d="M2 28 L14 22 L24 25 L36 15 L46 18 L58 8 L68 11 L78 3"
+              fill="none"
+              className="stroke-series-1"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         </div>
         <ul className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3 text-xs">

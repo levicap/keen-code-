@@ -39,9 +39,9 @@ const TOTAL = SAMPLE.reduce((s, l) => s + l.visitors, 0);
 
 const BADGES: { country: string; name: string; className: string }[] = [
   { country: "US", name: "United States", className: "top-6 left-3 sm:left-8" },
-  { country: "DE", name: "Germany", className: "top-6 right-3 sm:right-8" },
+  { country: "DE", name: "Germany", className: "hidden sm:flex top-6 right-3 sm:right-8" },
   { country: "JP", name: "Japan", className: "hidden md:flex top-1/2 -translate-y-1/2 left-6" },
-  { country: "IN", name: "India", className: "bottom-16 right-3 sm:right-8" },
+  { country: "IN", name: "India", className: "hidden sm:flex bottom-16 right-3 sm:right-8" },
   { country: "AU", name: "Australia", className: "bottom-5 left-3 sm:left-12" },
 ];
 
@@ -63,7 +63,7 @@ export function LandingGlobe() {
         return (
           <div
             key={b.country}
-            className={`pointer-events-none absolute z-20 flex items-center gap-2.5 rounded-2xl border border-border bg-surface/90 px-3.5 py-2 shadow-lg backdrop-blur-md ${b.className}`}
+            className={`pointer-events-none absolute z-20 ${b.className.includes("hidden") ? "" : "flex"} items-center gap-2.5 rounded-2xl border border-border bg-surface/90 px-3.5 py-2 shadow-lg backdrop-blur-md ${b.className}`}
           >
             <span aria-hidden className="text-lg">
               <Flag code={b.country} className="h-4 w-[21px]" />
