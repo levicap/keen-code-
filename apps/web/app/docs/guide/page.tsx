@@ -7,7 +7,7 @@ import { DocsShell, Section, Tip, type TocItem } from "../shell";
 export const metadata: Metadata = {
   title: "Platform guide: using the dashboard",
   description:
-    "How to use Keen Analytics: traffic, pages, revenue, goals, funnels, journeys, performance, privacy and settings.",
+    "How to use Keen Analytics: traffic sources, pages, revenue attribution, goals, funnels, journeys, heatmaps, visit replays, Core Web Vitals, privacy and settings.",
   alternates: { canonical: "/docs/guide" },
   openGraph: { type: "article", url: "/docs/guide", title: "Platform guide: using the dashboard · Keen Analytics", images: ["/opengraph-image"] },
   twitter: { card: "summary_large_image", images: ["/opengraph-image"] },

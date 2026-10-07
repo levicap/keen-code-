@@ -9,7 +9,11 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "How is Keen Analytics different from Google Analytics?",
-    a: "Keen Analytics sets no cookies by default, never stores IP addresses and doesn't follow people across sites. Visitors are counted with a hash that changes every day, and groups too small to be anonymous are hidden. Revenue attribution, funnels and a live visitor globe are built in, and the single tracking script is about 1.2 KB.",
+    a: "Keen Analytics sets no cookies by default, never stores IP addresses and doesn't follow people across sites. Visitors are counted with a hash that changes every day, and groups too small to be anonymous are hidden. Revenue attribution, funnels, journeys, heatmaps, visit replays and a live visitor globe are built in, the dashboard is simpler, and the single tracking script is about 1.2 KB. It's a privacy-first Google Analytics alternative focused on what brings revenue.",
+  },
+  {
+    q: "Does Keen Analytics have heatmaps and session replays?",
+    a: "Yes. Heatmaps show where visitors click on each page and how far they scroll; they're optional, switched on in Settings, and record only click positions, never text or form input. Visit replays play back a visit step by step, page by page, from the events Keen Analytics already records, without recording anyone's screen.",
   },
   {
     q: "Does Keen Analytics use cookies?",
@@ -38,6 +42,10 @@ export const FAQ: { q: string; a: string }[] = [
   {
     q: "What data does Keen Analytics collect?",
     a: "Pages viewed, the referring website, UTM campaign tags, country and region, device type, browser and operating system family, scroll depth and custom events you send. It never stores IP addresses, full user-agent strings, full referrer URLs or personal details.",
+  },
+  {
+    q: "Can I ask an AI assistant about my analytics?",
+    a: "Yes. Keen Analytics runs an MCP server, so Claude, Cursor and other AI assistants can answer questions about your traffic, sources, pages, goals and revenue with a read-only API key.",
   },
   {
     q: "What are badges?",

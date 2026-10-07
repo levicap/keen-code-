@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { authHintScript } from "@/lib/auth-hint";
-import { DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
+import { DESCRIPTION, KEYWORDS, SEO_TITLE, SITE_NAME, SITE_URL } from "@/lib/site";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -13,28 +13,20 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: `${SITE_NAME}: ${TAGLINE}`, template: `%s · ${SITE_NAME}` },
+  title: { default: SEO_TITLE, template: `%s · ${SITE_NAME}` },
   description: DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: [
-    "privacy-first analytics",
-    "cookieless analytics",
-    "revenue analytics",
-    "revenue attribution",
-    "Stripe analytics",
-    "conversion funnels",
-    "website analytics without cookies",
-  ],
+  keywords: KEYWORDS,
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
-    title: `${SITE_NAME}: ${TAGLINE}`,
+    title: SEO_TITLE,
     description: DESCRIPTION,
     url: "/",
     locale: "en_US",
   },
-  twitter: { card: "summary_large_image", title: `${SITE_NAME}: ${TAGLINE}`, description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: SEO_TITLE, description: DESCRIPTION },
   robots: { index: true, follow: true },
   formatDetection: { telephone: false, email: false, address: false },
 };

@@ -16,5 +16,38 @@ export const KEEN_HOST = (process.env.NEXT_PUBLIC_KEEN_HOST ?? "https://c.getkee
 
 export const SITE_NAME = "Keen Analytics";
 export const TAGLINE = "See which traffic makes you money";
+// The home page's <title>: brand first, then what people search for (~55 characters).
+export const SEO_TITLE = "Keen Analytics: Cookie-Free Analytics That Shows Revenue";
+// Shown under the title in search results: keep it near 155 characters.
 export const DESCRIPTION =
-  "Simple, cookie-free analytics that shows which traffic brings revenue. Connect Stripe, spot where people drop off and get clear answers, without tracking anyone.";
+  "Keen Analytics is privacy-first, cookie-free web analytics that shows which sources, campaigns and pages bring revenue. A simple Google Analytics alternative.";
+
+// Search terms the site is about. Search engines mostly ignore the keywords
+// tag; the same terms are worked into titles, headings, copy and the FAQ.
+export const KEYWORDS = [
+  "Keen Analytics",
+  "Keen analytics",
+  "getkeen",
+  "privacy-first analytics",
+  "cookieless analytics",
+  "cookie-free web analytics",
+  "website analytics without cookies",
+  "GDPR-friendly analytics",
+  "Google Analytics alternative",
+  "Plausible alternative",
+  "Fathom alternative",
+  "revenue analytics",
+  "revenue attribution",
+  "marketing attribution",
+  "UTM tracking",
+  "Stripe analytics",
+  "RevenueCat analytics",
+  "SaaS analytics",
+  "conversion funnels",
+  "user journeys",
+  "heatmaps",
+  "visit replays",
+  "Core Web Vitals",
+  "real-time analytics",
+  "MCP analytics",
+];

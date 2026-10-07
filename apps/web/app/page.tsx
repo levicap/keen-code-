@@ -5,7 +5,7 @@ import Image from "next/image";
 import mascot from "@/public/mascot/kee-k.webp";
 import { JsonLd } from "@/components/json-ld";
 import { Logo } from "@/components/ui";
-import { DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { DESCRIPTION, KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
 import { LandingHeaderActions, PrimaryCTA } from "./landing-auth";
 import { LandingGlobe } from "./landing-globe";
 import { LandingPricing } from "./landing-pricing";
@@ -96,6 +96,8 @@ export default function Home() {
             {
               "@type": "SoftwareApplication",
               name: SITE_NAME,
+              alternateName: "Keen",
+              keywords: KEYWORDS.join(", "),
               url: SITE_URL,
               applicationCategory: "BusinessApplication",
               operatingSystem: "Web",
@@ -104,7 +106,7 @@ export default function Home() {
               featureList: FEATURES.map((f) => `${f.title}: ${f.body}`),
               publisher: { "@id": `${SITE_URL}/#organization` },
             },
-            { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}/logo.png` },
+            { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: SITE_NAME, alternateName: "Keen", url: SITE_URL, logo: `${SITE_URL}/logo.png` },
             { "@type": "WebSite", name: SITE_NAME, url: SITE_URL, description: DESCRIPTION },
             {
               "@type": "FAQPage",
@@ -148,8 +150,8 @@ export default function Home() {
                 <span className="bg-gradient-to-r from-accent to-sky-500 bg-clip-text text-transparent">without tracking anyone</span>
               </h1>
               <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-                Turn traffic into revenue insights. See what converts, without cookies or personal data. Simple analytics for your
-                business.
+                Keen Analytics is privacy-first, cookie-free web analytics that turns traffic into revenue insights. See which
+                sources, campaigns and pages bring paying customers, without cookies or personal data.
               </p>
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <PrimaryCTA className="inline-flex items-center gap-2 rounded-full bg-accent px-7 py-3.5 text-sm font-bold text-on-accent shadow-lg shadow-accent/25 transition-all hover:bg-accent-strong hover:shadow-xl" />
