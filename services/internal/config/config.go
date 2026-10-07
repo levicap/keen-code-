@@ -32,6 +32,10 @@ type Config struct {
 	// allowed to make credentialed requests to the API.
 	AppOrigin string
 
+	// PlatformAdmins are the emails (lowercase) allowed to see the
+	// platform-wide admin stats (KEEN_PLATFORM_ADMINS, comma-separated).
+	PlatformAdmins []string
+
 	CookieDomain string
 	CookieSecure bool
 	SessionTTL   time.Duration
@@ -103,6 +107,7 @@ func Load() (Config, error) {
 		BillingWebhookSecret: os.Getenv("KEEN_BILLING_WEBHOOK_SECRET"),
 		BillingPrices:        billingPrices(),
 
+		PlatformAdmins:     emailList(os.Getenv("KEEN_PLATFORM_ADMINS")),
 		GoogleClientID:     os.Getenv("KEEN_GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: os.Getenv("KEEN_GOOGLE_CLIENT_SECRET"),
 	}
@@ -169,6 +174,16 @@ func getAllowEmpty(key, def string) string {
 		return v
 	}
 	return def
+}
+
+func emailList(s string) []string {
+	var out []string
+	for _, e := range strings.Split(s, ",") {
+		if e = strings.ToLower(strings.TrimSpace(e)); e != "" {
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 func get(key, def string) string {

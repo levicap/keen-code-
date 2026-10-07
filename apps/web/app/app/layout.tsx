@@ -37,7 +37,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   // Everything else shares the top bar. Account and workspace pages use the
   // settings layout: section nav on the left, content on the right.
-  const wide = pathname === "/app";
+  const wide = pathname === "/app" || pathname === "/app/admin";
   const settings = pathname === "/app/account" || pathname.startsWith("/app/orgs/");
   return (
     <div className="flex flex-1 flex-col">

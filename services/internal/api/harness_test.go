@@ -113,6 +113,8 @@ func newEnv(t *testing.T) *env {
 		MasterKey:    bytes.Repeat([]byte{1}, 32),
 		PublicAPIURL: "https://api.keenanalytics.test",
 		StripeAPIURL: fs.srv.URL,
+		// The platform admin page is open to this account only.
+		PlatformAdmins: []string{"platform-admin@example.com"},
 		// Exports go to a per-test directory, or to S3 when KEEN_TEST_S3_URL is set.
 		ObjectStoreURL: "file://" + filepath.ToSlash(t.TempDir()),
 	}

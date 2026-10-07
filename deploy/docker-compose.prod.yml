@@ -23,6 +23,8 @@ x-env: &env
   KEEN_METRICS_ADDR: 0.0.0.0:9464 # reachable on the internal network only
   # Sign in with Google (optional). Register the redirect URI
   # <KEEN_PUBLIC_API_URL>/api/v1/auth/google/callback in Google Cloud Console.
+  # Platform admin page (/app/admin): comma-separated account emails.
+  KEEN_PLATFORM_ADMINS: ${KEEN_PLATFORM_ADMINS:-}
   KEEN_GOOGLE_CLIENT_ID: ${KEEN_GOOGLE_CLIENT_ID:-}
   KEEN_GOOGLE_CLIENT_SECRET: ${KEEN_GOOGLE_CLIENT_SECRET:-}
   # Billing (optional): Keen Analytics' own Stripe account. Leave empty to run

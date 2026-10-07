@@ -172,6 +172,7 @@ func (a *API) routes() {
 	rt.webhook("POST", "/api/v1/billing/webhook", a.billingWebhook)
 
 	// Organizations
+	rt.authed("GET", "/api/v1/admin/stats", a.adminStats)
 	rt.authed("GET", "/api/v1/orgs", a.listOrgs)
 	rt.authed("POST", "/api/v1/orgs", a.createOrg)
 	rt.org("GET", "/api/v1/orgs/{orgID}", tenant.Viewer, a.getOrg)
