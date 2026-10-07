@@ -6,15 +6,13 @@ import { addProtocol, Map as MLMap, Marker, setWorkerUrl, type ExpressionSpecifi
 import { Protocol } from "pmtiles";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { canonicalCountry, canonicalRegion, countryName, fmtInt, type GeoLocation } from "@/lib/stats";
-// A standing person, drawn in the marker's text colour (the accent), with a
-// glow where its feet meet the globe. Decorative: each marker is a group of
-// visitors at a country or region, never one person.
-const FIGURE_SVG =
-  `<svg viewBox="0 0 40 64" aria-hidden="true">` +
-  `<ellipse class="globe-figure-glow" cx="20" cy="60" rx="13" ry="3.5"/>` +
-  `<circle cx="20" cy="9" r="7" fill="currentColor"/>` +
-  `<path d="M11 20.5c0-2.5 2-4.5 4.5-4.5h9c2.5 0 4.5 2 4.5 4.5V36a2.5 2.5 0 0 1-5 0v-8.5h-.5V56a3 3 0 0 1-6 0V43h-1v13a3 3 0 0 1-6 0V27.5H10V36a2.5 2.5 0 0 1-5 0Z" transform="translate(3 0)" fill="currentColor"/>` +
-  `</svg>`;
+// Kee, the mascot, standing on the globe, with a glow in the marker's colour
+// (the accent, or a person's colour) where its feet meet the ground.
+// Decorative: each marker is a group of visitors at a country or region,
+// never one person.
+const FIGURE_HTML =
+  `<span class="globe-figure-glow" aria-hidden="true"></span>` +
+  `<img src="/mascot/kee-marker.webp" alt="" aria-hidden="true" draggable="false" decoding="async">`;
 import { globeStyle, spaceColor, type GlobeTheme } from "./style";
 import { Flag } from "@/components/flag";
 
@@ -325,7 +323,7 @@ export default function Globe({
         const el = document.createElement("button");
         el.type = "button";
         el.className = "globe-avatar globe-figure";
-        el.innerHTML = FIGURE_SVG;
+        el.innerHTML = FIGURE_HTML;
         const badge = document.createElement("span");
         badge.className = "globe-avatar-badge";
         if (id) {

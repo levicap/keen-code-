@@ -200,10 +200,11 @@ select option:disabled {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   font-variant-numeric: tabular-nums;
 }
-/* Full-body person figure (overrides the round avatar look). */
+/* Kee standing on the globe (overrides the round avatar look). */
 .globe-figure {
-  width: calc(var(--size, 44px) * 0.625);
-  height: var(--size, 44px);
+  /* Kee is wider than a stick figure: a little smaller keeps clusters readable. */
+  width: calc(var(--size, 44px) * 0.92);
+  height: calc(var(--size, 44px) * 0.85);
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -212,18 +213,29 @@ select option:disabled {
     drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
   transform-origin: 50% 100%;
 }
-.globe-figure svg {
-  overflow: visible;
-  border-radius: 0;
+.globe-figure img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
 }
 .globe-figure-glow {
-  fill: var(--accent);
-  opacity: 0.45;
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -3px;
+  height: 7px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.5;
+  filter: blur(2px);
 }
 .globe-figure:hover,
 .globe-figure:focus-visible {
   box-shadow: none;
-  color: color-mix(in srgb, var(--accent) 70%, #fff);
   filter: drop-shadow(0 0 10px var(--accent)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
 }
 .globe-figure .globe-avatar-badge {
