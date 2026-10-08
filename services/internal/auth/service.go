@@ -221,7 +221,34 @@ func (s *Service) CompleteSignup(ctx context.Context, token, password, name stri
 	if err != nil {
 		return "", nil, err
 	}
+	s.sendWelcome(user)
 	return s.CreateSession(ctx, user)
+}
+
+// sendWelcome greets a new account (email or Google sign-up) once it is
+// saved, with the first steps. Invited members join an existing workspace and
+// get the invitation instead.
+func (s *Service) sendWelcome(u User) {
+	greeting := "Welcome to Keen Analytics"
+	if first := strings.Fields(u.Name); len(first) > 0 {
+		greeting = "Welcome to Keen Analytics, " + first[0]
+	}
+	s.sendAsync(mail.Compose(s.appOrigin, mail.Email{
+		To:        u.Email,
+		Subject:   "Welcome to Keen Analytics",
+		Preheader: "Your account is ready. Here's how to see which traffic makes you money.",
+		Heading:   greeting,
+		Intro: []string{
+			"Your account is ready. In a few minutes you'll see where your visitors come from and which of them become customers, without cookies or tracking anyone.",
+			"1. Add your website, then paste the one script tag (or install the keen-analytics package). Visits appear within seconds.",
+			"2. Connect Stripe or RevenueCat to credit every payment to the source, campaign and page that brought the customer.",
+			"3. Set up a goal, like a sign-up or a purchase, to follow conversions and funnels.",
+		},
+		ButtonLabel: "Open your dashboard",
+		ButtonURL:   s.appOrigin + "/app",
+		Note:        "Need a hand installing? The guide covers the script tag, npm and every major framework: " + s.appOrigin + "/docs",
+		Footer:      "You received this email because you created a Keen Analytics account.",
+	}))
 }
 
 // Create inserts a user and runs the user-created hook (a personal workspace)

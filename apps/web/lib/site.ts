@@ -11,7 +11,7 @@ export const SITE_URL = (
 
 // Keen Analytics tracks its own site. The host is the collector (it serves
 // /js/a.js), not the dashboard. Set NEXT_PUBLIC_KEEN_SITE_ID to "" to turn it off.
-export const KEEN_SITE_ID = process.env.NEXT_PUBLIC_KEEN_SITE_ID ?? "4v6pq6ngkrl2jxuk";
+export const KEEN_SITE_ID = process.env.NEXT_PUBLIC_KEEN_SITE_ID ?? "j4mrhwlppu2irnju";
 export const KEEN_HOST = (process.env.NEXT_PUBLIC_KEEN_HOST ?? "https://c.getkeen.cc").replace(/\/+$/, "");
 
 export const SITE_NAME = "Keen Analytics";

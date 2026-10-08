@@ -188,6 +188,9 @@ func (s *Service) SignInWithGoogle(ctx context.Context, p GoogleProfile) (string
 	if err != nil {
 		return "", nil, false, err
 	}
+	if created {
+		s.sendWelcome(u)
+	}
 	token, sess, err := s.CreateSession(ctx, u)
 	return token, sess, created, err
 }
