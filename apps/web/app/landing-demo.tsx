@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { PRIVATE_TABS, FunnelPanel, GoalPanel, PeopleList, Picker, searchPlaceholder, type BoardTab } from "@/components/board/board";
 import { RevenueRows } from "@/components/board/revenue-tab";
 import { BoardShell } from "@/components/board/shell";
+import { SearchTable } from "@/components/board/search-tab";
 import { TrafficList, type TrafficKind } from "@/components/board/traffic";
 import { Metric } from "@/components/overview/metric";
 import { ChartTitle, KeyInsightsCard, KpiCard, KpiGrid } from "@/components/overview/dashboard-parts";
@@ -158,12 +159,30 @@ function samplePeople(): Person[] {
   });
 }
 
+// Sample Google Search Console data for the demo's Search tab.
+const SAMPLE_QUERIES = [
+  { key: "acme app", clicks: 412, impressions: 1890, ctr: 0.218, position: 1.2 },
+  { key: "project management tool", clicks: 168, impressions: 9420, ctr: 0.018, position: 8.4 },
+  { key: "acme pricing", clicks: 121, impressions: 640, ctr: 0.189, position: 1.6 },
+  { key: "best kanban app for teams", clicks: 74, impressions: 5210, ctr: 0.014, position: 11.3 },
+  { key: "acme vs trello", clicks: 58, impressions: 980, ctr: 0.059, position: 3.9 },
+  { key: "free task tracker", clicks: 33, impressions: 7650, ctr: 0.004, position: 17.8 },
+];
+const SAMPLE_SEARCH_PAGES = [
+  { key: "https://acme-app.com/", clicks: 498, impressions: 8320, ctr: 0.06, position: 4.1 },
+  { key: "https://acme-app.com/pricing", clicks: 156, impressions: 2210, ctr: 0.071, position: 3.2 },
+  { key: "https://acme-app.com/blog/kanban-guide", clicks: 112, impressions: 9870, ctr: 0.011, position: 9.6 },
+  { key: "https://acme-app.com/compare/trello", clicks: 63, impressions: 1180, ctr: 0.053, position: 4.4 },
+];
+const SAMPLE_SEARCH_TOTALS = { key: "", clicks: 866, impressions: 25790, ctr: 0.034, position: 7.8 };
+
 export function LandingDemo() {
   const days = useMemo(() => generate(), []);
   const people = useMemo(() => samplePeople(), []);
   const [period, setPeriod] = useState<DemoPeriod>("30d");
   const [source, setSource] = useState<number | null>(null);
   const [tab, setTab] = useState<BoardTab>("sources");
+  const [searchDim, setSearchDim] = useState<"query" | "page">("query");
   const [search, setSearch] = useState("");
 
   const n = DAYS[period];
@@ -338,6 +357,15 @@ export function LandingDemo() {
                   <Picker label="Goal" value="purchase" options={[{ value: "purchase", label: "Purchase" }]} onChange={() => {}} />
                   <PeopleList kind="journey" people={shownPeople.filter((p) => p.customer)} search={search} currency={CURRENCY} timezone={TZ} />
                 </div>
+              )}
+              {tab === "search" && (
+                <SearchTable
+                  rows={searchDim === "query" ? SAMPLE_QUERIES : SAMPLE_SEARCH_PAGES}
+                  totals={SAMPLE_SEARCH_TOTALS}
+                  dim={searchDim}
+                  onDim={setSearchDim}
+                  search={search}
+                />
               )}
             </BoardShell>
           </div>

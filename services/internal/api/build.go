@@ -21,6 +21,7 @@ import (
 	"keen/internal/objstore"
 	"keen/internal/orgs"
 	"keen/internal/revenue"
+	"keen/internal/searchconsole"
 	"keen/internal/secretbox"
 	"keen/internal/sites"
 )
@@ -73,6 +74,11 @@ func Build(cfg config.Config, log *slog.Logger, pool *pgxpool.Pool, chConn drive
 		Insights:  gen,
 		Store:     store,
 		APIKeys:   &apikeys.Service{Pool: pool, Pepper: apikeys.Pepper(cfg.MasterKey)},
+		SearchConsole: &searchconsole.Service{Pool: pool, Box: box, Client: &searchconsole.Client{
+			ClientID:     cfg.GoogleClientID,
+			ClientSecret: cfg.GoogleClientSecret,
+			RedirectURL:  cfg.PublicAPIURL + "/api/v1/search-console/callback",
+		}},
 		Billing: billing.NewService(pool, chConn, billing.Config{
 			StripeKey: cfg.BillingStripeKey, WebhookSecret: cfg.BillingWebhookSecret, StripeBaseURL: cfg.StripeAPIURL,
 			AppOrigin: cfg.AppOrigin, Prices: cfg.BillingPrices,

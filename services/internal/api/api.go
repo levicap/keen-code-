@@ -23,6 +23,7 @@ import (
 	"keen/internal/orgs"
 	"keen/internal/ratelimit"
 	"keen/internal/revenue"
+	"keen/internal/searchconsole"
 	"keen/internal/sites"
 	"keen/internal/tenant"
 )
@@ -45,6 +46,8 @@ type Deps struct {
 	Insights *insights.Generator
 	Store    objstore.Store
 	APIKeys  *apikeys.Service
+	// SearchConsole holds sites' Google Search Console connections.
+	SearchConsole *searchconsole.Service
 	// Billing is Keen Analytics' own plans; disabled means unlimited.
 	Billing *billing.Service
 }
@@ -72,6 +75,7 @@ type API struct {
 	billing   *billing.Service
 	quests    *milestones.Service
 	google    *auth.Google
+	gsc       *searchconsole.Service
 	hasher    *ratelimit.KeyHasher
 	rt        *router
 	handler   http.Handler
@@ -105,6 +109,7 @@ func New(d Deps) *API {
 			ClientSecret: d.Config.GoogleClientSecret,
 			RedirectURL:  d.Config.PublicAPIURL + "/api/v1/auth/google/callback",
 		},
+		gsc:    d.SearchConsole,
 		hasher: ratelimit.NewKeyHasher(),
 		rt:     &router{mux: http.NewServeMux(), log: d.Log, tenants: tenant.NewResolver(d.Pool)},
 	}
@@ -134,6 +139,9 @@ func (a *API) UseBilling(b *billing.Service) { a.billing = b }
 // UseGoogle replaces the Google OAuth settings; integration tests point it at
 // a fake Google.
 func (a *API) UseGoogle(g *auth.Google) { a.google = g }
+
+// UseSearchConsole replaces the Google Search Console client (tests).
+func (a *API) UseSearchConsole(c *searchconsole.Client) { a.gsc.UseClient(c) }
 
 func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) { a.handler.ServeHTTP(w, r) }
 
@@ -254,6 +262,12 @@ func (a *API) routes() {
 	rt.site("PUT", "/api/v1/sites/{siteID}/stripe", tenant.Admin, a.gate(billing.Revenue, a.stripeConnect))
 	rt.site("DELETE", "/api/v1/sites/{siteID}/stripe", tenant.Admin, a.stripeDisconnect)
 	rt.webhook("POST", "/api/v1/stripe/webhook/{siteID}", a.stripeWebhook)
+	rt.site("GET", "/api/v1/sites/{siteID}/search-console", tenant.Viewer, a.gscStatus)
+	rt.site("GET", "/api/v1/sites/{siteID}/search-console/connect", tenant.Admin, a.gscConnect)
+	rt.site("PUT", "/api/v1/sites/{siteID}/search-console", tenant.Admin, a.gscSetProperty)
+	rt.site("DELETE", "/api/v1/sites/{siteID}/search-console", tenant.Admin, a.gscDisconnect)
+	rt.authed("GET", "/api/v1/search-console/callback", a.gscCallback)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/search", tenant.Viewer, a.statsSearch)
 	rt.site("GET", "/api/v1/sites/{siteID}/revenuecat", tenant.Viewer, a.revenueCatStatus)
 	rt.site("PUT", "/api/v1/sites/{siteID}/revenuecat", tenant.Admin, a.gate(billing.Revenue, a.revenueCatConnect))
 	rt.site("DELETE", "/api/v1/sites/{siteID}/revenuecat", tenant.Admin, a.revenueCatDisconnect)

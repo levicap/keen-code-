@@ -38,6 +38,8 @@ import { RevenueTab } from "./revenue-tab";
 import { QuestToast } from "./quests-tab";
 import { BoardShell, TRAFFIC_TABS } from "./shell";
 import { TrafficTab } from "./traffic";
+import { SearchTab } from "./search-tab";
+import { useOrgs } from "@/lib/queries";
 import { VisitReplay } from "./visit-replay";
 
 // The shared traffic tabs first (same as the public dashboard and the landing
@@ -48,13 +50,14 @@ export const PRIVATE_TABS = [
   { id: "funnel", label: "Funnel" },
   { id: "user", label: "User" },
   { id: "journey", label: "Journey" },
+  { id: "search", label: "Search" },
 ] as const;
 export type BoardTab = (typeof PRIVATE_TABS)[number]["id"];
 
 // The search box's placeholder per tab (null: no search).
 export function searchPlaceholder(tab: BoardTab): string | null {
   if (tab === "funnel") return null;
-  return tab === "goal" ? "Search goals" : "Search";
+  return tab === "goal" ? "Search goals" : tab === "search" ? "Search queries" : "Search";
 }
 
 // Board sits under the overview chart: goals over time, a funnel, and, for
@@ -65,6 +68,8 @@ export function Board({ site, query }: { site: Site; query: string }) {
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const perVisitor = site.k_threshold <= 1;
+  const role = useOrgs().data?.find((o) => o.id === site.organization_id)?.role;
+  const canManage = role === "owner" || role === "admin";
   const qc = useQueryClient();
 
   // Warm the User and Journey tabs in the background once the rest of the
@@ -110,6 +115,7 @@ export function Board({ site, query }: { site: Site; query: string }) {
       {tab === "goal" && <GoalTab site={site} query={query} search={search} />}
       {tab === "revenue" && <RevenueTab siteId={site.id} query={query} search={search} currency={site.currency} />}
       {tab === "funnel" && <FunnelTab siteId={site.id} query={query} />}
+      {tab === "search" && <SearchTab siteId={site.id} query={query} search={search} canManage={canManage} />}
       {tab === "user" &&
         (perVisitor ? (
           <UserTab site={site} query={query} search={search} onOpen={setOpen} />

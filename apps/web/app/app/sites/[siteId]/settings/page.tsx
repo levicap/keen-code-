@@ -11,6 +11,7 @@ import { ExportSection } from "@/components/settings/export-section";
 import { GoalsSection } from "@/components/settings/goals-section";
 import { StripeBody } from "@/components/settings/stripe-section";
 import { RevenueCatBody } from "@/components/settings/revenuecat-section";
+import { SearchConsoleCard } from "@/components/settings/search-console-section";
 import { LiveBadgeSection } from "@/components/settings/live-badge-section";
 import { InstallSnippet } from "@/components/snippet";
 import {
@@ -330,6 +331,14 @@ function Integrations({
             {revenueCat?.connected ? "Manage" : "Connect"}
           </Button>
         </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between px-1">
+          <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">Search</span>
+          <span className="text-xs text-muted">Read-only permissions</span>
+        </div>
+        <SearchConsoleCard siteId={siteId} disabled={disabled} />
       </div>
 
       <div className="flex items-start gap-3 rounded-xl bg-surface-2 p-4">
