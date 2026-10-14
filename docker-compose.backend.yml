@@ -1,18 +1,22 @@
-# Backend services only: databases, storage, mail capture, migrate, api,
-# collector and worker. Run the dashboard yourself (pnpm web), or deploy it
-# to Netlify.
+# Backend services only: databases, migrate, api, collector and worker. The
+# dashboard is deployed separately (Vercel).
 #
 #   docker compose -f docker-compose.backend.yml up -d --build
 #
-# API :8080 · collector :8081 · Mailpit http://localhost:8025
+# API :8080 · collector :8081
 # Uses the same project name and volumes as docker-compose.yml, so both files
 # share one set of data. Don't run both at once.
 #
 # Settings come from the environment or a .env file next to this one
-# (never committed). Email goes to Mailpit unless KEEN_SMTP_URL is set,
-# e.g. smtps://user%40gmail.com:APP_PASSWORD@smtp.gmail.com:465
+# (never committed). Set KEEN_SMTP_URL to send email, e.g.
+# smtps://user%40gmail.com:APP_PASSWORD@smtp.gmail.com:465 (without it,
+# emails are only logged).
 # Dev defaults only; for production use deploy/docker-compose.prod.yml.
 name: keen
+
+# Memory: every service has a fixed budget (about 1.5 GB in total), so the
+# stack runs on a server with 2 GB of RAM. On a bigger server, raise the
+# mem_limit values (and the ClickHouse caps below) to give it more room.
 
 x-service-env: &service-env
   KEEN_ENV: ${KEEN_ENV:-dev}
@@ -22,11 +26,13 @@ x-service-env: &service-env
   KEEN_CH_URL: clickhouse://keen:keen@clickhouse:9000/keen
   KEEN_APP_ORIGIN: ${KEEN_APP_ORIGIN:-http://localhost:3000}
   KEEN_PUBLIC_API_URL: ${KEEN_PUBLIC_API_URL:-http://localhost:8080}
-  KEEN_SMTP_URL: ${KEEN_SMTP_URL:-smtp://mailpit:1025}
+  KEEN_SMTP_URL: ${KEEN_SMTP_URL:-}
   KEEN_MAIL_FROM: ${KEEN_MAIL_FROM:-Keen Analytics <no-reply@keenanalytics.example>}
   KEEN_METRICS_ADDR: ""
   KEEN_MASTER_KEY: ${KEEN_MASTER_KEY:-}
-  KEEN_OBJECT_STORE: s3://keen:keen-dev-secret@s3:8333/keen?insecure=true&create=true
+  # Data exports are kept on the exports volume (shared by worker and api).
+  # To use S3 instead, set KEEN_OBJECT_STORE=s3://KEY:SECRET@host/bucket.
+  KEEN_OBJECT_STORE: ${KEEN_OBJECT_STORE:-file:///home/nonroot/exports}
   # AI analyst (optional): pass your key through from the host environment.
   # Sign in with Google (optional). Register the redirect URI
   # <KEEN_PUBLIC_API_URL>/api/v1/auth/google/callback in Google Cloud Console.
@@ -65,6 +71,19 @@ x-service: &service
 services:
   postgres:
     image: postgres:17-alpine
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - effective_cache_size=192MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=40
+    mem_limit: 256m
     environment:
       POSTGRES_USER: keen
       POSTGRES_PASSWORD: keen
@@ -77,6 +96,7 @@ services:
 
   clickhouse:
     image: clickhouse/clickhouse-server:25.8-alpine
+    mem_limit: 750m
     environment:
       CLICKHOUSE_DB: keen
       CLICKHOUSE_USER: keen
@@ -85,27 +105,17 @@ services:
     ulimits:
       nofile: { soft: 262144, hard: 262144 }
     volumes: [ch-data:/var/lib/clickhouse]
+    # Sized for a small server: ClickHouse's defaults assume lots of RAM and
+    # it gets killed by the kernel (no error in its logs) when it runs out.
+    configs:
+      - source: clickhouse-server-low-memory
+        target: /etc/clickhouse-server/config.d/low-memory.xml
+      - source: clickhouse-users-low-memory
+        target: /etc/clickhouse-server/users.d/low-memory.xml
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping || exit 1"]
       interval: 2s
       retries: 30
-
-  mailpit:
-    image: axllent/mailpit:latest
-    ports: ["127.0.0.1:8025:8025"]
-
-  s3:
-    # S3-compatible storage for exports (SeaweedFS). Dev credentials only.
-    image: chrislusf/seaweedfs:3.97
-    command: ["server", "-dir=/data", "-ip.bind=0.0.0.0", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
-    configs:
-      - source: s3-identities
-        target: /etc/seaweedfs/s3.json
-    volumes: [s3-data:/data]
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9333/cluster/status >/dev/null || exit 1"]
-      interval: 2s
-      retries: 60
 
   migrate:
     build:
@@ -118,19 +128,26 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       clickhouse: { condition: service_healthy }
-      s3: { condition: service_healthy }
 
   api:
     <<: *service
     command: ["api"]
-    environment: *service-env
+    environment:
+      <<: *service-env
+      GOMEMLIMIT: 160MiB
+    mem_limit: 200m
     ports: ["127.0.0.1:8080:8080"]
+    # Mounted on the image's home folder so the volume belongs to the
+    # services' non-root user.
+    volumes: [exports:/home/nonroot]
 
   collector:
     <<: *service
     command: ["collector"]
+    mem_limit: 160m
     environment:
       <<: *service-env
+      GOMEMLIMIT: 128MiB
       KEEN_GEOIP_PATH: ${KEEN_GEOIP_PATH:-}
       # Drop traffic from data centers (bots, scrapers): DB-IP "IP to ASN Lite".
       KEEN_ASN_PATH: ${KEEN_ASN_PATH:-}
@@ -143,15 +160,54 @@ services:
   worker:
     <<: *service
     command: ["worker"]
-    environment: *service-env
+    environment:
+      <<: *service-env
+      GOMEMLIMIT: 128MiB
+    mem_limit: 160m
+    volumes: [exports:/home/nonroot]
 
 configs:
-  s3-identities:
+  clickhouse-server-low-memory:
     content: |
-      {"identities": [{"name": "keen", "credentials": [{"accessKey": "keen", "secretKey": "keen-dev-secret"}],
-        "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
+      <clickhouse>
+        <!-- A fixed memory cap and small caches. -->
+        <max_server_memory_usage>629145600</max_server_memory_usage><!-- 600 MB, under the 750 MB container limit -->
+        <mark_cache_size>67108864</mark_cache_size>
+        <index_mark_cache_size>16777216</index_mark_cache_size>
+        <uncompressed_cache_size>0</uncompressed_cache_size>
+        <max_concurrent_queries>20</max_concurrent_queries>
+        <query_log remove="1"/>
+        <!-- Fewer background merge threads (pool x ratio must stay >= 25). -->
+        <background_pool_size>8</background_pool_size>
+        <background_merges_mutations_concurrency_ratio>4</background_merges_mutations_concurrency_ratio>
+        <background_schedule_pool_size>16</background_schedule_pool_size>
+        <logger><level>warning</level></logger>
+        <!-- Internal diagnostics tables: they grow and use memory on their own. -->
+        <trace_log remove="1"/>
+        <metric_log remove="1"/>
+        <asynchronous_metric_log remove="1"/>
+        <query_thread_log remove="1"/>
+        <processors_profile_log remove="1"/>
+        <part_log remove="1"/>
+        <text_log remove="1"/>
+        <latency_log remove="1"/>
+      </clickhouse>
+  clickhouse-users-low-memory:
+    content: |
+      <clickhouse>
+        <profiles>
+          <default>
+            <!-- Per query: 300 MB, 2 threads; big GROUP BY / ORDER BY spill to disk. -->
+            <max_memory_usage>314572800</max_memory_usage>
+            <max_threads>2</max_threads>
+            <max_bytes_before_external_group_by>100000000</max_bytes_before_external_group_by>
+            <max_bytes_before_external_sort>100000000</max_bytes_before_external_sort>
+            <log_queries>0</log_queries>
+          </default>
+        </profiles>
+      </clickhouse>
 
 volumes:
   pg-data:
   ch-data:
-  s3-data:
+  exports:
