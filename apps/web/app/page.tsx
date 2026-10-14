@@ -434,6 +434,9 @@ export default function Home() {
               <Link href="/terms" className="hover:text-white">
                 Terms
               </Link>
+              <Link href="/privacy" className="hover:text-white">
+                Privacy
+              </Link>
               <Link href="/login" className="hover:text-white">
                 Log in
               </Link>

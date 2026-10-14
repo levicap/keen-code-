@@ -25,6 +25,7 @@ const PAGES: {
   { path: "/docs/guide", updated: "2026-10-07", priority: 0.8, changeFrequency: "monthly" },
   { path: "/signup", updated: "2026-09-29", priority: 0.5, changeFrequency: "monthly" },
   { path: "/terms", updated: "2026-09-30", priority: 0.3, changeFrequency: "yearly" },
+  { path: "/privacy", updated: "2026-10-14", priority: 0.3, changeFrequency: "yearly" },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

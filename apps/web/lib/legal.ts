@@ -10,3 +10,6 @@ export const LEGAL_EMAIL = process.env.NEXT_PUBLIC_LEGAL_EMAIL || "[contact emai
 
 // Date the current Terms took effect. Update it whenever the Terms change.
 export const TERMS_UPDATED = "2026-09-30";
+
+// Date the current Privacy Policy took effect. Update it whenever it changes.
+export const PRIVACY_UPDATED = "2026-10-14";
