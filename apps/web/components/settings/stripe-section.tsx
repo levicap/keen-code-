@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Card, Field, Input } from "@/components/ui";
+import { StatusPill, codeBlock } from "@/components/settings/parts";
 import { api } from "@/lib/api";
 import { useSubmit } from "@/lib/forms";
 import { useStripeStatus, type StripeStatus } from "@/lib/stats";
@@ -26,10 +27,10 @@ function relative(iso: string) {
 export function StripeSection({ siteId, disabled }: { siteId: string; disabled: boolean }) {
   const status = useStripeStatus(siteId);
   return (
-    <Card className="p-6" >
+    <Card className="p-5 sm:p-6">
       <div id="stripe" className="scroll-mt-6">
-        <h2 className="font-medium">Stripe</h2>
-        <p className="mt-1 text-sm text-muted">
+        <h2 className="text-base font-semibold">Stripe</h2>
+        <p className="mt-1 text-[13.5px] text-muted">
           Connect Stripe to attribute revenue to the visits that led to it. Keen Analytics stores only amounts, currencies,
           products and a hashed customer reference. Never names, emails or card details.
         </p>
@@ -66,9 +67,9 @@ function Connected({ siteId, st, disabled }: { siteId: string; st: StripeStatus;
       <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
         <dt className="text-muted">Status</dt>
         <dd>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-good" aria-hidden /> Connected ({st.livemode ? "live mode" : "test mode"})
-          </span>
+          <StatusPill>
+            <span className="size-1.5 rounded-full bg-good" aria-hidden /> Connected ({st.livemode ? "live mode" : "test mode"})
+          </StatusPill>
         </dd>
         <dt className="text-muted">Restricted key</dt>
         <dd className="font-mono text-xs">{st.key_hint}</dd>
@@ -81,7 +82,7 @@ function Connected({ siteId, st, disabled }: { siteId: string; st: StripeStatus;
       {!disabled && (
         <Button
           variant="secondary"
-          className="self-start"
+          className="self-start text-danger!"
           loading={s.pending}
           onClick={() =>
             s.run(async () => {
@@ -129,7 +130,7 @@ function ConnectForm({ siteId, st, disabled }: { siteId: string; st: StripeStatu
           Grant exactly these permissions (everything else stays <em>None</em>):
           <ul className="mt-1 mb-1 grid grid-cols-2 gap-x-6 text-xs sm:max-w-sm">
             {PERMISSIONS.map(([res, level]) => (
-              <li key={res} className="flex justify-between border-b border-border py-1">
+              <li key={res} className="flex justify-between border-b border-border/60 py-1">
                 <span className="text-text">{res}</span>
                 <span>{level}</span>
               </li>
@@ -152,12 +153,12 @@ function ConnectForm({ siteId, st, disabled }: { siteId: string; st: StripeStatu
         />
       </Field>
       <details open={manual || !!fields.webhook_secret} onToggle={(e) => setManual((e.target as HTMLDetailsElement).open)}>
-        <summary className="cursor-pointer text-sm text-muted select-none">Local development (Stripe CLI)</summary>
+        <summary className="cursor-pointer text-sm font-medium text-muted select-none hover:text-text">Local development (Stripe CLI)</summary>
         <div className="mt-3 flex flex-col gap-2 text-sm">
           <p className="text-muted">
             Stripe can&rsquo;t reach a local API. Run the Stripe CLI and paste the signing secret it prints:
           </p>
-          <pre className="overflow-x-auto rounded-md bg-surface-2 p-2 font-mono text-xs">
+          <pre className={codeBlock}>
             stripe listen --forward-to {st.webhook_url}
           </pre>
           <Field label="Webhook signing secret" htmlFor="stripe-secret" error={fields.webhook_secret}>

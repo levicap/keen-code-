@@ -59,10 +59,10 @@ const TOC: TocItem[] = [
 export default function DocsPage() {
   return (
     <DocsShell current="/docs" toc={TOC}>
-          <p className="text-sm font-semibold tracking-wide text-accent uppercase">Integration guide</p>
-          <h1 className="mt-2 text-4xl font-extrabold tracking-tight">Install Keen Analytics</h1>
-          <p className="mt-4 text-lg text-muted">
-            Two minutes, two ways: paste one script tag, or install the <code className="text-text">keen-analytics</code>{" "}
+          <p className="text-[13px] font-semibold text-accent">Integration guide</p>
+          <h1 className="mt-1.5 text-[32px] leading-[1.15] font-bold tracking-[-0.03em] sm:text-[36px]">Install Keen Analytics</h1>
+          <p className="mt-4 text-[17px] leading-[1.6] text-muted">
+            Two minutes, two ways: paste one script tag, or install the <code className="rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[0.86em] text-text">keen-analytics</code>{" "}
             package. Either way you get the same tiny tracker, with no cookies and no personal data.
           </p>
 
@@ -287,21 +287,21 @@ const token = await ref();`}
   }
 }`}
             />
-            <div className="my-4 overflow-x-auto rounded-xl border border-border">
+            <div className="my-4 overflow-x-auto rounded-[14px] border border-border bg-surface">
               <table className="w-full text-left text-sm">
-                <thead className="bg-surface-2 text-xs text-muted uppercase">
+                <thead className="border-b border-border text-xs tracking-[0.04em] text-muted uppercase">
                   <tr>
-                    <th className="px-3 py-2">Tool</th>
-                    <th className="px-3 py-2">What it returns</th>
+                    <th className="px-3.5 py-2.5 font-semibold">Tool</th>
+                    <th className="px-3.5 py-2.5 font-semibold">What it returns</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-border/60">
                   {MCP_TOOLS.map(([name, desc]) => (
                     <tr key={name}>
-                      <td className="px-3 py-2 align-top">
+                      <td className="px-3.5 py-2.5 align-top">
                         <code>{name}</code>
                       </td>
-                      <td className="px-3 py-2 text-muted">{desc}</td>
+                      <td className="px-3.5 py-2.5 text-muted">{desc}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -318,25 +318,25 @@ const token = await ref();`}
           </Section>
 
           <Section id="options" title="Options">
-            <div className="my-4 overflow-x-auto rounded-xl border border-border">
+            <div className="my-4 overflow-x-auto rounded-[14px] border border-border bg-surface">
               <table className="w-full text-left text-sm">
-                <thead className="bg-surface-2 text-xs text-muted uppercase">
+                <thead className="border-b border-border text-xs tracking-[0.04em] text-muted uppercase">
                   <tr>
-                    <th className="px-3 py-2">npm option</th>
-                    <th className="px-3 py-2">Script attribute</th>
-                    <th className="px-3 py-2">What it does</th>
+                    <th className="px-3.5 py-2.5 font-semibold">npm option</th>
+                    <th className="px-3.5 py-2.5 font-semibold">Script attribute</th>
+                    <th className="px-3.5 py-2.5 font-semibold">What it does</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-border/60">
                   {OPTIONS.map(([opt, attr, desc]) => (
                     <tr key={opt}>
-                      <td className="px-3 py-2 align-top">
+                      <td className="px-3.5 py-2.5 align-top">
                         <code>{opt}</code>
                       </td>
-                      <td className="px-3 py-2 align-top">
+                      <td className="px-3.5 py-2.5 align-top">
                         <code>{attr}</code>
                       </td>
-                      <td className="px-3 py-2 text-muted">{desc}</td>
+                      <td className="px-3.5 py-2.5 text-muted">{desc}</td>
                     </tr>
                   ))}
                 </tbody>

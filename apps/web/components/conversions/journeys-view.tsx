@@ -46,7 +46,7 @@ export function JourneysView({
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="flex flex-col gap-3 p-4">
+      <Card className="flex flex-col gap-4 p-5">
         <div className="flex flex-wrap items-end gap-3">
           <AnchorPicker value={params.anchor} onChange={(anchor) => set({ anchor, direction: anchor ? params.direction : "after" })} />
           <label className="flex flex-col gap-1 text-xs font-medium text-muted">
@@ -88,7 +88,7 @@ export function JourneysView({
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <div role="radiogroup" aria-label="Visits to show" className="inline-flex rounded-lg bg-surface-2 p-0.5 text-xs font-semibold">
+          <div role="radiogroup" aria-label="Visits to show" className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-[10px] bg-surface-2 p-[3px] text-[13px] font-medium">
             {OUTCOMES.map((o) => (
               <button
                 key={o.value}
@@ -98,8 +98,8 @@ export function JourneysView({
                 title={!params.goal && o.value !== "all" ? "Choose a conversion goal first" : undefined}
                 onClick={() => set({ outcome: o.value })}
                 className={cx(
-                  "rounded-md px-3 py-1.5 disabled:opacity-40",
-                  params.outcome === o.value ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text",
+                  "h-8 shrink-0 rounded-lg px-2.5 whitespace-nowrap transition-colors disabled:opacity-40",
+                  params.outcome === o.value ? "bg-surface text-text shadow-[0_1px_2px_rgba(0,0,0,0.08)]" : "text-muted hover:text-text",
                 )}
               >
                 {o.label}
@@ -138,9 +138,9 @@ export function JourneysView({
             />
           </div>
 
-          <Card className="p-4">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-semibold">
+          <Card className="p-5">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-[15px] font-semibold">
                 {params.direction === "after" ? "What visitors did next" : "What led visitors here"}
                 <span className="font-normal text-muted"> · starting from {describe(params.anchor)}</span>
               </h2>
@@ -165,19 +165,19 @@ export function JourneysView({
           </Card>
 
           <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
-            <Card className="p-4">
-              <h3 className="mb-3 font-semibold">Most common paths</h3>
+            <Card className="p-5">
+              <h3 className="mb-4 text-[15px] font-semibold">Most common paths</h3>
               {data.paths.length === 0 ? (
                 <p className="text-sm text-muted">No path is shared by enough visits yet.</p>
               ) : (
-                <ol className="flex flex-col gap-2.5">
+                <ol className="flex flex-col gap-2">
                   {data.paths.map((p, i) => (
-                    <li key={i} className="flex items-start gap-3">
-                      <span className="mt-0.5 w-5 shrink-0 text-right text-xs text-muted tabular-nums">{i + 1}</span>
+                    <li key={i} className="flex items-start gap-3 rounded-xl bg-surface-2/60 p-3">
+                      <span className="mt-1.5 w-5 shrink-0 text-right text-xs text-muted tabular-nums">{i + 1}</span>
                       <div className="min-w-0 flex-1">
                         <PathSteps steps={p.steps} />
-                        <p className="mt-1 text-xs text-muted tabular-nums">
-                          {fmtInt(p.sessions)} visits
+                        <p className="mt-2 text-[13px] text-muted tabular-nums">
+                          <strong className="font-semibold text-text">{fmtInt(p.sessions)}</strong> visits
                           {p.rate !== null && (
                             <>
                               {" · "}
@@ -193,15 +193,15 @@ export function JourneysView({
                 </ol>
               )}
             </Card>
-            <Card className="p-4">
-              <h3 className="mb-1 font-semibold">Where visitors leave</h3>
+            <Card className="p-5">
+              <h3 className="mb-1 text-[15px] font-semibold">Where visitors leave</h3>
               <p className="mb-3 text-xs text-muted">Steps most often followed by leaving the site.</p>
               {data.exits.length === 0 ? (
                 <p className="text-sm text-muted">
                   {params.direction === "before" ? "Switch to “What happens next” to see exits." : "No exit point is shared by enough visits yet."}
                 </p>
               ) : (
-                <ul className="flex flex-col gap-2.5">
+                <ul className="flex flex-col gap-3">
                   {data.exits.map((x) => (
                     <li key={x.label + x.column}>
                       <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
@@ -211,8 +211,8 @@ export function JourneysView({
                           <span className="text-xs text-muted"> of {fmtInt(x.sessions)}</span>
                         </span>
                       </div>
-                      <div className="h-1.5 rounded-full bg-surface-2">
-                        <div className="h-1.5 rounded-full bg-warning" style={{ width: `${x.share * 100}%` }} />
+                      <div className="h-2 rounded-full bg-surface-2">
+                        <div className="h-2 rounded-full bg-warning" style={{ width: `${x.share * 100}%` }} />
                       </div>
                     </li>
                   ))}
@@ -241,15 +241,20 @@ function nodeMatcher(n: JourneyNode): Matcher {
 
 function PathSteps({ steps }: { steps: JourneyStep[] }) {
   return (
-    <p className="flex flex-wrap items-center gap-1 text-sm">
+    <p className="flex flex-wrap items-center gap-1.5 text-sm">
       {steps.map((s, i) => (
-        <span key={i} className="flex items-center gap-1">
-          {i > 0 && <span className="text-muted">→</span>}
+        <span key={i} className="flex min-w-0 items-center gap-1.5">
+          {i > 0 && (
+            <span aria-hidden className="text-muted/70">
+              →
+            </span>
+          )}
+          {i > 0 && <span className="sr-only">then</span>}
           <span
             className={cx(
-              "max-w-56 truncate rounded-md px-1.5 py-0.5 text-xs",
-              s.kind === "page" && "bg-series-1/10",
-              s.kind === "event" && "bg-series-2/12 font-medium",
+              "inline-flex h-7 max-w-56 items-center truncate rounded-[9px] px-2.5 text-[13px]",
+              s.kind === "page" && "border border-border bg-surface font-medium",
+              s.kind === "event" && "bg-series-2/12 font-medium text-text",
               (s.kind === "exit" || s.kind === "start" || s.kind === "other") && "text-muted italic",
             )}
           >
@@ -281,8 +286,8 @@ function Legend() {
 
 function Empty({ suppressed }: { suppressed: boolean }) {
   return (
-    <div className="flex flex-col items-center py-12 text-center">
-      <p className="font-medium">{suppressed ? "Not enough visits to show journeys" : "No journeys yet"}</p>
+    <div className="flex flex-col items-center rounded-[14px] bg-surface-2/60 px-6 py-12 text-center">
+      <p className="font-semibold">{suppressed ? "Not enough visits to show journeys" : "No journeys yet"}</p>
       <p className="mt-1 max-w-sm text-sm text-muted">
         {suppressed
           ? "Too few visits match these settings to show them without risking identifying someone. Try a longer date range or fewer filters."

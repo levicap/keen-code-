@@ -32,43 +32,53 @@ export function PanelIcon({ d, tone, big = false }: { d: string; tone: string; b
   );
 }
 
-// The KPI cards' icons and tints, by metric.
+// The KPI tiles' series dots, by metric (visitors and revenue match the chart).
 export const KPI_STYLE = {
-  visitors: { icon: "people", bg: "bg-accent-soft/60", tone: "bg-accent-soft text-accent" },
-  revenue: { icon: "bag", bg: "bg-sky-500/5", tone: "bg-sky-500/10 text-sky-600" },
-  conversion: { icon: "target", bg: "bg-good/5", tone: "bg-good/10 text-good" },
-  rpv: { icon: "coins", bg: "bg-warning/5", tone: "bg-warning/10 text-warning" },
-  bounce: { icon: "percent", bg: "bg-danger/5", tone: "bg-danger/10 text-danger" },
-  session: { icon: "clock", bg: "bg-sky-500/5", tone: "bg-sky-500/10 text-sky-600" },
-  online: { icon: "live", bg: "bg-good/5", tone: "bg-good/10 text-good" },
+  visitors: { dot: "bg-series-1" },
+  revenue: { dot: "bg-series-3" },
+  conversion: { dot: "bg-muted/40" },
+  rpv: { dot: "bg-muted/40" },
+  bounce: { dot: "bg-muted/40" },
+  session: { dot: "bg-muted/40" },
+  online: { dot: "live" },
 } as const;
 
-// KpiCard: one headline metric in its own tinted card, with an icon.
+// KpiCard: one headline metric as a tile in the KPI row.
 export function KpiCard({ kind, children }: { kind: keyof typeof KPI_STYLE; children: ReactNode }) {
   const st = KPI_STYLE[kind];
   return (
-    <div className={cx("rounded-2xl border border-border/70 p-4 shadow-sm", st.bg)}>
-      <span aria-hidden className={cx("mb-3 flex size-8 items-center justify-center rounded-lg", st.tone)}>
-        {st.icon === "live" ? (
-          <span className="size-3 animate-pulse rounded-full bg-good motion-reduce:animate-none" />
-        ) : (
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-4">
-            <path d={ICONS[st.icon]} strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+    <div className="relative min-w-0 rounded-[14px] px-4 py-3.5 transition-colors hover:bg-surface-2/60 sm:px-5 sm:py-4">
+      <span
+        aria-hidden
+        className={cx(
+          "absolute top-[22px] left-2 size-1.5 rounded-full sm:left-2.5",
+          st.dot === "live" ? "animate-pulse bg-good motion-reduce:animate-none" : st.dot,
         )}
-      </span>
+      />
       {children}
     </div>
   );
 }
 
-// The KPI cards' grid: 7 across on wide screens (4 without revenue).
-export function KpiGrid({ wide = true, fading, children }: { wide?: boolean; fading?: boolean; children: ReactNode }) {
+// The KPI row: 7 across on wide screens (4 without revenue). On its own it
+// draws its card; inCard leaves that to a parent card (the chart's).
+export function KpiGrid({
+  wide = true,
+  fading,
+  inCard,
+  children,
+}: {
+  wide?: boolean;
+  fading?: boolean;
+  inCard?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div
       className={cx(
-        "grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-4",
+        "grid grid-cols-2 gap-0.5 transition-opacity sm:grid-cols-4",
         wide ? "xl:grid-cols-7" : "xl:grid-cols-4",
+        !inCard && "rounded-[18px] border border-border bg-surface p-1.5",
         fading && "opacity-60",
       )}
     >
@@ -146,7 +156,7 @@ export function keyInsights(x: KeyInsightInput): Item[] {
 export function KeyInsightsCard({ input, seeAll }: { input: KeyInsightInput; seeAll?: string }) {
   const items = keyInsights(input);
   return (
-    <Card className="flex flex-col rounded-3xl p-5 shadow-sm xl:col-span-4">
+    <Card className="flex flex-col rounded-[18px] p-5 shadow-sm xl:col-span-4">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="flex items-center gap-2.5 text-sm font-bold tracking-tight">
           <PanelIcon d={ICONS.bulb} tone="bg-warning/10 text-warning" />

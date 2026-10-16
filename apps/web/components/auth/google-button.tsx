@@ -17,7 +17,7 @@ export function GoogleButton({ label = "Continue with Google" }: { label?: strin
     <>
       <a
         href={`${API_URL}/api/v1/auth/google/start`}
-        className="flex h-10 items-center justify-center gap-2.5 rounded-lg border border-border bg-surface text-sm font-semibold shadow-sm transition-colors hover:bg-surface-2"
+        className="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-border bg-surface text-[15px] font-semibold transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--ring)"
       >
         <svg aria-hidden viewBox="0 0 48 48" className="size-[18px]">
           <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
@@ -27,7 +27,7 @@ export function GoogleButton({ label = "Continue with Google" }: { label?: strin
         </svg>
         {label}
       </a>
-      <div className="flex items-center gap-3 text-xs text-muted" aria-hidden>
+      <div className="flex items-center gap-3 text-[12.5px] text-muted" aria-hidden>
         <span className="h-px flex-1 bg-border" />
         or
         <span className="h-px flex-1 bg-border" />

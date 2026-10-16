@@ -16,34 +16,34 @@ export function LandingHeroPreview() {
   return (
     <div className="relative mx-auto w-full max-w-md sm:max-w-xl">
       <div className="relative aspect-[1.15] w-full">
-        <div aria-hidden className="absolute top-0 right-0 size-[70%] rounded-full bg-accent/20 blur-3xl" />
+        <div aria-hidden className="absolute top-0 right-0 size-[70%] rounded-full bg-accent/25 blur-[60px]" />
         {/* eslint-disable-next-line @next/next/no-img-element -- a static vector, no optimisation needed */}
         <img
           src="/mascot/earth.svg"
           alt=""
           width={400}
           height={400}
-          className="absolute -top-[4%] -right-[4%] w-[66%] drop-shadow-2xl"
+          className="absolute -top-[4%] -right-[4%] w-[66%] drop-shadow-[0_24px_40px_rgba(40,30,140,0.35)]"
         />
         <Image
           src={mascot}
           alt="Kee, the Keen Analytics mascot, holding a laptop and giving a thumbs up"
           priority
           sizes="(min-width: 1024px) 440px, 80vw"
-          className="absolute bottom-0 left-0 w-[78%] drop-shadow-2xl"
+          className="absolute bottom-0 left-0 w-[78%] drop-shadow-[0_24px_30px_rgba(20,30,120,0.3)]"
         />
       </div>
 
       {/* floating revenue card */}
       <figure
         aria-label="Example revenue summary"
-        className="relative z-10 mx-auto -mt-8 w-64 rotate-[-3deg] rounded-2xl border border-border bg-surface/95 p-4 shadow-2xl shadow-accent/15 backdrop-blur sm:absolute sm:right-0 sm:bottom-[10%] sm:mt-0"
+        className="relative z-10 mx-auto -mt-8 w-[250px] rotate-[-3deg] rounded-[18px] border border-border bg-surface p-4 shadow-[0_24px_50px_-16px_rgba(80,72,229,0.35)] sm:absolute sm:right-0 sm:bottom-[8%] sm:mt-0"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-2xl font-extrabold tracking-tight tabular-nums">$12,428</p>
-            <p className="text-[11px] text-muted">
-              Revenue <span className="font-semibold text-good">↑ 23%</span>
+            <p className="text-2xl font-extrabold tracking-[-0.02em] tabular-nums">$12,428</p>
+            <p className="text-[11.5px] text-muted">
+              Revenue <span className="font-bold text-good">↑ 23%</span>
             </p>
           </div>
           <svg aria-hidden viewBox="0 0 80 32" className="h-8 w-20">
@@ -57,17 +57,17 @@ export function LandingHeroPreview() {
             />
           </svg>
         </div>
-        <ul className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3 text-xs">
+        <ul className="mt-3 flex flex-col gap-1.5 border-t border-border/70 pt-2.5 text-xs">
           {ROWS.map((r) => (
             <li key={r.label} className="flex items-center gap-2">
               <span className={`size-1.5 rounded-full ${r.dot}`} />
               <span className="flex-1 text-muted">{r.label}</span>
-              <span className="font-semibold tabular-nums">{r.value}</span>
-              <span className="w-9 text-right text-[10px] font-semibold text-good">↑{r.delta}</span>
+              <span className="font-bold tabular-nums">{r.value}</span>
+              <span className="w-9 text-right text-[10.5px] font-bold text-good">↑{r.delta}</span>
             </li>
           ))}
         </ul>
-        <figcaption className="mt-2 text-right text-[9px] text-muted">Sample data</figcaption>
+        <figcaption className="mt-1.5 text-right text-[9.5px] text-muted">Sample data</figcaption>
       </figure>
     </div>
   );

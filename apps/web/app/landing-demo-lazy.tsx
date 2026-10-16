@@ -9,7 +9,7 @@ import { useNearView } from "@/lib/use-near-view";
 //
 // The placeholder keeps the demo's height while its code downloads too:
 // collapsing would shift the page and pull the globe below into view.
-const Placeholder = () => <div aria-hidden className="h-[1100px] rounded-3xl border border-border bg-surface/60 max-sm:h-[1450px]" />;
+const Placeholder = () => <div aria-hidden className="h-[1100px] rounded-[18px] border border-border bg-surface/60 max-sm:h-[1450px]" />;
 
 const LandingDemo = dynamic(() => import("./landing-demo").then((m) => m.LandingDemo), {
   ssr: false,

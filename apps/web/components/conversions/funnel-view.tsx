@@ -20,10 +20,10 @@ export const windowLabel = (s: number) => FUNNEL_WINDOWS.find((w) => w.seconds =
 
 export function Metric({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "warn" }) {
   return (
-    <Card className="p-4">
-      <p className="text-xs font-medium text-muted">{label}</p>
-      <p className={cx("mt-1 text-2xl font-bold tracking-tight tabular-nums", tone === "warn" && "text-warning")}>{value}</p>
-      {hint && <p className="mt-0.5 truncate text-xs text-muted">{hint}</p>}
+    <Card className="p-5">
+      <p className="text-[13px] font-medium text-muted">{label}</p>
+      <p className={cx("mt-1.5 text-[26px] leading-none font-bold tracking-[-0.02em] tabular-nums", tone === "warn" && "text-warning")}>{value}</p>
+      {hint && <p className="mt-2 truncate text-xs text-muted">{hint}</p>}
     </Card>
   );
 }
@@ -82,11 +82,18 @@ export function FunnelView({
         />
       </div>
 
-      <Card className="p-5">
-        <div className="mb-5 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="font-semibold">{funnel.name}</h2>
-            <p className="text-xs text-muted">
+      <Card className="p-5 sm:p-[22px]">
+        <div className="mb-[18px] flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2 className="text-[17px] font-bold">{funnel.name}</h2>
+              <span className="text-sm text-muted">
+                Overall conversion{" "}
+                <strong className="font-semibold text-text tabular-nums">{last?.rate == null ? "—" : fmtPct(last.rate)}</strong> · within{" "}
+                <strong className="font-semibold text-text">{windowLabel(funnel.window_seconds)}</strong>
+              </span>
+            </div>
+            <p className="mt-1 text-[13px] text-muted">
               Visitors who completed each step in order, within {windowLabel(funnel.window_seconds)} of the first step. Select a step
               for details.
             </p>
@@ -94,6 +101,7 @@ export function FunnelView({
           {canEdit && (
             <Button
               variant="ghost"
+              className="h-9 hover:text-danger"
               loading={del.pending}
               onClick={() =>
                 del.run(async () => {
@@ -109,77 +117,74 @@ export function FunnelView({
         </div>
         {stats.error && <Alert>{stats.error.message}</Alert>}
         {!stats.data && !stats.error && <Spinner />}
-        <ol className="flex flex-col gap-1">
-          {steps.map((s, i) => {
-            const width = s.visitors !== null && entered ? (s.visitors / entered) * 100 : 0;
-            const isDrop = drop?.i === i;
-            const selected = active === i;
-            return (
-              <li key={i}>
-                {i > 0 && (
-                  <p
-                    className={cx(
-                      "flex items-center gap-1.5 py-1 pl-7 text-xs",
-                      isDrop ? "font-medium text-warning" : "text-muted",
-                    )}
-                  >
-                    <span aria-hidden>↓</span>
-                    {s.step_rate === null ? (
-                      "Not enough data"
-                    ) : (
-                      <>
-                        {fmtPct(s.step_rate)} continued · {fmtPct(1 - s.step_rate)} dropped off
-                        {isDrop && <span className="rounded-full bg-warning/15 px-1.5 py-px">Largest drop-off</span>}
-                      </>
-                    )}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setActive(selected ? null : i)}
-                  aria-expanded={selected}
-                  className={cx(
-                    "w-full rounded-xl px-2 py-2 text-left transition-colors",
-                    selected ? "bg-accent/8 ring-1 ring-accent/30" : "hover:bg-surface-2",
-                  )}
-                >
-                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-                    <span className="min-w-0 truncate">
-                      <span className="mr-2 inline-flex size-5 items-center justify-center rounded-full bg-surface-2 text-[11px] font-semibold text-muted tabular-nums">
-                        {i + 1}
-                      </span>
-                      <span className="font-medium">{s.name}</span>
-                    </span>
-                    <span className="shrink-0 tabular-nums">
-                      {s.visitors === null ? (
-                        <span className="text-muted">Not enough data</span>
-                      ) : (
-                        <>
-                          <span className="font-semibold">{fmtInt(s.visitors)}</span>
-                          {s.rate !== null && <span className="ml-2 text-muted">{fmtPct(s.rate)}</span>}
-                        </>
+        {steps.length > 0 && (
+          <div className="-mx-1 overflow-x-auto px-1 pb-1">
+            <ol className="grid items-end gap-3.5" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(130px, 1fr))` }}>
+              {steps.map((s, i) => {
+                const height = s.visitors !== null && entered ? (s.visitors / entered) * 100 : 0;
+                const isDrop = drop?.i === i;
+                const selected = active === i;
+                return (
+                  <li key={i} className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setActive(selected ? null : i)}
+                      aria-expanded={selected}
+                      className={cx(
+                        "flex w-full flex-col gap-2.5 rounded-[14px] p-1.5 text-left transition-colors",
+                        selected ? "bg-accent-soft ring-1 ring-accent/40" : "hover:bg-surface-2/60",
                       )}
-                    </span>
-                  </div>
-                  <div className="h-7 overflow-hidden rounded-md bg-surface-2">
-                    <div
-                      className="h-full rounded-md bg-series-1 transition-[width] duration-500"
-                      style={{ width: `${Math.max(width, s.visitors ? 0.5 : 0)}%` }}
-                    />
-                  </div>
-                </button>
-                {selected && (
-                  <StepDetail
-                    step={s}
-                    prev={i > 0 ? steps[i - 1] : null}
-                    next={steps[i + 1] ?? null}
-                    onExplore={() => onExplore(funnel.steps[i])}
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ol>
+                    >
+                      <div className="relative flex h-[220px] items-end overflow-hidden rounded-xl bg-surface-2/60 sm:h-[260px]">
+                        <div
+                          className="w-full rounded-t-xl bg-series-1 transition-[height] duration-500"
+                          style={{ height: `${Math.max(height, s.visitors ? 0.5 : 0)}%` }}
+                        />
+                        <span className="absolute top-2.5 left-2.5 rounded-md bg-surface/90 px-1.5 text-[20px] font-bold tabular-nums">
+                          {s.rate === null ? "—" : fmtPct(s.rate)}
+                        </span>
+                      </div>
+                      <div className="px-1">
+                        <p className="text-xs text-muted tabular-nums">Step {i + 1}</p>
+                        <p className="mt-0.5 truncate text-[14.5px] font-semibold" title={s.name}>
+                          {s.name}
+                        </p>
+                        <p className="mt-0.5 text-[13px] text-muted tabular-nums">
+                          {s.visitors === null ? "Not enough data" : `${fmtInt(s.visitors)} visitors`}
+                        </p>
+                        {i === 0 ? (
+                          <p className="mt-1.5 text-[12.5px] font-medium text-muted">Entry step</p>
+                        ) : s.step_rate === null ? (
+                          <p className="mt-1.5 text-[12.5px] text-muted">Not enough data</p>
+                        ) : (
+                          <>
+                            <p className="mt-1.5 text-[12.5px] font-semibold text-danger tabular-nums">
+                              −{fmtPct(1 - s.step_rate)} dropped off
+                            </p>
+                            <p className="text-[12px] text-muted tabular-nums">{fmtPct(s.step_rate)} continued</p>
+                            {isDrop && (
+                              <span className="mt-1.5 inline-block rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning">
+                                Largest drop-off
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        )}
+        {active !== null && steps[active] && (
+          <StepDetail
+            step={steps[active]}
+            prev={active > 0 ? steps[active - 1] : null}
+            next={steps[active + 1] ?? null}
+            onExplore={() => onExplore(funnel.steps[active])}
+          />
+        )}
       </Card>
 
       <HowItWorks>
@@ -207,7 +212,8 @@ function StepDetail({
   const lostBefore = prev?.visitors != null && step.visitors != null ? prev.visitors - step.visitors : null;
   const lostAfter = next?.visitors != null && step.visitors != null ? step.visitors - next.visitors : null;
   return (
-    <div className="mx-2 mt-2 mb-1 grid gap-3 rounded-xl border border-border bg-surface-2/50 p-4 text-sm sm:grid-cols-[1fr_auto] sm:items-center">
+    <div className="mt-4 grid gap-3 rounded-[14px] bg-surface-2/60 p-4 text-sm sm:grid-cols-[1fr_auto] sm:items-center">
+      <p className="font-semibold text-text sm:col-span-2">{step.name}</p>
       <ul className="flex flex-col gap-1 text-muted">
         {lostBefore !== null && prev && (
           <li>
@@ -234,8 +240,8 @@ function StepDetail({
 
 export function HowItWorks({ children }: { children: ReactNode }) {
   return (
-    <details className="rounded-xl border border-border bg-surface px-4 py-3 text-sm">
-      <summary className="cursor-pointer font-medium">How this is calculated</summary>
+    <details className="rounded-[18px] border border-border bg-surface px-5 py-4 text-sm">
+      <summary className="cursor-pointer font-semibold">How this is calculated</summary>
       <p className="mt-2 leading-relaxed text-muted">{children}</p>
     </details>
   );
@@ -255,7 +261,7 @@ export function CreateFunnel({ siteId, onDone, onCancel }: { siteId: string; onD
   const update = (i: number, patch: Partial<DraftStep>) => setSteps(steps.map((s, j) => (j === i ? { ...s, ...patch } : s)));
 
   return (
-    <Card className="p-5">
+    <Card className="p-5 sm:p-6">
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -267,7 +273,10 @@ export function CreateFunnel({ siteId, onDone, onCancel }: { siteId: string; onD
           });
         }}
       >
-        <h2 className="font-semibold">New funnel</h2>
+        <div>
+          <h2 className="text-[17px] font-bold">New funnel</h2>
+          <p className="mt-1 text-[13px] text-muted">Up to 8 steps, counted in order.</p>
+        </div>
         {error && <Alert>{error}</Alert>}
         <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
           <Field label="Name" htmlFor="funnel-name" error={fields.name}>
@@ -286,8 +295,13 @@ export function CreateFunnel({ siteId, onDone, onCancel }: { siteId: string; onD
         {fields.steps && <Alert>{fields.steps}</Alert>}
         <ol className="flex flex-col gap-3">
           {steps.map((s, i) => (
-            <li key={i} className="grid grid-cols-[auto_1fr] items-end gap-2 sm:grid-cols-[auto_1fr_8rem_1fr_auto]">
-              <span className="pb-2 text-sm text-muted tabular-nums">{i + 1}</span>
+            <li
+              key={i}
+              className="grid grid-cols-[auto_1fr] items-end gap-2 rounded-[14px] bg-surface-2/60 p-3 sm:grid-cols-[auto_1fr_8rem_1fr_auto]"
+            >
+              <span className="mb-2.5 inline-flex size-6 items-center justify-center rounded-full bg-surface text-xs font-semibold text-muted tabular-nums">
+                {i + 1}
+              </span>
               <Field label="Step name" htmlFor={`step-${i}-name`} error={fields[`steps.${i}.name`]}>
                 <Input id={`step-${i}-name`} value={s.name} onChange={(e) => update(i, { name: e.target.value })} />
               </Field>
@@ -314,7 +328,9 @@ export function CreateFunnel({ siteId, onDone, onCancel }: { siteId: string; onD
                 disabled={steps.length <= 2}
                 onClick={() => setSteps(steps.filter((_, j) => j !== i))}
               >
-                ✕
+                <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
               </Button>
             </li>
           ))}

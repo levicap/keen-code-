@@ -28,8 +28,8 @@ function CompleteSignupForm() {
       }}
     >
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Choose a password</h1>
-        <p className="mt-1 text-sm text-muted">Your email is confirmed. Set a password to finish.</p>
+        <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em]">Choose a password</h1>
+        <p className="mt-1.5 text-[15px] leading-normal text-muted">Your email is confirmed. Set a password to finish.</p>
       </div>
       {!token && <Alert>This link is missing its token. Open the link from your email again.</Alert>}
       {error && <Alert>{error}</Alert>}
@@ -44,7 +44,7 @@ function CompleteSignupForm() {
           onChange={(e) => setPassword(e.target.value)}
         />
       </Field>
-      <Button type="submit" loading={pending} disabled={!token}>
+      <Button type="submit" className="h-12! rounded-xl! text-[15px]!" loading={pending} disabled={!token}>
         Create account
       </Button>
     </form>

@@ -39,6 +39,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   // settings layout: section nav on the left, content on the right.
   const wide = pathname === "/app" || pathname === "/app/admin";
   const settings = pathname === "/app/account" || pathname.startsWith("/app/orgs/");
+  const addSite = pathname === "/app/sites/new";
   return (
     <div className="flex flex-1 flex-col">
       <TopBar email={session.data.email} />
@@ -47,11 +48,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         {wide ? (
           children
         ) : settings ? (
-          <div className="mx-auto grid max-w-[1140px] grid-cols-1 items-start gap-6 md:grid-cols-12">
-            <aside className="md:sticky md:top-24 md:col-span-3">
+          <div className="mx-auto grid max-w-[1180px] grid-cols-1 items-start gap-7 md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[240px_minmax(0,1fr)]">
+            <aside className="min-w-0 md:sticky md:top-24">
               <AccountNav email={session.data.email} />
             </aside>
-            <section className="min-w-0 md:col-span-9">{children}</section>
+            <section className="min-w-0">{children}</section>
+          </div>
+        ) : addSite ? (
+          <div className="mx-auto max-w-[1040px]">
+            <BackToProjects />
+            {children}
           </div>
         ) : (
           <div className="mx-auto max-w-3xl">
@@ -83,68 +89,73 @@ const NAV_ICONS = {
   billing: "M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zm0 3h18M7 15h3",
 };
 
-// AccountNav: the account and workspace sections, styled like site settings.
+type NavLink = { href: string; label: string; icon: keyof typeof NAV_ICONS };
+
+// AccountNav: the account and workspace sections, grouped into "You" and the
+// workspace. On phones it becomes one scrolling row.
 function AccountNav({ email }: { email: string }) {
   const pathname = usePathname();
   const home = useHomeOrg().data;
   const { sites } = useAllSites();
-  const links: { href: string; label: string; icon: keyof typeof NAV_ICONS }[] = [
-    { href: "/app/account", label: "Profile", icon: "profile" },
-  ];
+  const you: NavLink[] = [{ href: "/app/account", label: "Profile", icon: "profile" }];
+  const workspace: NavLink[] = [];
   if (home) {
-    links.push({ href: `/app/orgs/${home.id}/members`, label: "Team", icon: "team" });
-    if (home.role === "owner" || home.role === "admin") links.push({ href: `/app/orgs/${home.id}/audit`, label: "Audit log", icon: "audit" });
-    if (SHOW_PRICING) links.push({ href: `/app/orgs/${home.id}/billing`, label: "Billing", icon: "billing" });
-    links.push({ href: `/app/orgs/${home.id}/settings`, label: "Workspace", icon: "settings" });
+    workspace.push({ href: `/app/orgs/${home.id}/members`, label: "Team", icon: "team" });
+    if (home.role === "owner" || home.role === "admin") workspace.push({ href: `/app/orgs/${home.id}/audit`, label: "Audit log", icon: "audit" });
+    if (SHOW_PRICING) workspace.push({ href: `/app/orgs/${home.id}/billing`, label: "Billing and plan", icon: "billing" });
+    workspace.push({ href: `/app/orgs/${home.id}/settings`, label: "Workspace settings", icon: "settings" });
   }
+  const item = (l: NavLink) => {
+    const active = pathname === l.href;
+    return (
+      <Link
+        key={l.href}
+        href={l.href}
+        aria-current={active ? "page" : undefined}
+        className={cx(
+          "flex h-10 shrink-0 items-center gap-2.5 rounded-[11px] px-3 text-sm font-semibold transition-colors md:h-11",
+          active
+            ? "bg-surface text-text shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-border"
+            : "text-muted hover:bg-surface/70 hover:text-text",
+        )}
+      >
+        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-[18px] shrink-0">
+          <path d={NAV_ICONS[l.icon]} />
+        </svg>
+        {l.label}
+      </Link>
+    );
+  };
+  const group = "hidden px-3 text-xs tracking-[0.05em] text-muted uppercase md:block";
   return (
     <>
-      <nav aria-label="Account" className="flex gap-1 overflow-x-auto rounded-xl bg-surface-2/70 p-1 md:flex-col">
-        {links.map((l) => {
-          const active = pathname === l.href;
-          return (
-            <Link
-              key={l.href}
-              href={l.href}
-              aria-current={active ? "page" : undefined}
-              className={cx(
-                "flex shrink-0 items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-sm transition-colors",
-                active ? "bg-surface font-semibold text-text shadow-sm" : "font-medium text-muted hover:bg-surface hover:text-text",
-              )}
-            >
-              <svg
-                aria-hidden
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={cx("size-[18px] shrink-0", active ? "text-accent" : "text-muted")}
-              >
-                <path d={NAV_ICONS[l.icon]} />
-              </svg>
-              {l.label}
-            </Link>
-          );
-        })}
+      <nav aria-label="Account" className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0 md:pb-0">
+        <p className={cx(group, "mb-1.5")}>You</p>
+        {you.map(item)}
+        {workspace.length > 0 && (
+          <>
+            <p className={cx(group, "mt-4 mb-1.5 truncate")}>{home?.name ? `${home.name} workspace` : "Workspace"}</p>
+            {workspace.map(item)}
+          </>
+        )}
       </nav>
-      <div className="mt-6 hidden flex-col gap-2 rounded-xl bg-surface p-4 shadow-sm md:flex">
+      <div className="mt-6 hidden flex-col gap-3 rounded-[18px] border border-border bg-surface p-4 md:flex">
         <div className="flex items-center gap-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent uppercase">
+          <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-text text-xs font-semibold text-bg uppercase">
             {email.charAt(0)}
           </span>
           <span className="min-w-0 truncate text-[13px] font-medium" title={email}>
             {email}
           </span>
         </div>
-        <div className="flex items-baseline gap-1.5 border-t border-border pt-2">
-          <span className="text-2xl font-bold tracking-tight">{sites.length}</span>
-          <span className="text-sm text-muted">{sites.length === 1 ? "project" : "projects"}</span>
+        <div className="flex items-baseline justify-between gap-2 border-t border-border/60 pt-3">
+          <span className="text-sm text-muted">
+            <span className="text-lg font-semibold text-text tabular-nums">{sites.length}</span> {sites.length === 1 ? "project" : "projects"}
+          </span>
+          <Link href="/app" className="text-xs font-semibold text-accent hover:underline">
+            All projects
+          </Link>
         </div>
-        <Link href="/app" className="text-xs font-medium text-accent hover:underline">
-          All projects
-        </Link>
       </div>
     </>
   );

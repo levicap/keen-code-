@@ -9,105 +9,106 @@ import { Alert, Spinner, cx } from "@/components/ui";
 import { useAllSites, useSite } from "@/lib/queries";
 import { useSession } from "@/lib/session";
 
-// Stroke icons (24×24) for the dock.
-const ICONS: Record<string, ReactNode> = {
-  overview: <path d="M4 20V10m6 10V4m6 16v-7m4 7H3" />,
-  realtime: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18" />
-    </>
-  ),
-  traffic: <path d="M3 11l18-8-8 18-2-8-8-2z" />,
-  pages: <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5zM14 3v5h5M9 13h6M9 17h6" />,
-  revenue: <path d="M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />,
-  funnels: <path d="M3 4h18l-7 8v6l-4 2v-8L3 4z" />,
-  geo: <path d="M4 17c3-6 7-8 16-9M4 17a2 2 0 100 .1M20 8a2 2 0 100 .1M9 20c2-3 5-5 11-5" />,
-  performance: <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />,
-  heatmaps: <path d="M12 22c4-3 7-6.5 7-11a7 7 0 00-14 0c0 4.5 3 8 7 11zM12 14a3 3 0 100-6 3 3 0 000 6z" />,
-  insights: <path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z" />,
-  privacy: <path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3z" />,
-  badges: (
-    <>
-      <circle cx="12" cy="9" r="6" />
-      <path d="M8.5 13.9L7 22l5-3 5 3-1.5-8.1M12 6.5l.8 1.6 1.7.2-1.3 1.2.3 1.7-1.5-.8-1.5.8.3-1.7-1.3-1.2 1.7-.2z" />
-    </>
-  ),
-  settings: (
-    <>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" />
-    </>
-  ),
-};
-
+// Labelled section links in the header (they replace the old icon-only dock):
+// the everyday sections inline, the rest under "More".
 const SECTIONS = [
-  { href: "", label: "Overview", icon: "overview" },
-  { href: "/realtime", label: "Realtime", icon: "realtime" },
-  { href: "/traffic", label: "Traffic", icon: "traffic" },
-  { href: "/pages", label: "Pages", icon: "pages" },
-  { href: "/revenue", label: "Revenue", icon: "revenue" },
-  { href: "/funnels", label: "Funnels", icon: "funnels" },
-  { href: "/heatmaps", label: "Heatmaps", icon: "heatmaps" },
-  { href: "/performance", label: "Performance", icon: "performance" },
-  { href: "/insights", label: "Insights", icon: "insights" },
-  { href: "/badges", label: "Badges", icon: "badges" },
-  { href: "/privacy", label: "Privacy", icon: "privacy" },
-  { href: "/settings", label: "Settings", icon: "settings" },
+  { href: "", label: "Overview" },
+  { href: "/realtime", label: "Realtime" },
+  { href: "/traffic", label: "Traffic" },
+  { href: "/pages", label: "Pages" },
+  { href: "/revenue", label: "Revenue" },
+  { href: "/funnels", label: "Funnels" },
+  { href: "/heatmaps", label: "Heatmaps" },
+  { href: "/performance", label: "Performance" },
+  { href: "/insights", label: "Insights" },
+];
+const MORE = [
+  { href: "/badges", label: "Badges", hint: "Milestones you've reached" },
+  { href: "/privacy", label: "Privacy Center", hint: "What's collected and kept" },
 ];
 
 // Sections that use the stats period and filters keep them when switching.
 const NO_CARRY = new Set(["/settings", "/realtime", "/insights", "/ask", "/privacy", "/badges"]);
 
-function Icon({ name, className }: { name: string; className?: string }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={cx("size-5", className)}
-    >
-      {ICONS[name]}
-    </svg>
-  );
-}
-
-function Dock({ siteId }: { siteId: string }) {
-  const pathname = usePathname();
+function useSectionLink(siteId: string) {
   const params = useSearchParams();
   const base = `/app/sites/${siteId}`;
   const carry = params.toString();
-  const link = (href: string) => base + href + (carry && !NO_CARRY.has(href) ? `?${carry}` : "");
+  return (href: string) => base + href + (carry && !NO_CARRY.has(href) ? `?${carry}` : "");
+}
 
+function SiteNav({ siteId }: { siteId: string }) {
+  const pathname = usePathname();
+  const link = useSectionLink(siteId);
+  const more = useDismiss();
+  const base = `/app/sites/${siteId}`;
+  const moreActive = MORE.some((m) => pathname === base + m.href);
+  const item = "flex h-9 shrink-0 items-center gap-1 rounded-[9px] px-3 text-sm font-medium whitespace-nowrap transition-colors";
   return (
-    <nav
-      aria-label="Site sections"
-      className="fixed bottom-5 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-border/70 bg-surface/75 px-1.5 py-1 sm:gap-1 sm:px-2.5 sm:py-1.5 shadow-[0_10px_30px_-5px_rgba(0,0,0,0.12)] backdrop-blur-xl backdrop-saturate-150"
-    >
+    <nav aria-label="Site sections" className="flex items-center gap-0.5">
       {SECTIONS.map((s) => {
         const active = pathname === base + s.href;
         return (
           <Link
             key={s.label}
             href={link(s.href)}
-            aria-label={s.label}
-            title={s.label}
             aria-current={active ? "page" : undefined}
-            className={cx(
-              "group relative shrink-0 rounded-full p-[5px] transition-colors hover:bg-text/5 sm:p-2",
-              active ? "text-text" : "text-muted hover:text-text",
-            )}
+            className={cx(item, active ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text")}
           >
-            <Icon name={s.icon} />
-            {active && <span aria-hidden className="absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-text" />}
+            {s.label}
           </Link>
         );
       })}
+      <details ref={more} className="relative shrink-0">
+        <summary className={cx(item, "cursor-pointer list-none", moreActive ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text")}>
+          More
+          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-3.5">
+            <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </summary>
+        <div className="absolute left-0 z-50 mt-2 w-60 rounded-2xl border border-border bg-surface p-1.5 shadow-xl">
+          {MORE.map((m) => (
+            <Link key={m.href} href={link(m.href)} className="flex flex-col rounded-[10px] px-3 py-2 text-sm font-medium hover:bg-surface-2">
+              {m.label}
+              <span className="text-xs font-normal text-muted">{m.hint}</span>
+            </Link>
+          ))}
+        </div>
+      </details>
     </nav>
+  );
+}
+
+function SiteActions({ siteId }: { siteId: string }) {
+  const pathname = usePathname();
+  const base = `/app/sites/${siteId}`;
+  return (
+    <>
+      <Link
+        href={`${base}/ask`}
+        aria-current={pathname === `${base}/ask` ? "page" : undefined}
+        className="inline-flex h-9 items-center gap-2 rounded-[11px] bg-accent px-3.5 text-sm font-semibold text-on-accent hover:bg-accent-strong"
+      >
+        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4">
+          <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+        </svg>
+        <span className="max-sm:sr-only">Ask AI</span>
+      </Link>
+      <Link
+        href={`${base}/settings`}
+        aria-label="Site settings"
+        aria-current={pathname === `${base}/settings` ? "page" : undefined}
+        className={cx(
+          "flex size-9 items-center justify-center rounded-[11px] border border-border hover:bg-surface-2",
+          pathname === `${base}/settings` ? "bg-surface-2" : "bg-surface",
+        )}
+      >
+        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-[18px]">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" />
+        </svg>
+      </Link>
+    </>
   );
 }
 
@@ -118,8 +119,8 @@ function SiteSwitcher({ siteId, name }: { siteId: string; name: string }) {
     <>
       <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
       <details ref={menu} className="relative min-w-0">
-        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-2.5 py-1 text-[13.5px] font-semibold hover:bg-surface-2">
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-gradient-to-tr from-violet-500 to-indigo-600 text-[10px] font-bold text-white uppercase">
+        <summary className="flex h-9 cursor-pointer list-none items-center gap-2 rounded-[10px] px-2.5 text-sm font-semibold hover:bg-surface-2">
+          <span className="flex size-[22px] shrink-0 items-center justify-center rounded-md bg-accent-soft text-[11px] font-bold text-accent uppercase">
             {name.charAt(0)}
           </span>
           <span className="truncate">{name}</span>
@@ -172,8 +173,17 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
   const email = useSession().data?.email ?? "";
 
   return (
-    <div className="flex flex-1 flex-col pb-28">
-      <TopBar email={email} wide>
+    <div className="flex flex-1 flex-col pb-16">
+      <TopBar
+        email={email}
+        wide
+        nav={
+          <Suspense>
+            <SiteNav siteId={siteId} />
+          </Suspense>
+        }
+        actions={<SiteActions siteId={siteId} />}
+      >
         {site.data && <SiteSwitcher siteId={siteId} name={site.data.name} />}
       </TopBar>
       <BillingBanner orgId={site.data?.organization_id} />
@@ -181,9 +191,6 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
       <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-6 sm:px-6 lg:px-8">
         {site.isPending ? <Spinner /> : site.error ? <Alert>{site.error.message}</Alert> : children}
       </main>
-      <Suspense>
-        <Dock siteId={siteId} />
-      </Suspense>
     </div>
   );
 }

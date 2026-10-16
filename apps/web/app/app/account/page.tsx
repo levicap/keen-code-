@@ -21,29 +21,34 @@ export default function AccountPage() {
   const [password, setPassword] = useState("");
   const owned = orgs.filter((o) => o.role === "owner");
 
+  const signOut = async () => {
+    await api("POST", "/api/v1/auth/logout").catch(() => {});
+    qc.clear();
+    setSession(null);
+    router.replace("/login");
+  };
+
   return (
     <>
-      <PageHeader
-        title="Profile"
-        description={`Signed in as ${me?.email ?? ""}. Manage your login and account.`}
-        actions={
-          <Button
-            variant="secondary"
-            onClick={async () => {
-              await api("POST", "/api/v1/auth/logout").catch(() => {});
-              qc.clear();
-              setSession(null);
-              router.replace("/login");
-            }}
-          >
-            Sign out
-          </Button>
-        }
-      />
+      <PageHeader title="Profile" description="Manage your login and account." />
+      <Card className="mb-6 flex flex-wrap items-center gap-4 p-6">
+        <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-text text-lg font-semibold text-bg uppercase">
+          {me?.email.charAt(0)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] text-muted">Signed in as</p>
+          <p className="truncate text-[15px] font-semibold" title={me?.email}>
+            {me?.email ?? ""}
+          </p>
+        </div>
+        <Button variant="secondary" onClick={signOut}>
+          Sign out
+        </Button>
+      </Card>
       <ConnectedApps />
-      <Card className="p-6">
-        <h2 className="font-medium">Delete account</h2>
-        <div className="mt-1 max-w-2xl text-sm text-muted">
+      <Card className="border-danger/30! p-6">
+        <h2 className="text-base font-semibold text-danger">Delete account</h2>
+        <div className="mt-1.5 max-w-2xl text-[13.5px] leading-relaxed text-muted">
           <p>
             Deletes your login, sessions and your AI analyst conversations. Your websites and all their data are deleted with it,
             unless your team has other members: then make someone else an owner first.
@@ -51,7 +56,7 @@ export default function AccountPage() {
           {owned.length > 0 && <p className="mt-2">You own: {owned.map((o) => o.name).join(", ")}.</p>}
         </div>
         {!open ? (
-          <Button variant="secondary" className="mt-4 text-danger!" onClick={() => setOpen(true)}>
+          <Button variant="secondary" className="mt-4 border-danger/40! text-danger!" onClick={() => setOpen(true)}>
             Delete my account
           </Button>
         ) : (

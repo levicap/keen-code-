@@ -40,7 +40,7 @@ function Chip({ icon, children }: { icon?: keyof typeof ICONS; children: ReactNo
           stroke="currentColor"
           strokeWidth="1.8"
           strokeLinecap="round"
-          className="size-4 shrink-0 text-accent"
+          className="size-4 shrink-0 text-muted"
         >
           <path d={ICONS[icon]} />
         </svg>
@@ -52,7 +52,7 @@ function Chip({ icon, children }: { icon?: keyof typeof ICONS; children: ReactNo
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-1 text-[13px]">
+    <div className="flex items-center justify-between gap-4 border-t border-border/60 py-1.5 text-[13px]">
       <span className="shrink-0 text-muted">{label}</span>
       <span className="min-w-0 truncate text-right font-medium">{children}</span>
     </div>
@@ -112,29 +112,29 @@ export function LocationCard({
     <div
       role="dialog"
       aria-label={`Visitors in ${label}`}
-      className="w-[min(92vw,380px)] rounded-2xl border border-white/10 bg-surface/85 p-4 text-text shadow-2xl backdrop-blur-xl"
+      className="w-full rounded-2xl border border-border bg-surface p-4 text-text shadow-[0_8px_24px_-12px_rgba(0,0,0,0.25)] sm:w-[360px]"
     >
       <div className="flex items-start gap-3.5">
         <span
           aria-hidden
-          className="size-16 shrink-0 overflow-hidden rounded-full shadow-[0_0_0_2.5px_var(--surface),0_0_0_4px_color-mix(in_srgb,var(--accent)_55%,transparent)] [&>svg]:size-full"
+          className="size-14 shrink-0 overflow-hidden rounded-full shadow-[0_0_0_2.5px_var(--surface),0_0_0_4px_color-mix(in_srgb,var(--accent)_55%,transparent)] [&>svg]:size-full"
           dangerouslySetInnerHTML={{
             __html: avatarSvg(location.region ? `${location.country}/${location.region}` : location.country),
           }}
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="truncate text-lg font-bold tracking-tight">
-              <span aria-hidden className="mr-1.5">
+            <h3 className="flex min-w-0 items-center gap-2 text-base font-semibold">
+              <span aria-hidden className="flex shrink-0">
                 <Flag code={location.country} />
               </span>
-              {label}
+              <span className="truncate">{label}</span>
             </h3>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="-mt-1 -mr-1 rounded-lg p-1 text-muted hover:bg-surface-2 hover:text-text"
+              className="-mt-1.5 -mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-text"
             >
               <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-4">
                 <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
@@ -142,7 +142,7 @@ export function LocationCard({
             </button>
           </div>
           <p className="text-[13px] text-muted">
-            <span className="font-semibold text-accent tabular-nums">{fmtInt(location.visitors)}</span>{" "}
+            <span className="font-semibold text-text tabular-nums">{fmtInt(location.visitors)}</span>{" "}
             {location.visitors === 1 ? "visitor" : "visitors"} right now
           </p>
           <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
@@ -153,8 +153,8 @@ export function LocationCard({
         </div>
       </div>
 
-      <div className="my-3 h-px bg-border" />
-      <p className="mb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">Today in this area</p>
+      <div className="my-3 h-px bg-border/60" />
+      <p className="mb-1 text-xs font-medium tracking-[0.04em] text-muted uppercase">Today in this area</p>
       <Row label="Top referrer">{show(referrer)}</Row>
       <Row label="Top page">
         {show(page, (v) => (
@@ -180,7 +180,7 @@ export function LocationCard({
         )}
       </Row>
 
-      <div className="my-3 h-px bg-border" />
+      <div className="my-3 h-px bg-border/60" />
       {!connected ? (
         <p className="text-[13px] text-muted">Connect a revenue source to see how this area converts compared with the site average.</p>
       ) : (
@@ -201,11 +201,13 @@ export function LocationCard({
               )}
             </span>
           </div>
-          <div className="relative mt-2 h-1.5 rounded-full bg-gradient-to-r from-sky-400 via-indigo-300 to-rose-500">
+          <div className="relative mt-2 h-1.5 rounded-full bg-surface-2">
+            <span aria-hidden className="absolute top-1/2 left-1/2 h-3 w-px -translate-y-1/2 bg-border" />
             <span
               aria-hidden
               className={cx(
-                "absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-white shadow",
+                "absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface shadow-[0_1px_2px_rgba(0,0,0,0.2)]",
+                vsAvg !== null && vsAvg < 0 ? "bg-danger" : "bg-good",
                 vsAvg === null && "opacity-0",
               )}
               style={{ left: `${pos}%` }}
@@ -225,7 +227,7 @@ export function LocationCard({
           </div>
         </>
       )}
-      <p className="mt-3 text-[11px] text-muted">Everyone in this area combined, never data about one person.</p>
+      <p className="mt-3 text-xs text-muted">Everyone in this area combined, never data about one person.</p>
     </div>
   );
 }

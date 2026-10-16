@@ -4,28 +4,33 @@
    still forces one (nothing sets it now; kept for testing). */
 :root {
   color-scheme: light;
-  --bg: #f7f8fb;
+  /* Warm neutral canvas (DataFast-inspired): off-white ground, white cards. */
+  --bg: #f8f7f4;
   --surface: #ffffff;
-  --surface-2: #f2f3f7;
-  --border: #e5e7ee;
-  --text: #16171d;
-  --muted: #666a79;
+  --surface-2: #f1f0ec;
+  --border: #eceae4;
+  --text: #1a1a19;
+  --muted: #6b6a65;
   /* Brand: the logo's indigo. */
   --accent: #5048e5;
   --accent-strong: #3f37c9;
-  --accent-soft: #eef0ff;
+  --accent-soft: #eeedfd;
   --on-accent: #ffffff;
-  --danger: #b42318;
+  --danger: #b4361e;
   --danger-soft: #fdecea;
-  --warning: #9a6200;
+  --warning: #8a6100;
   --ring: #5048e555;
-  /* Charts: series validated for band, chroma, CVD separation and >=3:1 contrast (dataviz validator). */
-  --series-1: #5048e5;
+  /* Charts: visitors blue, revenue orange (paired lightness for CVD), plus teal. */
+  --series-1: #4a7bf7;
   --series-2: #00968a;
-  --series-3: #c2410c;
-  --chart-grid: #eceef3;
-  --chart-axis: #c8cbd6;
-  --good: #067647;
+  --series-3: #e0662c;
+  --series-1-soft: #eef2fd;
+  --series-3-soft: #fdeee5;
+  --chart-grid: #f0eee9;
+  --chart-axis: #d6d3cb;
+  --good: #1f7a45;
+  --good-soft: #e3f4ea;
+  --warning-soft: #fff3d6;
   /* Web Vitals ratings: fixed status colours, always paired with an icon and label. */
   --rating-good: #0ca30c;
   --rating-ni: #fab219;
@@ -35,12 +40,12 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #0d0e13;
-    --surface: #15161d;
-    --surface-2: #1c1e27;
-    --border: #2a2c38;
-    --text: #eaebf0;
-    --muted: #9b9eae;
+    --bg: #111110;
+    --surface: #1a1a18;
+    --surface-2: #242421;
+    --border: #2e2e2a;
+    --text: #eeede9;
+    --muted: #a3a29b;
     --accent: #7c78f5;
     --accent-strong: #9d99ff;
     --accent-soft: #1f1d45;
@@ -49,23 +54,27 @@
     --danger-soft: #3a1714;
     --warning: #f5b546;
     --ring: #7c78f555;
-    --series-1: #7c78f5;
+    --series-1: #6f97ff;
     --series-2: #1da391;
-    --series-3: #e0703f;
-    --chart-grid: #22242e;
-    --chart-axis: #363948;
+    --series-3: #f08a52;
+    --chart-grid: #26261f;
+    --chart-axis: #3a3a34;
     --good: #3ccb7f;
+    --series-1-soft: #1c2640;
+    --series-3-soft: #3a2418;
+    --good-soft: #15301f;
+    --warning-soft: #33280f;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0d0e13;
-  --surface: #15161d;
-  --surface-2: #1c1e27;
-  --border: #2a2c38;
-  --text: #eaebf0;
-  --muted: #9b9eae;
+  --bg: #111110;
+  --surface: #1a1a18;
+  --surface-2: #242421;
+  --border: #2e2e2a;
+  --text: #eeede9;
+  --muted: #a3a29b;
   --accent: #7c78f5;
   --accent-strong: #9d99ff;
   --accent-soft: #1f1d45;
@@ -74,12 +83,16 @@
   --danger-soft: #3a1714;
   --warning: #f5b546;
   --ring: #7c78f555;
-  --series-1: #7c78f5;
+  --series-1: #6f97ff;
   --series-2: #1da391;
-  --series-3: #e0703f;
-  --chart-grid: #22242e;
-  --chart-axis: #363948;
+  --series-3: #f08a52;
+  --chart-grid: #26261f;
+  --chart-axis: #3a3a34;
   --good: #3ccb7f;
+  --series-1-soft: #1c2640;
+  --series-3-soft: #3a2418;
+  --good-soft: #15301f;
+  --warning-soft: #33280f;
 }
 
 @theme inline {
@@ -100,10 +113,14 @@
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
   --color-series-3: var(--series-3);
+  --color-series-1-soft: var(--series-1-soft);
+  --color-series-3-soft: var(--series-3-soft);
+  --color-good-soft: var(--good-soft);
+  --color-warning-soft: var(--warning-soft);
   --color-rating-good: var(--rating-good);
   --color-rating-ni: var(--rating-ni);
   --color-rating-poor: var(--rating-poor);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-dm-sans);
   --font-mono: var(--font-geist-mono);
 }
 

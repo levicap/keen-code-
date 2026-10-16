@@ -26,8 +26,8 @@ function ResetForm() {
       }}
     >
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Choose a new password</h1>
-        <p className="mt-1 text-sm text-muted">You’ll be signed out on all other devices.</p>
+        <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em]">Choose a new password</h1>
+        <p className="mt-1.5 text-[15px] leading-normal text-muted">You’ll be signed out on all other devices.</p>
       </div>
       {!token && <Alert>This link is missing its token. Open the link from your email again.</Alert>}
       {error && <Alert>{error}</Alert>}
@@ -42,7 +42,7 @@ function ResetForm() {
           onChange={(e) => setPassword(e.target.value)}
         />
       </Field>
-      <Button type="submit" loading={pending} disabled={!token}>
+      <Button type="submit" className="h-12! rounded-xl! text-[15px]!" loading={pending} disabled={!token}>
         Set password
       </Button>
     </form>

@@ -71,44 +71,46 @@ export default function AuditLogPage() {
       {canView && log.isPending && <Spinner />}
       {log.error && <Alert>{log.error.message}</Alert>}
       {log.data && (
-        <Card className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border text-left text-xs text-muted">
-                <th className="px-4 py-2 font-medium">When</th>
-                <th className="px-4 py-2 font-medium">Who</th>
-                <th className="px-4 py-2 font-medium">What</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {log.data.length === 0 && (
-                <tr>
-                  <td colSpan={3} className="px-4 py-3 text-muted">
-                    No entries.
-                  </td>
+        <Card className="p-4 sm:p-5">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border/60 text-left text-xs tracking-[0.04em] text-muted uppercase">
+                  <th className="px-2.5 py-2 font-medium whitespace-nowrap">When</th>
+                  <th className="px-2.5 py-2 font-medium whitespace-nowrap">Who</th>
+                  <th className="px-2.5 py-2 font-medium whitespace-nowrap">What</th>
                 </tr>
-              )}
-              {log.data.map((e) => (
-                <tr key={e.id}>
-                  <td className="px-4 py-2 whitespace-nowrap text-muted">{fmtDateTime(e.created_at)}</td>
-                  <td className="px-4 py-2 whitespace-nowrap">{e.actor_email ?? <span className="text-muted">System</span>}</td>
-                  <td className="px-4 py-2">{describe(e, siteName)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {log.data.length === 0 && (
+                  <tr>
+                    <td colSpan={3} className="px-2.5 py-6 text-center text-muted">
+                      No entries.
+                    </td>
+                  </tr>
+                )}
+                {log.data.map((e) => (
+                  <tr key={e.id} className="border-b border-border/60 last:border-0">
+                    <td className="h-12 px-2.5 whitespace-nowrap text-muted tabular-nums">{fmtDateTime(e.created_at)}</td>
+                    <td className="h-12 px-2.5 font-semibold whitespace-nowrap">{e.actor_email ?? <span className="font-normal text-muted">System</span>}</td>
+                    <td className="px-2.5 py-3">{describe(e, siteName)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
-      {log.data && (
+      {log.data && (cursors.length > 0 || log.data.length === 50) && (
         <div className="mt-4 flex gap-2">
           {cursors.length > 0 && (
             <Button variant="secondary" onClick={() => setCursors(cursors.slice(0, -1))}>
-              Newer
+              ← Newer
             </Button>
           )}
           {log.data.length === 50 && (
             <Button variant="secondary" onClick={() => setCursors([...cursors, log.data.at(-1)!.id])}>
-              Older
+              Older →
             </Button>
           )}
         </div>

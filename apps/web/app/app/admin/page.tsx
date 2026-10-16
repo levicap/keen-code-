@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Alert, Card, Spinner, cx } from "@/components/ui";
+import { Alert, Card, Mascot, Spinner, cx } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { fmtCompact, fmtInt } from "@/lib/stats";
 
@@ -37,7 +37,8 @@ export default function AdminPage() {
   if (stats.isPending) return <Spinner />;
   if (stats.error) {
     return stats.error instanceof ApiError && stats.error.status === 404 ? (
-      <Card className="mx-auto max-w-md p-8 text-center">
+      <Card className="mx-auto flex max-w-md flex-col items-center p-8 text-center">
+        <Mascot className="mb-3 w-24" />
         <p className="font-semibold">Page not found</p>
         <Link href="/app" className="mt-3 inline-block text-sm text-accent underline">
           Back to projects
@@ -54,28 +55,27 @@ export default function AdminPage() {
       : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[18px]">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Platform admin</h1>
-        <p className="mt-1 text-sm text-muted">Keen Analytics&rsquo; own users, workspaces and traffic. Refreshes every minute.</p>
+        <h1 className="text-[28px] font-bold tracking-[-0.02em]">Platform admin</h1>
+        <p className="mt-1 text-[14.5px] text-muted">Keen Analytics&rsquo; own users, workspaces and traffic. Refreshes every minute.</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
-        <Tile label="Users" value={fmtInt(s.totals.users)} note={`${fmtInt(s.totals.verified)} verified`} tone="bg-accent-soft/60" />
-        <Tile label="New today" value={fmtInt(s.new_users.day)} tone="bg-good/5" />
-        <Tile label="New, 7 days" value={fmtInt(s.new_users.week)} tone="bg-good/5" />
+      <Card className="grid grid-cols-2 p-1.5 sm:grid-cols-4 xl:grid-cols-8">
+        <Tile label="Users" value={fmtInt(s.totals.users)} note={`${fmtInt(s.totals.verified)} verified`} />
+        <Tile label="New today" value={fmtInt(s.new_users.day)} />
+        <Tile label="New, 7 days" value={fmtInt(s.new_users.week)} />
         <Tile
           label="New, 30 days"
           value={fmtInt(s.new_users.month)}
           note={growth === null ? "no previous month" : `${growth >= 0 ? "↑" : "↓"} ${Math.abs(growth)}% vs previous 30 days`}
           noteTone={growth === null ? undefined : growth >= 0 ? "text-good" : "text-danger"}
-          tone="bg-good/5"
         />
-        <Tile label="Workspaces" value={fmtInt(s.totals.orgs)} note={`${s.totals.trialing} trialing · ${s.totals.paying} paying`} tone="bg-sky-500/5" />
-        <Tile label="Sites" value={fmtInt(s.totals.sites)} note={`${s.activity.active_sites_7d} active in 7 days`} tone="bg-sky-500/5" />
-        <Tile label="Events, 7 days" value={fmtCompact(s.activity.events_7d)} tone="bg-warning/5" />
-        <Tile label="Pageviews, 7 days" value={fmtCompact(s.activity.pageviews_7d)} tone="bg-warning/5" />
-      </div>
+        <Tile label="Workspaces" value={fmtInt(s.totals.orgs)} note={`${s.totals.trialing} trialing · ${s.totals.paying} paying`} />
+        <Tile label="Sites" value={fmtInt(s.totals.sites)} note={`${s.activity.active_sites_7d} active in 7 days`} />
+        <Tile label="Events, 7 days" value={fmtCompact(s.activity.events_7d)} />
+        <Tile label="Pageviews, 7 days" value={fmtCompact(s.activity.pageviews_7d)} />
+      </Card>
 
       {s.activity_error && <Alert kind="info">{s.activity_error}</Alert>}
 
@@ -96,27 +96,29 @@ export default function AdminPage() {
         <Panel title="Recent sign-ups" className="lg:col-span-2">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs text-muted">
-                <tr>
+              <thead className="text-xs tracking-[0.04em] text-muted uppercase">
+                <tr className="border-b border-border/60">
                   <th className="py-2 pr-3 font-medium">User</th>
-                  <th className="py-2 pr-3 font-medium">Signed up</th>
+                  <th className="py-2 pr-3 font-medium whitespace-nowrap">Signed up</th>
                   <th className="py-2 pr-3 font-medium">Method</th>
                   <th className="py-2 text-right font-medium">Sites</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/70">
+              <tbody>
                 {s.recent_users.map((u) => (
-                  <tr key={u.email}>
-                    <td className="max-w-64 py-2 pr-3">
+                  <tr key={u.email} className="border-b border-border/60 last:border-0">
+                    <td className="h-12 max-w-64 py-1.5 pr-3">
                       <span className="block truncate font-medium">{u.name || u.email}</span>
                       {u.name && <span className="block truncate text-xs text-muted">{u.email}</span>}
                     </td>
-                    <td className="py-2 pr-3 whitespace-nowrap text-muted">{when(u.created_at)}</td>
-                    <td className="py-2 pr-3">
-                      <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-xs">{u.google ? "Google" : "Email"}</span>
-                      {!u.verified && !u.google && <span className="ml-1.5 text-xs text-warning">unverified</span>}
+                    <td className="pr-3 whitespace-nowrap text-muted tabular-nums">{when(u.created_at)}</td>
+                    <td className="pr-3 whitespace-nowrap">
+                      <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium">{u.google ? "Google" : "Email"}</span>
+                      {!u.verified && !u.google && (
+                        <span className="ml-1.5 rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">unverified</span>
+                      )}
                     </td>
-                    <td className="py-2 text-right tabular-nums">{u.sites}</td>
+                    <td className="text-right tabular-nums">{u.sites}</td>
                   </tr>
                 ))}
               </tbody>
@@ -126,9 +128,9 @@ export default function AdminPage() {
 
         <div className="flex flex-col gap-5">
           <Panel title="Plans">
-            <ul className="divide-y divide-border/70 text-sm">
+            <ul className="divide-y divide-border/60 text-sm">
               {s.plans.map((p) => (
-                <li key={`${p.plan}-${p.status}`} className="flex items-center justify-between py-2">
+                <li key={`${p.plan}-${p.status}`} className="flex h-11 items-center justify-between">
                   <span className="capitalize">
                     {p.plan}
                     {p.status !== p.plan && <span className="text-xs text-muted"> · {p.status.replace("_", " ")}</span>}
@@ -142,9 +144,9 @@ export default function AdminPage() {
             {(s.top_sites ?? []).length === 0 ? (
               <p className="py-4 text-center text-xs text-muted">No traffic yet.</p>
             ) : (
-              <ul className="divide-y divide-border/70 text-sm">
+              <ul className="divide-y divide-border/60 text-sm">
                 {s.top_sites!.map((t) => (
-                  <li key={t.site_id} className="flex items-center justify-between gap-3 py-2">
+                  <li key={t.site_id} className="flex min-h-12 items-center justify-between gap-3 py-1.5">
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{t.name}</span>
                       {t.domain && <span className="block truncate text-xs text-muted">{t.domain}</span>}
@@ -165,20 +167,20 @@ function when(iso: string) {
   return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 }
 
-function Tile({ label, value, note, noteTone, tone }: { label: string; value: string; note?: string; noteTone?: string; tone: string }) {
+function Tile({ label, value, note, noteTone }: { label: string; value: string; note?: string; noteTone?: string }) {
   return (
-    <div className={cx("rounded-2xl border border-border/70 p-4 shadow-sm", tone)}>
-      <p className="text-xs font-medium text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums">{value}</p>
-      {note && <p className={cx("mt-0.5 truncate text-[11px]", noteTone ?? "text-muted")}>{note}</p>}
+    <div className="min-w-0 px-4 py-4">
+      <p className="truncate text-[13px] text-muted">{label}</p>
+      <p className="mt-1 text-[26px] font-semibold tracking-[-0.02em] tabular-nums">{value}</p>
+      {note && <p className={cx("mt-0.5 truncate text-[11.5px]", noteTone ?? "text-muted")}>{note}</p>}
     </div>
   );
 }
 
 function Panel({ title, note, className, children }: { title: string; note?: string; className?: string; children: ReactNode }) {
   return (
-    <Card className={cx("rounded-3xl p-5 shadow-sm", className)}>
-      <h2 className="text-sm font-bold tracking-tight">{title}</h2>
+    <Card className={cx("min-w-0 p-5", className)}>
+      <h2 className="text-[15px] font-semibold">{title}</h2>
       {note && <p className="mt-0.5 text-xs text-muted">{note}</p>}
       <div className="mt-3">{children}</div>
     </Card>
@@ -199,7 +201,7 @@ function Bars({ points, labelA, labelB }: { points: { day: string; a: number; b:
             title={`${fmtDay(p.day)}: ${fmtInt(p.a)} ${labelA}${p.b !== null && labelB ? `, ${fmtInt(p.b)} ${labelB}` : ""}`}
             className="group relative flex h-full flex-1 items-end"
           >
-            <div className="w-full rounded-t-[3px] bg-series-1/70 group-hover:bg-series-1" style={{ height: `${(p.a / max) * 100}%` }} />
+            <div className="w-full rounded-t-[3px] bg-series-1/60 group-hover:bg-series-1" style={{ height: `${(p.a / max) * 100}%` }} />
             {p.b !== null && p.b > 0 && (
               <div className="absolute bottom-0 w-full rounded-t-[3px] bg-accent-strong" style={{ height: `${(Math.min(p.b, p.a || p.b) / max) * 100}%` }} />
             )}

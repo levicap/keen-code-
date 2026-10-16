@@ -16,12 +16,12 @@ export function InstallSnippet({ site }: { site: Site }) {
         them on in Settings.
       </p>
       <div className="relative">
-        <pre className="overflow-x-auto rounded-md border border-border bg-surface-2 p-3 pr-20 font-mono text-xs leading-relaxed">
+        <pre className="overflow-x-auto rounded-xl bg-[#1a1a19] p-4 pr-24 font-mono text-[13px] leading-relaxed text-[#e9e7e1]">
           {code}
         </pre>
         <Button
           variant="secondary"
-          className="absolute top-2 right-2 h-7 px-2 text-xs"
+          className="absolute top-3 right-3 h-8 border-0 px-3 text-[13px]"
           onClick={async () => {
             await navigator.clipboard.writeText(code);
             setCopied(true);

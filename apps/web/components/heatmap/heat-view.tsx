@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Card, cx } from "@/components/ui";
+import { cx } from "@/components/ui";
 import { useLiveFrame } from "@/lib/people";
 import { fmtInt, type HeatDevice, type Heatmap } from "@/lib/stats";
 
@@ -46,18 +46,18 @@ export function HeatView({
   const h = pageH * scale;
 
   return (
-    <Card className={cx("p-4 transition-opacity sm:p-6", fading && "opacity-60")}>
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 text-sm">
-        <p>
-          <span className="font-semibold tabular-nums">{fmtInt(data.clicks)}</span> clicks from{" "}
-          <span className="font-semibold tabular-nums">{fmtInt(data.sessions)}</span> visits on{" "}
-          <code className="font-mono">{data.page}</code>
-        </p>
-        <Legend mode={mode} />
-      </div>
-      <div ref={box} className="max-h-[75vh] overflow-y-auto rounded-xl border border-border bg-surface-2/40">
+    <div className={cx("flex flex-col gap-3.5 transition-opacity", fading && "opacity-60")}>
+      <div
+        ref={box}
+        role="region"
+        className="max-h-[75vh] overflow-y-auto rounded-[14px] bg-surface-2 p-3 sm:p-5"
+        aria-label={`Page preview of ${data.page} with ${mode === "clicks" ? "click" : "scroll"} heatmap`}
+      >
         {scale > 0 && (
-          <div className="relative mx-auto" style={{ width: w, height: h }}>
+          <div
+            className="relative mx-auto overflow-hidden rounded-[10px] border border-border bg-surface"
+            style={{ width: w, height: h }}
+          >
             {domain ? (
               // Scripts are off: the page can't run, or count a visit, inside
               // the dashboard.
@@ -78,7 +78,14 @@ export function HeatView({
           </div>
         )}
       </div>
-      <div className="mt-3 flex flex-col gap-1 text-xs text-muted">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-muted">
+        <Legend mode={mode} />
+        <p className="ml-auto">
+          <span className="font-semibold text-text tabular-nums">{fmtInt(data.clicks)}</span> clicks from{" "}
+          <span className="font-semibold text-text tabular-nums">{fmtInt(data.sessions)}</span> visits
+        </p>
+      </div>
+      <div className="flex flex-col gap-1 text-xs leading-relaxed text-muted">
         {why && <p>{why}</p>}
         <p>
           {domain ? "The page is today’s version, loaded live. " : ""}Clicks are placed where they landed on a page about{" "}
@@ -89,7 +96,7 @@ export function HeatView({
         )}
         {data.height > MAX_PAGE_H && <p>Only the first {fmtInt(MAX_PAGE_H)} px of this page are shown.</p>}
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -203,7 +210,7 @@ function ClickLayer({ data, w, h, scale }: { data: Heatmap; w: number; h: number
 function ScrollLayer({ scroll, h }: { scroll: number[] | null; h: number }) {
   if (!scroll) {
     return (
-      <div className="absolute inset-x-0 top-6 mx-auto w-fit rounded-lg bg-surface px-3 py-2 text-sm text-muted shadow">
+      <div className="absolute inset-x-0 top-6 mx-auto w-fit rounded-xl border border-border bg-surface px-3 py-2 text-sm text-muted">
         Not enough visits to show scroll depth.
       </div>
     );
@@ -221,7 +228,7 @@ function ScrollLayer({ scroll, h }: { scroll: number[] | null; h: number }) {
             className="absolute inset-x-0 flex items-start justify-end border-t border-white/40 pr-2"
             style={{ top: (i / 10) * h, height: h / 10, background: `rgba(${r},${g},${b},0.38)` }}
           >
-            <span className="mt-1 rounded bg-surface/90 px-1.5 text-[11px] font-semibold tabular-nums shadow-sm">
+            <span className="mt-1.5 rounded-md bg-surface/95 px-2 py-0.5 text-[11.5px] font-bold tabular-nums">
               {Math.round(reach * 100)}% reached {(i + 1) * 10}%
             </span>
           </div>
@@ -233,10 +240,10 @@ function ScrollLayer({ scroll, h }: { scroll: number[] | null; h: number }) {
 
 function Legend({ mode }: { mode: "clicks" | "scroll" }) {
   return (
-    <span className="flex items-center gap-2 text-xs text-muted">
+    <span className="flex items-center gap-2.5">
       {mode === "clicks" ? "Fewer clicks" : "Few visits"}
       <span
-        className="h-2 w-24 rounded-full"
+        className="h-2 w-28 rounded-full sm:w-40"
         style={{ background: `linear-gradient(to right, ${STOPS.map(([p, [r, g, b]]) => `rgb(${r},${g},${b}) ${p * 100}%`).join(",")})` }}
         aria-hidden
       />

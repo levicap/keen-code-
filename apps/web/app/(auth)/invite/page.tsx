@@ -45,11 +45,25 @@ function AcceptInvite() {
     });
 
   const header = (
-    <div>
-      <h1 className="text-2xl font-bold tracking-tight">Join {p.org_name}</h1>
-      <p className="mt-1 text-sm text-muted">
-        You were invited as <span className="font-medium text-text">{p.role}</span> ({p.email}).
-      </p>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-3 rounded-[14px] border border-border bg-surface p-3.5">
+        <span
+          aria-hidden
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-text text-[13px] font-semibold uppercase text-bg"
+        >
+          {p.org_name.slice(0, 2)}
+        </span>
+        <p className="min-w-0 text-sm">
+          You were invited to <span className="font-semibold">{p.org_name}</span> as{" "}
+          <span className="font-semibold">{p.role}</span>
+        </p>
+      </div>
+      <div>
+        <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em]">Join {p.org_name}</h1>
+        <p className="mt-1.5 text-[15px] leading-normal text-muted">
+          You were invited as <span className="font-medium text-text">{p.role}</span> ({p.email}).
+        </p>
+      </div>
     </div>
   );
 
@@ -68,7 +82,7 @@ function AcceptInvite() {
       <div className="flex flex-col gap-4">
         {header}
         {error && <Alert>{error}</Alert>}
-        <Button loading={pending} onClick={() => accept({})}>
+        <Button className="h-12! rounded-xl! text-[15px]!" loading={pending} onClick={() => accept({})}>
           Accept invitation
         </Button>
       </div>
@@ -79,9 +93,9 @@ function AcceptInvite() {
     return (
       <div className="flex flex-col gap-4">
         {header}
-        <p className="text-sm text-muted">Sign in to accept this invitation.</p>
+        <p className="text-[15px] text-muted">Sign in to accept this invitation.</p>
         <Link href={`/login?next=${encodeURIComponent(`/invite?token=${token}`)}`}>
-          <Button className="w-full">Sign in</Button>
+          <Button className="h-12! w-full rounded-xl! text-[15px]!">Sign in</Button>
         </Link>
       </div>
     );
@@ -111,7 +125,7 @@ function AcceptInvite() {
           onChange={(e) => setPassword(e.target.value)}
         />
       </Field>
-      <Button type="submit" loading={pending}>
+      <Button type="submit" className="h-12! rounded-xl! text-[15px]!" loading={pending}>
         Create account and join
       </Button>
     </form>

@@ -57,11 +57,11 @@ export function ToolbarView<P extends string>({
   controls?: ReactNode; // the live dashboard's filter, segment and comparison controls
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-      {title ? <h1 className="text-2xl font-bold tracking-tight">{title}</h1> : <span />}
+    <div className="mb-5 flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+      {title ? <h1 className="text-2xl font-bold tracking-[-0.02em]">{title}</h1> : <span />}
       <div className="flex flex-wrap items-center gap-2">
         {filters.map((f) => (
-          <span key={f.dim} className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-accent/50 bg-accent-soft pr-1 pl-2.5 text-xs">
+          <span key={f.dim} className="inline-flex h-8 items-center gap-1.5 rounded-[9px] border border-accent/25 bg-accent-soft pr-1 pl-3 text-[13px]">
             <span className="text-muted">{f.label}</span>
             <span className="max-w-48 truncate font-semibold">{f.value}</span>
             <button
@@ -74,8 +74,8 @@ export function ToolbarView<P extends string>({
           </span>
         ))}
         {controls}
-        <label className="relative inline-flex h-8 items-center rounded-xl border border-border bg-surface pl-3 text-xs font-medium shadow-sm">
-          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-3.5 text-muted">
+        <label className="relative inline-flex h-[38px] items-center rounded-[11px] border border-border bg-surface pl-3 text-sm font-semibold">
+          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-4 text-muted">
             <path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" strokeLinecap="round" />
           </svg>
           <span className="sr-only">Date range</span>

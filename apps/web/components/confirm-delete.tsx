@@ -27,14 +27,14 @@ export function ConfirmDelete({
   const id = useId();
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-danger/40 p-4">
+    <div className="flex flex-col gap-3 rounded-[14px] border border-danger/30 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-xl">
-          <h3 className="text-sm font-medium">{title}</h3>
-          <div className="mt-1 text-sm text-muted">{description}</div>
+          <h3 className="text-[15px] font-semibold text-danger">{title}</h3>
+          <div className="mt-1 text-[13.5px] leading-relaxed text-muted">{description}</div>
         </div>
         {!open && (
-          <Button variant="secondary" className="text-danger!" disabled={disabled} onClick={() => setOpen(true)}>
+          <Button variant="secondary" className="border-danger/40! text-danger!" disabled={disabled} onClick={() => setOpen(true)}>
             {action}
           </Button>
         )}

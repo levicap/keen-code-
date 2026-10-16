@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button } from "@/components/ui";
+import { StatusPill, SwitchRow, codeBlock } from "@/components/settings/parts";
 import { api } from "@/lib/api";
 import { useSubmit } from "@/lib/forms";
 import { useRevenueCatStatus, type RevenueCatStatus } from "@/lib/stats";
@@ -20,9 +21,9 @@ function Copyable({ label, value, secret }: { label: string; value: string; secr
   const [shown, setShown] = useState(!secret);
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-muted">{label}</span>
+      <span className="text-[13px] font-semibold">{label}</span>
       <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 truncate rounded-md bg-surface-2 px-2.5 py-2 font-mono text-xs">
+        <code className="flex h-10 min-w-0 flex-1 items-center truncate rounded-[11px] border border-border bg-surface-2/60 px-3 font-mono text-xs">
           {shown ? value : "Bearer " + "•".repeat(24)}
         </code>
         {secret && (
@@ -90,9 +91,9 @@ export function RevenueCatBody({ siteId, disabled }: { siteId: string; disabled:
       <dl className="grid gap-x-8 gap-y-2 sm:grid-cols-[max-content_1fr]">
         <dt className="text-muted">Status</dt>
         <dd>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-good" aria-hidden /> Connected
-          </span>
+          <StatusPill>
+            <span className="size-1.5 rounded-full bg-good" aria-hidden /> Connected
+          </StatusPill>
         </dd>
         <dt className="text-muted">Last event</dt>
         <dd>{st.last_event_at ? relative(st.last_event_at) : "No events received yet"}</dd>
@@ -110,27 +111,21 @@ export function RevenueCatBody({ siteId, disabled }: { siteId: string; disabled:
       )}
 
       <div className="flex flex-col gap-2">
-        <p className="font-medium">Link purchases to visits</p>
+        <p className="font-semibold">Link purchases to visits</p>
         <p className="text-muted">
           To see which sources and campaigns bring paying users, pass the visit&rsquo;s reference to RevenueCat as the{" "}
           <code className="font-mono text-xs">keen_ref</code> subscriber attribute. Revenue is recorded either way.
         </p>
-        <pre className="overflow-x-auto rounded-md bg-surface-2 p-3 font-mono text-xs leading-relaxed">{SNIPPET}</pre>
+        <pre className={codeBlock}>{SNIPPET}</pre>
       </div>
 
-      <label className="flex items-start gap-3">
-        <input
-          type="checkbox"
-          className="mt-1"
-          disabled={disabled || s.pending}
-          checked={st.sandbox}
-          onChange={(e) => save({ sandbox: e.target.checked })}
-        />
-        <span>
-          <span className="font-medium">Record sandbox purchases</span>
-          <span className="block text-muted">For testing. Turn it off before going live so test purchases don&rsquo;t count.</span>
-        </span>
-      </label>
+      <SwitchRow
+        disabled={disabled || s.pending}
+        checked={st.sandbox}
+        onChange={(e) => save({ sandbox: e.target.checked })}
+        title="Record sandbox purchases"
+        description="For testing. Turn it off before going live so test purchases don’t count."
+      />
 
       {s.error && <Alert>{s.error}</Alert>}
       {!disabled && (
@@ -140,6 +135,7 @@ export function RevenueCatBody({ siteId, disabled }: { siteId: string; disabled:
           </Button>
           <Button
             variant="secondary"
+            className="text-danger!"
             loading={s.pending}
             onClick={() =>
               s.run(async () => {

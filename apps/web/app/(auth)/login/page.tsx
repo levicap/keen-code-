@@ -37,27 +37,41 @@ function LoginForm() {
         });
       }}
     >
-      <h1 className="text-2xl font-bold tracking-tight">Sign in</h1>
+      <div>
+        <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em]">Sign in</h1>
+        <p className="mt-1.5 text-[15px] leading-normal text-muted">Welcome back. See what&apos;s bringing customers.</p>
+      </div>
       <GoogleButton />
       {oauthError && <Alert>{oauthError}</Alert>}
       {error && <Alert>{error}</Alert>}
       <Field label="Email" htmlFor="email" error={fields.email}>
         <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </Field>
-      <Field label="Password" htmlFor="password" error={fields.password}>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="password" className="text-[13px] font-semibold">
+            Password
+          </label>
+          <Link href="/forgot-password" className="text-[13px] font-semibold text-accent hover:underline">
+            Forgot password?
+          </Link>
+        </div>
         <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-      </Field>
-      <Button type="submit" loading={pending}>
+        {fields.password && (
+          <p className="text-sm text-danger" id="password-error">
+            {fields.password}
+          </p>
+        )}
+      </div>
+      <Button type="submit" className="h-12! rounded-xl! text-[15px]!" loading={pending}>
         Sign in
       </Button>
-      <div className="flex justify-between text-sm">
-        <Link href="/forgot-password" className="text-muted hover:text-text">
-          Forgot password?
-        </Link>
-        <Link href="/signup" className="font-medium text-accent hover:underline">
+      <p className="text-center text-sm text-muted">
+        New to Keen?{" "}
+        <Link href="/signup" className="font-semibold text-accent hover:underline">
           Create account
         </Link>
-      </div>
+      </p>
     </form>
   );
 }

@@ -52,64 +52,107 @@ function Share() {
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-text">
-      <header className="border-b border-border/60 bg-surface/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-sm font-bold text-accent uppercase">
-              {(info.data?.name ?? "·").slice(0, 1)}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate font-bold tracking-tight">{info.data?.name ?? "Public dashboard"}</p>
-              {info.data?.domain && <p className="truncate text-xs text-muted">{info.data.domain}</p>}
-            </div>
-            <span className="hidden rounded-full bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent sm:inline">
-              Public dashboard
-            </span>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
-        {info.isPending ? (
+      {info.isPending ? (
+        <main className="flex flex-1 items-center justify-center">
           <Spinner />
-        ) : info.error ? (
-          <Card className="mx-auto mt-10 max-w-md p-8 text-center">
-            <p className="font-semibold">This dashboard isn’t available</p>
-            <p className="mt-1 text-sm text-muted">The link may be mistyped, or the site owner may have turned sharing off.</p>
+        </main>
+      ) : info.error ? (
+        <main className="flex flex-1 items-center justify-center px-4 py-12">
+          <Card className="flex w-full max-w-[460px] flex-col items-center gap-3.5 p-8 text-center sm:p-10">
+            <span aria-hidden className="flex size-[52px] items-center justify-center rounded-2xl bg-surface-2 text-muted">
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="11" width="14" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 018 0v4" />
+              </svg>
+            </span>
+            <h1 className="text-[22px] font-bold tracking-[-0.02em]">This dashboard isn’t available</h1>
+            <p className="text-[14.5px] leading-normal text-muted">
+              The link may be mistyped, or the site owner may have turned sharing off.
+            </p>
+            <Link
+              href="/"
+              className="mt-1.5 inline-flex h-[42px] items-center rounded-[11px] bg-text px-[18px] text-sm font-semibold text-bg transition-opacity hover:opacity-90"
+            >
+              Go to Keen Analytics
+            </Link>
           </Card>
-        ) : (
-          <StatsBaseProvider value={`/api/v1/share/${token}`}>
-            <Dashboard token={token} info={info.data} />
-          </StatsBaseProvider>
-        )}
-      </main>
-
-      <footer className="border-t border-border/60 py-6">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-xs text-muted sm:flex-row sm:px-6">
-          <p>
-            {info.data && info.data.min_group > 1
-              ? `No cookies, no tracking across sites. Groups of fewer than ${info.data.min_group} visitors are hidden.`
-              : "No cookies, no tracking across sites."}
-          </p>
-          <Link href="/" className="flex items-center gap-1.5 font-medium hover:text-accent">
-            Powered by
-            {/* eslint-disable-next-line @next/next/no-img-element -- tiny static brand mark */}
-            <img src="/logo.svg" alt="" width={16} height={16} className="size-4" />
-            <span className="font-semibold text-text">Keen Analytics</span>
-          </Link>
-        </div>
-      </footer>
+        </main>
+      ) : (
+        <StatsBaseProvider value={`/api/v1/share/${token}`}>
+          <Loaded token={token} info={info.data} />
+        </StatsBaseProvider>
+      )}
     </div>
   );
 }
 
-function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
+// Loaded is the public dashboard once the share link resolved: a compact
+// header (site, live visitors, date range, sign-up CTA), the dashboard and a
+// footer note.
+function Loaded({ token, info }: { token: string; info: ShareInfo }) {
+  const online = useOnline(`/api/v1/share/${token}`).data;
+  return (
+    <>
+      <header className="mx-auto flex w-full max-w-[1180px] flex-wrap items-center gap-3.5 px-4 pt-[22px] pb-2 sm:px-6">
+        <span
+          aria-hidden
+          className="flex size-10 shrink-0 items-center justify-center rounded-[11px] bg-accent-soft text-[17px] font-bold uppercase text-accent"
+        >
+          {info.name.slice(0, 1) || "·"}
+        </span>
+        <div className="min-w-0 flex-[1_1_220px]">
+          <h1 className="truncate text-[22px] font-bold tracking-[-0.02em]">{info.name || "Public dashboard"}</h1>
+          <p className="mt-0.5 truncate text-[13.5px] text-muted">
+            {info.domain && info.domain !== info.name && <>{info.domain} · </>}
+            Public dashboard
+            {online !== undefined && (
+              <>
+                {" "}
+                · <span className="font-semibold text-good">{fmtInt(online)} online</span>
+              </>
+            )}
+          </p>
+        </div>
+        <div className="max-w-full [&>div]:mb-0 [&>div]:pt-0">
+          <StatsToolbar compare />
+        </div>
+        <Link
+          href="/"
+          className="inline-flex h-[38px] shrink-0 items-center gap-2 rounded-[11px] bg-accent px-3.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-strong"
+        >
+          Get analytics like this
+        </Link>
+      </header>
+
+      <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 pt-3 pb-10 sm:px-6">
+        <Dashboard token={token} info={info} online={online} />
+      </main>
+
+      <footer className="mx-auto w-full max-w-[1180px] px-4 pb-8 sm:px-6">
+        <p className="text-center text-[13px] leading-relaxed text-muted">
+          Read-only, shared by the site owner.{" "}
+          {info.min_group > 1
+            ? `No cookies, no tracking across sites. Groups of fewer than ${info.min_group} visitors are hidden.`
+            : "No cookies, no tracking across sites."}{" "}
+          Privacy-friendly analytics by{" "}
+          <Link href="/" className="inline-flex items-center gap-1 align-middle font-semibold text-accent hover:underline">
+            {/* eslint-disable-next-line @next/next/no-img-element -- tiny static brand mark */}
+            <img src="/logo.svg" alt="" width={16} height={16} className="size-4" />
+            Keen Analytics
+          </Link>
+          .
+        </p>
+      </footer>
+    </>
+  );
+}
+
+function Dashboard({ token, info, online }: { token: string; info: ShareInfo; online: number | undefined }) {
   const { query } = useStatsParams();
   const overview = useOverview(token, query);
   const series = useTimeseries(token, query);
   const revenue = useRevenue(token, query, info.revenue);
   const revSeries = useRevenueSeries(token, query, info.revenue);
-  const online = useOnline(`/api/v1/share/${token}`).data;
   const top = useBreakdown(token, "source", query, 1);
   const cur = overview.data?.current;
   const prev = overview.data?.compare?.available === false ? undefined : overview.data?.previous;
@@ -122,9 +165,7 @@ function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
   const loading = <T,>(v: T | undefined, f: (x: T) => string | null) => (v === undefined ? undefined : f(v));
 
   return (
-    <div className="flex flex-col gap-6">
-      <StatsToolbar compare />
-
+    <div className="flex flex-col gap-[18px]">
       {/* Same layout as the site dashboard: headline numbers, the chart, then the board and key insights. */}
       <KpiGrid wide={info.revenue} fading={fading}>
           <KpiCard kind="visitors">
@@ -195,7 +236,7 @@ function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
           </KpiCard>
       </KpiGrid>
 
-      <Card className={cx("rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-opacity sm:p-7", fading && "opacity-60")}>
+      <Card className={cx("rounded-[18px] p-5 transition-opacity sm:p-7", fading && "opacity-60")}>
         <ChartTitle />
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-3 pb-2 text-xs font-medium text-muted">
           <span className="flex items-center gap-1.5">
@@ -204,7 +245,7 @@ function Dashboard({ token, info }: { token: string; info: ShareInfo }) {
           </span>
           {showRevenueBars && (
             <span className="flex items-center gap-1.5">
-              <span aria-hidden className="inline-block size-2.5 rounded-sm bg-series-2" />
+              <span aria-hidden className="inline-block size-2.5 rounded-sm bg-series-3" />
               Daily revenue ({currency})
             </span>
           )}

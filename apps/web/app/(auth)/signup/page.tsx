@@ -25,13 +25,19 @@ export default function SignupPage() {
 
   if (sent) {
     return (
-      <div className="flex flex-col gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Check your email</h1>
-        <p className="text-sm text-muted">
+      <div className="flex flex-col gap-4">
+        <span aria-hidden className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+          <svg viewBox="0 0 24 24" className="size-[26px]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="M3 7l9 6 9-6" />
+          </svg>
+        </span>
+        <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em]">Check your email</h1>
+        <p className="text-[15px] leading-normal text-muted">
           We sent a link to <span className="font-medium text-text">{email}</span>. Open it to choose a password and finish
           creating your account. The link expires in 24 hours.
         </p>
-        <Button variant="secondary" onClick={() => setSent(false)}>
+        <Button variant="secondary" className="h-12! rounded-xl! text-[15px]!" onClick={() => setSent(false)}>
           Use a different email
         </Button>
       </div>
@@ -50,40 +56,42 @@ export default function SignupPage() {
       }}
     >
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
-        <p className="mt-1 text-sm text-muted">Revenue analytics that respects your visitors.</p>
+        <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em]">Create your account</h1>
+        <p className="mt-1.5 text-[15px] leading-normal text-muted">Revenue analytics that respects your visitors.</p>
       </div>
       <GoogleButton label="Sign up with Google" />
       {error && <Alert>{error}</Alert>}
       <Field label="Full name" htmlFor="name" error={fields.name}>
         <Input id="name" autoComplete="name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
-      <Field label="Company" hint="Optional" htmlFor="company" error={fields.company}>
-        <Input
-          id="company"
-          autoComplete="organization"
-          maxLength={80}
-          value={company}
-          onChange={(e) => setCompany(e.target.value)}
-        />
-      </Field>
-      <Field label="Date of birth" hint="You must be at least 18." htmlFor="birth-date" error={fields.birth_date}>
-        <Input
-          id="birth-date"
-          type="date"
-          required
-          autoComplete="bday"
-          max={latestBirthDate()}
-          min="1900-01-01"
-          value={birthDate}
-          onChange={(e) => setBirthDate(e.target.value)}
-        />
-      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Company" hint="Optional" htmlFor="company" error={fields.company}>
+          <Input
+            id="company"
+            autoComplete="organization"
+            maxLength={80}
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+          />
+        </Field>
+        <Field label="Date of birth" hint="You must be at least 18." htmlFor="birth-date" error={fields.birth_date}>
+          <Input
+            id="birth-date"
+            type="date"
+            required
+            autoComplete="bday"
+            max={latestBirthDate()}
+            min="1900-01-01"
+            value={birthDate}
+            onChange={(e) => setBirthDate(e.target.value)}
+          />
+        </Field>
+      </div>
       <Field label="Work email" htmlFor="email" error={fields.email}>
         <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </Field>
       <div>
-        <label className="flex items-start gap-2.5 text-sm">
+        <label className="flex items-start gap-2.5 text-[13.5px] leading-normal">
           <input
             type="checkbox"
             required
@@ -105,15 +113,15 @@ export default function SignupPage() {
         </label>
         {fields.accepted_terms && <p className="mt-1 text-xs text-danger">{fields.accepted_terms}</p>}
       </div>
-      <Button type="submit" loading={pending} disabled={!terms}>
+      <Button type="submit" className="h-12! rounded-xl! text-[15px]!" loading={pending} disabled={!terms}>
         Create account
       </Button>
       <p className="-mt-1 text-center text-xs text-muted">
         Signing up with Google also means you agree to the Terms and Privacy Policy.
       </p>
-      <p className="text-sm text-muted">
+      <p className="text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium text-accent hover:underline">
+        <Link href="/login" className="font-semibold text-accent hover:underline">
           Sign in
         </Link>
       </p>

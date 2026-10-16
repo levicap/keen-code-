@@ -20,6 +20,7 @@
     "tracker:test": "pnpm --filter @keen/tracker test",
     "seed:history": "cd services && go run ./cmd/seed history",
     "seed:live": "cd services && go run ./cmd/seed live",
+    "devuser": "cd services && go run ./cmd/devuser",
     "basemap": "bash tools/basemap/fetch.sh",
     "worker": "cd services && go run ./cmd/worker"
   }

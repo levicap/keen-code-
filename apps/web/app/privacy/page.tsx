@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LEGAL_EMAIL, LEGAL_ENTITY, LEGAL_JURISDICTION, PRIVACY_UPDATED } from "@/lib/legal";
 import { SITE_NAME } from "@/lib/site";
-import { DocsShell, Section, type TocItem } from "../docs/shell";
+import { LegalShell, Section, type TocItem } from "../docs/shell";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -38,11 +38,9 @@ export default function PrivacyPage() {
     timeZone: "UTC",
   });
   return (
-    <DocsShell current="/privacy" toc={TOC}>
-      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-muted">Last updated {updated}</p>
+    <LegalShell current="/privacy" title="Privacy Policy" updated={updated} toc={TOC}>
 
-      <Section id="summary" title="Summary">
+      <Section n={1} id="summary" title="Summary">
         <List>
           <li>We collect what we need to run your account, and nothing to advertise to you. We never sell data.</li>
           <li>
@@ -55,7 +53,7 @@ export default function PrivacyPage() {
         </List>
       </Section>
 
-      <Section id="who" title="Who we are">
+      <Section n={2} id="who" title="Who we are">
         <p>
           {SITE_NAME} is operated by {LEGAL_ENTITY} (&ldquo;we&rdquo;, &ldquo;us&rdquo;). For your account data we are the
           controller. For the analytics we collect on your websites, you are the controller and we process that data for you,
@@ -67,7 +65,7 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
-      <Section id="account" title="Your account">
+      <Section n={3} id="account" title="Your account">
         <p>When you create and use an account, we keep:</p>
         <List>
           <li>your email address, name, and optionally your company and date of birth (to confirm you are 18 or older);</li>
@@ -83,7 +81,7 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
-      <Section id="google" title="Google data">
+      <Section n={4} id="google" title="Google data">
         <p>{SITE_NAME} offers two optional Google connections.</p>
         <p className="mt-3 font-semibold">Sign in with Google</p>
         <p>
@@ -125,7 +123,7 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
-      <Section id="visitors" title="Your visitors">
+      <Section n={5} id="visitors" title="Your visitors">
         <p>When you add {SITE_NAME} to a website or app, the tracking script and API collect, by default:</p>
         <List>
           <li>the page path (without query strings, except campaign tags), the referring website&rsquo;s domain and campaign tags;</li>
@@ -148,7 +146,7 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
-      <Section id="cookies" title="Cookies">
+      <Section n={6} id="cookies" title="Cookies">
         <p>
           Our dashboard uses one essential cookie to keep you signed in, and short-lived cookies during Google sign-in to protect it.
           Your browser also stores a small &ldquo;signed in&rdquo; flag so our pages can show the right buttons. We use no advertising
@@ -156,7 +154,7 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
-      <Section id="providers" title="Service providers">
+      <Section n={7} id="providers" title="Service providers">
         <p>We use a few providers to run the service, under agreements that protect your data:</p>
         <List>
           <li>hosting for the website (Vercel) and for our servers and databases;</li>
@@ -167,7 +165,7 @@ export default function PrivacyPage() {
         <p>Some providers may process data outside your country, with appropriate safeguards such as standard contractual clauses.</p>
       </Section>
 
-      <Section id="retention" title="How long we keep data">
+      <Section n={8} id="retention" title="How long we keep data">
         <List>
           <li>Account data: while your account exists. When you delete it, we delete it, except what the law requires us to keep.</li>
           <li>Website analytics: for the retention periods set in each site&rsquo;s settings, then deleted automatically.</li>
@@ -176,14 +174,14 @@ export default function PrivacyPage() {
         </List>
       </Section>
 
-      <Section id="security" title="Security">
+      <Section n={9} id="security" title="Security">
         <p>
           Data is encrypted in transit. Secrets such as payment and Google tokens are encrypted at rest. Access to production systems
           is limited to the people who run the service.
         </p>
       </Section>
 
-      <Section id="rights" title="Your rights">
+      <Section n={10} id="rights" title="Your rights">
         <p>
           You can access, correct, export and delete your data. Most of this is available in the dashboard: export a site&rsquo;s data
           from its settings, or delete your account from your account page. You can also object to some processing, ask us to
@@ -191,18 +189,18 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
-      <Section id="changes" title="Changes to this policy">
+      <Section n={11} id="changes" title="Changes to this policy">
         <p>
           We may update this policy. The date at the top shows the latest version. For significant changes we will notify you by email
           or in the dashboard.
         </p>
       </Section>
 
-      <Section id="contact" title="Contact">
+      <Section n={12} id="contact" title="Contact">
         <p>
           Questions or requests: {LEGAL_EMAIL}. {LEGAL_ENTITY}, {LEGAL_JURISDICTION}.
         </p>
       </Section>
-    </DocsShell>
+    </LegalShell>
   );
 }

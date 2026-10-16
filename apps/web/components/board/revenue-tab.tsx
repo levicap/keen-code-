@@ -102,7 +102,7 @@ export function RevenueRows({
                 className="cursor-pointer border-t border-border/60 hover:bg-surface-2/60 focus-visible:bg-surface-2/60 focus-visible:outline-none"
               >
                 <td className="relative px-3 py-2.5">
-                  <span aria-hidden className="absolute inset-y-1.5 left-0 rounded-md bg-series-2/15" style={{ width: `${(r.revenue / max) * 70}%` }} />
+                  <span aria-hidden className="absolute inset-y-1.5 left-0 rounded-md bg-series-3-soft" style={{ width: `${(r.revenue / max) * 70}%` }} />
                   <span className="relative flex items-center gap-2 pl-1 font-medium">
                     <DimIcon dim="source" value={name} />
                     {name}

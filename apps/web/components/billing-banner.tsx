@@ -32,16 +32,15 @@ export function BillingBanner({ orgId }: { orgId: string | undefined }) {
   }
   if (!text) return null;
 
-  const colors = {
-    info: "border-accent/30 bg-accent/8 text-text",
-    warn: "border-warning/40 bg-warning/10 text-text",
-    danger: "border-danger/40 bg-danger/10 text-text",
-  }[tone];
+  const dot = { info: "bg-accent", warn: "bg-warning", danger: "bg-danger" }[tone];
   return (
-    <div role="status" className={`border-b ${colors}`}>
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
-        <span>{text}</span>
-        <Link href={href} className="font-semibold text-accent hover:underline">
+    <div role="status" className="bg-text text-bg">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-[13px]">
+        <span className="flex items-center gap-2">
+          <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${dot}`} />
+          {text}
+        </span>
+        <Link href={href} className="font-semibold underline decoration-bg/40 underline-offset-2 hover:decoration-bg">
           {cta} →
         </Link>
       </div>
@@ -63,10 +62,12 @@ export function PlanRequiredPrompt({ orgId }: { orgId: string | undefined }) {
     <div
       role="alertdialog"
       aria-label="Upgrade"
-      className="fixed right-4 bottom-24 z-50 flex max-w-sm items-start gap-3 rounded-2xl border border-border bg-surface p-4 shadow-2xl"
+      className="fixed right-4 bottom-6 z-50 flex max-w-sm items-start gap-3 rounded-[18px] border border-border bg-surface p-4 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.25)]"
     >
-      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
-        ✦
+      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4">
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
       </span>
       <div className="min-w-0 text-sm">
         <p className="font-semibold">Upgrade to unlock this</p>
@@ -75,7 +76,7 @@ export function PlanRequiredPrompt({ orgId }: { orgId: string | undefined }) {
           <Link href={`/app/orgs/${orgId}/billing`} onClick={() => setMessage(null)} className="font-semibold text-accent hover:underline">
             See plans
           </Link>
-          <button onClick={() => setMessage(null)} className="text-muted hover:text-text">
+          <button type="button" onClick={() => setMessage(null)} className="text-muted hover:text-text">
             Not now
           </button>
         </div>

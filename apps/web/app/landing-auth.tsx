@@ -17,9 +17,9 @@ function Arrow() {
 // useSession runs that check, which keeps the hint current.
 
 const pill =
-  "inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent shadow-md shadow-accent/20 transition-all hover:bg-accent-strong hover:shadow-lg";
+  "inline-flex h-10 items-center gap-2 rounded-[11px] bg-accent px-4 text-[14.5px] font-semibold text-on-accent transition-colors hover:bg-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--ring)";
 
-// Header actions: "Log in / Sign up" for visitors, "Go to dashboard" once
+// Header actions: "Log in / Start free trial" for visitors, "Go to dashboard" once
 // signed in.
 export function LandingHeaderActions() {
   useSession();
@@ -34,13 +34,12 @@ export function LandingHeaderActions() {
       <span className="auth-out">
         <Link
           href="/login"
-          className="hidden px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-accent sm:inline-block"
+          className="hidden rounded-lg px-3.5 py-2.5 text-[14.5px] font-semibold text-text transition-colors hover:bg-surface-2 sm:inline-block"
         >
           Log in
         </Link>
         <Link href="/signup" className={pill}>
-          Sign up
-          <Arrow />
+          Start free trial
         </Link>
       </span>
     </>
@@ -48,7 +47,7 @@ export function LandingHeaderActions() {
 }
 
 // PrimaryCTA: the big call to action, pointing signed-in users to their dashboard.
-export function PrimaryCTA({ className }: { className: string }) {
+export function PrimaryCTA({ className, label = "Sign up" }: { className: string; label?: string }) {
   useSession();
   return (
     <>
@@ -60,7 +59,7 @@ export function PrimaryCTA({ className }: { className: string }) {
       </span>
       <span className="auth-out">
         <Link href="/signup" className={className}>
-          Sign up
+          {label}
           <Arrow />
         </Link>
       </span>

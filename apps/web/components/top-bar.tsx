@@ -30,7 +30,19 @@ export function useDismiss<T extends HTMLDetailsElement>() {
 
 // TopBar is the app's header: logo, an optional slot (e.g. the site switcher)
 // and the account menu.
-export function TopBar({ email, children, wide }: { email: string; children?: ReactNode; wide?: boolean }) {
+export function TopBar({
+  email,
+  children,
+  wide,
+  nav,
+  actions,
+}: {
+  email: string;
+  children?: ReactNode;
+  wide?: boolean;
+  nav?: ReactNode; // section links: inline on wide screens, a scrolling second row on small ones
+  actions?: ReactNode; // buttons left of the account menu
+}) {
   const router = useRouter();
   const setSession = useSetSession();
   const home = useHomeOrg().data;
@@ -45,7 +57,7 @@ export function TopBar({ email, children, wide }: { email: string; children?: Re
   links.push({ href: "/app/account", label: "Profile" });
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-bg/80 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur-md">
       <div
         className={`mx-auto flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 ${wide ? "max-w-[1360px]" : "max-w-7xl"}`}
       >
@@ -53,11 +65,13 @@ export function TopBar({ email, children, wide }: { email: string; children?: Re
           <Logo compact />
           {children}
         </div>
-        <div className="flex shrink-0 items-center gap-3">
+        {nav && <div className="hidden min-w-0 flex-1 xl:block">{nav}</div>}
+        <div className="flex shrink-0 items-center gap-2">
+          {actions}
           <details ref={menu} className="relative shrink-0">
             <summary
               aria-label="Account menu"
-              className="flex size-8 cursor-pointer list-none items-center justify-center rounded-full border border-border bg-surface-2 text-xs font-semibold uppercase transition-all hover:ring-2 hover:ring-accent/20"
+              className="flex size-9 cursor-pointer list-none items-center justify-center rounded-full bg-text text-xs font-semibold text-bg uppercase transition-all hover:ring-2 hover:ring-accent/30"
             >
               {email.charAt(0)}
             </summary>
@@ -100,6 +114,9 @@ export function TopBar({ email, children, wide }: { email: string; children?: Re
           </details>
         </div>
       </div>
+      {nav && (
+        <div className={`mx-auto overflow-x-auto px-4 pb-2 sm:px-6 lg:px-8 xl:hidden ${wide ? "max-w-[1360px]" : "max-w-7xl"}`}>{nav}</div>
+      )}
     </header>
   );
 }

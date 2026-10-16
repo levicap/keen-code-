@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LEGAL_EMAIL, LEGAL_ENTITY, LEGAL_JURISDICTION, TERMS_UPDATED } from "@/lib/legal";
 import { SITE_NAME } from "@/lib/site";
-import { DocsShell, Section, type TocItem } from "../docs/shell";
+import { LegalShell, Section, type TocItem } from "../docs/shell";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -40,11 +40,9 @@ export default function TermsPage() {
     timeZone: "UTC",
   });
   return (
-    <DocsShell current="/terms" toc={TOC}>
-      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Terms of Service</h1>
-      <p className="mt-2 text-sm text-muted">Last updated {updated}</p>
+    <LegalShell current="/terms" title="Terms of Service" updated={updated} toc={TOC}>
 
-      <Section id="agreement" title="Agreement">
+      <Section n={1} id="agreement" title="Agreement">
         <p>
           These terms are an agreement between you and {LEGAL_ENTITY} (&ldquo;we&rdquo;, &ldquo;us&rdquo;) for your use of{" "}
           {SITE_NAME}, including the website, the dashboard, the tracking script, the <code>keen-analytics</code> package and the
@@ -53,7 +51,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="service" title="The service">
+      <Section n={2} id="service" title="The service">
         <p>
           {SITE_NAME} measures traffic to websites and apps you control and, if you connect a payment provider, links that traffic to
           your revenue. We may improve, change or remove features over time. When a change significantly reduces what a paid plan
@@ -61,7 +59,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="accounts" title="Accounts">
+      <Section n={3} id="accounts" title="Accounts">
         <List>
           <li>You must be at least 18 years old to create an account.</li>
           <li>Give accurate information and keep it up to date.</li>
@@ -73,7 +71,7 @@ export default function TermsPage() {
         </List>
       </Section>
 
-      <Section id="your-data" title="Your data">
+      <Section n={4} id="your-data" title="Your data">
         <p>
           The analytics data collected on your sites, your settings and your reports belong to you. You give us permission to store
           and process them only to run the service for you: to show your reports, send the emails you ask for, and keep the service
@@ -89,7 +87,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="visitors" title="Your visitors">
+      <Section n={5} id="visitors" title="Your visitors">
         <p>
           {SITE_NAME} is built to measure websites without tracking people: by default it sets no cookies, doesn&rsquo;t store IP
           addresses and hides groups too small to be anonymous. Still, you are the one who decides to measure your site, so:
@@ -112,7 +110,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="integrations" title="Integrations">
+      <Section n={6} id="integrations" title="Integrations">
         <p>
           When you connect Stripe, RevenueCat or another service, you authorise us to receive and read the data needed for revenue
           reports, as described in the dashboard. Your use of those services is governed by their own terms. We keep keys and secrets
@@ -120,7 +118,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="use" title="Acceptable use">
+      <Section n={7} id="use" title="Acceptable use">
         <p>You agree not to:</p>
         <List>
           <li>use the service to identify, profile or follow individual people, or combine it with other data to do so;</li>
@@ -135,7 +133,7 @@ export default function TermsPage() {
         <p className="mt-3">We may limit or suspend accounts that break these rules, and will tell you why unless the law prevents us.</p>
       </Section>
 
-      <Section id="plans" title="Plans and payment">
+      <Section n={8} id="plans" title="Plans and payment">
         <p>
           Some features may require a paid plan. If you subscribe, the price, limits and billing period are shown before you pay.
           Subscriptions renew automatically until you cancel; you can cancel at any time and keep access until the end of the
@@ -145,7 +143,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="ending" title="Ending your account">
+      <Section n={9} id="ending" title="Ending your account">
         <p>
           You can stop using the service and delete your account whenever you want. We may close accounts that seriously or
           repeatedly break these terms, or that have been inactive for a long time after we have warned you. Before closing an
@@ -153,7 +151,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="availability" title="Availability">
+      <Section n={10} id="availability" title="Availability">
         <p>
           We work to keep the service fast and available, but it is provided &ldquo;as is&rdquo; and &ldquo;as available&rdquo;. We
           don&rsquo;t promise it will be uninterrupted or error-free, or that reports will be complete: blockers, bots filtering and
@@ -161,7 +159,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="liability" title="Liability">
+      <Section n={11} id="liability" title="Liability">
         <p>
           To the extent the law allows, we are not liable for indirect or consequential losses, such as lost profits, revenue or data,
           and our total liability for any claim related to the service is limited to the amount you paid us in the 12 months before
@@ -170,7 +168,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="changes" title="Changes to these terms">
+      <Section n={12} id="changes" title="Changes to these terms">
         <p>
           We may update these terms. The date at the top shows the latest version. For significant changes we will notify you by email
           or in the dashboard at least 30 days before they take effect. If you keep using the service after that, the new terms apply;
@@ -178,7 +176,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="law" title="Governing law">
+      <Section n={13} id="law" title="Governing law">
         <p>
           These terms are governed by the laws of {LEGAL_JURISDICTION}. Disputes will be handled by the courts of{" "}
           {LEGAL_JURISDICTION}, unless the law of the country where you live as a consumer gives you the right to go to your local
@@ -186,7 +184,7 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="contact" title="Contact">
+      <Section n={14} id="contact" title="Contact">
         <p>
           Questions about these terms? Write to {LEGAL_EMAIL}. See also the{" "}
           <Link href="/docs/guide#privacy" className="font-medium text-accent hover:underline">
@@ -195,6 +193,6 @@ export default function TermsPage() {
           for what {SITE_NAME} collects and what it never does.
         </p>
       </Section>
-    </DocsShell>
+    </LegalShell>
   );
 }

@@ -6,9 +6,9 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { InstallSnippet } from "@/components/snippet";
 import { TrafficRevenueChart } from "@/components/traffic-revenue-chart";
-import { Alert, Card, Spinner, cx } from "@/components/ui";
+import { Alert, Card, Mascot, Spinner, cx } from "@/components/ui";
 import { useInsights } from "@/lib/ai";
-import { API_URL, type Site } from "@/lib/api";
+import type { Site } from "@/lib/api";
 import { useSite } from "@/lib/queries";
 import {
   INTERVALS,
@@ -74,16 +74,20 @@ function Overview() {
         interval={interval}
         setInterval={setInterval}
       />
-      {showInstall && (
-        <Card className="flex flex-col gap-4 rounded-3xl p-6">
-          <h2 className="font-medium">Install the script</h2>
-          <InstallSnippet site={site} />
-          <p className="text-sm text-muted">
-            This page updates by itself as soon as the first event arrives.
-          </p>
-        </Card>
+      {waiting ? (
+        <SetupChecklist site={site} />
+      ) : (
+        showInstall && (
+          <Card className="flex flex-col gap-4 p-6">
+            <h2 className="font-semibold">Install the script</h2>
+            <InstallSnippet site={site} />
+            <p className="text-sm text-muted">
+              This page updates by itself as soon as the first event arrives.
+            </p>
+          </Card>
+        )
       )}
-      <Body site={site} interval={interval} />
+      {!waiting && <Body site={site} interval={interval} />}
     </div>
   );
 }
@@ -117,54 +121,45 @@ function Controls({
   const singleDay = period === "today" || period === "yesterday";
   const current = interval ?? (singleDay ? "hour" : "day");
   return (
-    <div className="flex flex-col gap-4 pt-1 lg:flex-row lg:items-start lg:justify-between">
-      <div className="flex flex-col gap-2.5">
-      <div className="flex items-center gap-4">
-        <SiteMark site={site} />
-        <div className="min-w-0">
-          <h1 className="truncate text-2xl font-extrabold tracking-tight">{site.name}</h1>
-          <p className="text-sm text-muted">Track your website&rsquo;s visitors, revenue and engagement in real time.</p>
-        </div>
-      </div>
-      <div className="flex min-h-6 items-center gap-2.5 text-sm">
+    <div className="flex flex-wrap items-center gap-2.5 pt-1">
+      <h1 className="sr-only">{site.name} overview</h1>
+      <div className="order-last ml-auto flex min-h-8 items-center gap-2 text-sm">
         {known && (
           <>
             {waiting ? (
               <span
                 aria-hidden
-                className="size-4 animate-spin rounded-full border-2 border-accent/25 border-t-accent motion-reduce:animate-none"
+                className="size-3.5 animate-spin rounded-full border-2 border-accent/25 border-t-accent motion-reduce:animate-none"
               />
             ) : (
-              <span className="relative flex size-2.5">
+              <span className="relative flex size-2">
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-60 motion-reduce:hidden" />
-                <span className="relative inline-flex size-2.5 rounded-full bg-good" />
+                <span className="relative inline-flex size-2 rounded-full bg-good" />
               </span>
             )}
-            <span className="font-semibold tracking-tight">
-              {waiting ? "Waiting for first events" : "Live events active"}
-            </span>
-            <span className="text-xs text-muted">·</span>
-            <button
-              type="button"
-              onClick={onInstall}
-              className="text-xs font-medium text-accent underline underline-offset-2 hover:text-accent-strong"
-            >
-              See installation
-            </button>
+            <span className="font-medium">{waiting ? "Waiting for first events" : "Live"}</span>
+            {!waiting && (
+              <button
+                type="button"
+                onClick={onInstall}
+                className="ml-1 text-[13px] font-medium text-muted underline underline-offset-2 hover:text-text"
+              >
+                Installation
+              </button>
+            )}
           </>
         )}
       </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 self-start lg:pt-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         <FilterControls siteId={site.id} />
-        <label className="relative inline-flex h-8 items-center rounded-xl border border-border bg-surface pl-3 text-xs font-medium shadow-sm">
+        <label className="relative inline-flex h-[38px] items-center rounded-[11px] border border-border bg-surface pl-3 text-sm font-semibold">
           <svg
             aria-hidden
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
-            className="size-3.5 text-muted"
+            className="size-4 text-muted"
           >
             <path
               d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
@@ -205,7 +200,7 @@ function Controls({
         <div
           role="radiogroup"
           aria-label="Resolution"
-          className="inline-flex rounded-lg border border-border bg-surface-2 p-0.5 text-xs font-medium"
+          className="inline-flex rounded-[10px] bg-surface-2 p-[3px] text-[13px] font-medium"
         >
           {INTERVALS.map(({ value: i, label }) => {
             const disabled = !INTERVALS_FOR[period].includes(i);
@@ -224,9 +219,9 @@ function Controls({
                 }
                 onClick={() => setInterval(i)}
                 className={cx(
-                  "rounded-md px-2.5 py-1 disabled:cursor-not-allowed disabled:opacity-40",
+                  "h-8 rounded-lg px-2.5 disabled:cursor-not-allowed disabled:opacity-40",
                   current === i
-                    ? "bg-surface font-semibold text-text shadow-sm"
+                    ? "bg-surface text-text shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
                     : "text-muted hover:text-text",
                 )}
               >
@@ -277,7 +272,8 @@ function Body({
 
   return (
     <>
-      <KpiGrid fading={fading}>
+      <Card className="p-1.5">
+      <KpiGrid fading={fading} inCard>
           <KpiCard kind="visitors">
             <Metric
               label="Visitors"
@@ -386,9 +382,9 @@ function Body({
           </KpiCard>
       </KpiGrid>
 
-      <Card
+      <div
         className={cx(
-          "rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-opacity sm:p-7",
+          "mx-3 mt-1.5 mb-2 border-t border-border px-2 pt-5 pb-2 transition-opacity sm:mx-4",
           fading && "opacity-60",
         )}
       >
@@ -415,7 +411,7 @@ function Body({
             <span className="flex items-center gap-1.5">
               <span
                 aria-hidden
-                className="inline-block size-2.5 rounded-sm bg-series-2"
+                className="inline-block size-2.5 rounded-sm bg-series-3"
               />
               Daily revenue ({currency})
             </span>
@@ -443,6 +439,7 @@ function Body({
             <Spinner />
           </div>
         )}
+      </div>
       </Card>
 
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
@@ -486,9 +483,9 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <Card className={cx("flex min-h-[240px] flex-col rounded-3xl p-5 shadow-sm", tint)}>
+    <Card className={cx("flex min-h-[240px] flex-col p-5", tint)}>
       <div className="mb-3 flex items-center justify-between gap-2 pb-1">
-        <h2 className="flex items-center gap-2.5 text-sm font-bold tracking-tight">
+        <h2 className="flex items-center gap-2.5 text-[15px] font-semibold">
           {icon}
           {title}
         </h2>
@@ -527,8 +524,7 @@ function GoalsCard({ siteId, query }: { siteId: string; query: string }) {
     <Panel
       title="Goals & events"
       icon={<PanelIcon d={ICONS.target} tone="bg-accent-soft text-accent" />}
-      tint="bg-gradient-to-br from-accent-soft/40 to-transparent"
-      href={
+            href={
         goals.length ? `/app/sites/${siteId}/settings?tab=goals` : undefined
       }
     >
@@ -589,8 +585,7 @@ function InsightsCard({
     <Panel
       title="Insights"
       icon={<PanelIcon d={ICONS.spark} tone="bg-good/10 text-good" />}
-      tint="bg-gradient-to-br from-good/5 to-transparent"
-      href={`/app/sites/${siteId}/insights`}
+            href={`/app/sites/${siteId}/insights`}
     >
       {!insights.data ? (
         <Spinner />
@@ -636,29 +631,6 @@ function InsightsCard({
   );
 }
 
-// SiteMark: the website's own icon (fetched by the API), or a chart mark.
-function SiteMark({ site }: { site: Site }) {
-  const [failed, setFailed] = useState(site.domains.length === 0);
-  return (
-    <span
-      aria-hidden
-      className={cx(
-        "flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl shadow-md",
-        failed ? "bg-gradient-to-br from-accent to-sky-500 text-white shadow-accent/20" : "border border-border bg-surface",
-      )}
-    >
-      {failed ? (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="size-7">
-          <path d={ICONS.trend} strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ) : (
-        // eslint-disable-next-line @next/next/no-img-element -- a small icon from the API, no optimisation needed
-        <img src={`${API_URL}/api/v1/sites/${site.id}/favicon`} alt="" className="size-9 object-contain" onError={() => setFailed(true)} />
-      )}
-    </span>
-  );
-}
-
 // KeyInsights: takeaways from this page's numbers; the top source comes from
 // the sources breakdown. The stored, statistically tested insights are in
 // the Insights card below.
@@ -681,5 +653,116 @@ function KeyInsights({
       input={{ ...input, timezone: site.timezone, topSource: top.data?.rows[0] ?? null }}
       seeAll={`/app/sites/${site.id}/insights`}
     />
+  );
+}
+
+// SetupChecklist replaces the empty dashboard until the first event arrives:
+// three steps, the install snippet inline, and a live "listening" state (the
+// page switches to the dashboard by itself once an event lands).
+function SetupChecklist({ site }: { site: Site }) {
+  const domain = site.domains[0];
+  const step = "flex gap-3.5 rounded-[14px] px-4";
+  const num = "flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold";
+  return (
+    <div className="flex flex-wrap items-start gap-6">
+      <section aria-labelledby="setup-title" className="min-w-0 flex-[999_1_640px] rounded-[18px] border border-border bg-surface p-6 sm:p-7">
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="min-w-0 flex-[1_1_320px]">
+            <p className="text-[13px] font-semibold text-accent">Setup · 1 of 3 done</p>
+            <h2 id="setup-title" className="mt-1 text-[26px] font-bold tracking-[-0.02em]">
+              Let&rsquo;s get your first visitor in
+            </h2>
+            <p className="mt-1.5 text-[14.5px] text-muted">
+              Install one line of code. This page switches to your live dashboard the moment an event arrives.
+            </p>
+          </div>
+          <div aria-hidden className="flex gap-1.5 pt-2">
+            <span className="h-1.5 w-11 rounded-full bg-accent" />
+            <span className="h-1.5 w-11 rounded-full bg-accent/35" />
+            <span className="h-1.5 w-11 rounded-full bg-border" />
+          </div>
+        </div>
+        <ol className="mt-6 flex flex-col gap-3">
+          <li className={cx(step, "items-center bg-surface-2/60 py-3.5")}>
+            <span className={cx(num, "bg-good text-white")} aria-hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="size-3.5">
+                <path d="M5 12l5 5L20 7" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <span className="flex-1 text-[15px] font-semibold">Add your website</span>
+            <span className="text-[13px] text-muted max-sm:hidden">
+              {[domain, site.timezone, site.currency].filter(Boolean).join(" · ")}
+            </span>
+          </li>
+          <li className={cx(step, "items-start border-[1.5px] border-accent py-4")}>
+            <span className={cx(num, "bg-accent text-on-accent")}>2</span>
+            <div className="flex min-w-0 flex-1 flex-col gap-3.5">
+              <p className="text-[15px] font-semibold">Install the tracking script</p>
+              <InstallSnippet site={site} />
+              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-accent-soft px-3.5 py-3">
+                <span
+                  aria-hidden
+                  className="size-4 animate-spin rounded-full border-2 border-accent/25 border-t-accent motion-reduce:animate-none"
+                />
+                <span className="flex-[1_1_220px] text-sm" role="status">
+                  <strong className="font-semibold">Listening for events</strong>
+                  {domain && <span className="text-muted"> on {domain}…</span>}
+                </span>
+                {domain && (
+                  <a
+                    href={`https://${domain}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-[34px] items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3 text-[13px] font-semibold hover:bg-surface-2"
+                  >
+                    Open site to test
+                    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-3.5">
+                      <path d="M7 17L17 7M8 7h9v9" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </a>
+                )}
+              </div>
+              <p className="text-[13px] text-muted">
+                Need help?{" "}
+                <Link href="/docs" className="font-medium text-accent hover:underline">
+                  Read the install guide
+                </Link>
+              </p>
+            </div>
+          </li>
+          <li className={cx(step, "flex-wrap items-center border border-border py-3.5")}>
+            <span className={cx(num, "border-[1.5px] border-muted/40 text-muted")}>3</span>
+            <div className="min-w-0 flex-[1_1_240px]">
+              <p className="text-[15px] font-semibold">
+                Attribute revenue <span className="font-normal text-muted">(optional)</span>
+              </p>
+              <p className="mt-0.5 text-[13.5px] text-muted">See which channels and pages bring paying customers.</p>
+            </div>
+            <Link
+              href={`/app/sites/${site.id}/settings?tab=integrations`}
+              className="inline-flex h-[34px] items-center rounded-[10px] border border-border bg-surface px-3 text-[13px] font-semibold hover:bg-surface-2"
+            >
+              Connect Stripe or RevenueCat
+            </Link>
+          </li>
+        </ol>
+      </section>
+      <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+        <div className="flex items-end gap-3 px-2">
+          <Mascot className="w-32 shrink-0" />
+          <p className="mb-5 rounded-[14px] rounded-bl-[4px] border border-border bg-surface px-3.5 py-3 text-[13.5px] font-medium">
+            I&rsquo;m watching for your first visitor. It usually takes about a minute.
+          </p>
+        </div>
+        <div className="rounded-[18px] border border-border bg-surface p-5">
+          <p className="text-sm font-semibold">What you&rsquo;ll see here</p>
+          <ul className="mt-3 flex flex-col gap-2 text-[13.5px] text-muted">
+            <li>Visitors, revenue and conversion in one chart</li>
+            <li>Where customers come from, down to the campaign</li>
+            <li>Live visitors on a globe, heatmaps and replays</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
   );
 }

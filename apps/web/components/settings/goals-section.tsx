@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Card, Field, Input, Select } from "@/components/ui";
+import { Alert, Button, Field, Input, Select } from "@/components/ui";
+import { SettingsCard } from "@/components/settings/parts";
 import { api } from "@/lib/api";
 import { useSubmit } from "@/lib/forms";
 import { useGoals, type Goal, type Matcher } from "@/lib/stats";
@@ -22,23 +23,17 @@ export function GoalsSection({ siteId, disabled }: { siteId: string; disabled: b
   const refresh = () => qc.invalidateQueries({ queryKey: ["goals", siteId] });
 
   return (
-    <Card className="p-6">
-      <h2 className="font-medium">Goals</h2>
-      <p className="mt-1 text-sm text-muted">
-        The actions you care about: reaching a page (like /thank-you, or /docs/* for a section), a custom event, a Stripe
-        purchase, or scrolling far enough down a page.
-      </p>
-      {remove.error && (
-        <div className="mt-3">
-          <Alert>{remove.error}</Alert>
-        </div>
-      )}
-      <ul className="mt-4 divide-y divide-border rounded-md border border-border">
-        {goals.data?.length === 0 && <li className="px-3 py-2 text-sm text-muted">No goals yet.</li>}
+    <SettingsCard
+      title="Goals"
+      description="The actions you care about: reaching a page (like /thank-you, or /docs/* for a section), a custom event, a Stripe purchase, or scrolling far enough down a page."
+    >
+      {remove.error && <Alert>{remove.error}</Alert>}
+      <ul className="divide-y divide-border/60 rounded-xl border border-border">
+        {goals.data?.length === 0 && <li className="px-3.5 py-3 text-sm text-muted">No goals yet.</li>}
         {goals.data?.map((g: Goal) => (
-          <li key={g.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+          <li key={g.id} className="flex min-h-12 items-center justify-between gap-3 px-3.5 py-1.5 text-sm">
             <span className="min-w-0 truncate">
-              <span className="font-medium">{g.name}</span>{" "}
+              <span className="font-semibold">{g.name}</span>{" "}
               <span className="text-muted">
                 · {KIND_LABEL[g.kind]}
                 {g.kind === "scroll" ? (
@@ -54,7 +49,7 @@ export function GoalsSection({ siteId, disabled }: { siteId: string; disabled: b
             {!disabled && (
               <Button
                 variant="ghost"
-                className="h-7"
+                className="h-8 shrink-0 hover:text-danger"
                 onClick={() =>
                   remove.run(async () => {
                     await api("DELETE", `/api/v1/sites/${siteId}/goals/${g.id}`);
@@ -70,7 +65,7 @@ export function GoalsSection({ siteId, disabled }: { siteId: string; disabled: b
       </ul>
       {!disabled && (
         <form
-          className={`mt-4 grid items-end gap-3 ${kind === "scroll" ? "sm:grid-cols-[1fr_8rem_6rem_1fr_auto]" : "sm:grid-cols-[1fr_8rem_1fr_auto]"}`}
+          className={`grid items-end gap-3 border-t border-border/60 pt-4 ${kind === "scroll" ? "sm:grid-cols-[1fr_8rem_6rem_1fr_auto]" : "sm:grid-cols-[1fr_8rem_1fr_auto]"}`}
           onSubmit={(e) => {
             e.preventDefault();
             add.run(async () => {
@@ -114,11 +109,11 @@ export function GoalsSection({ siteId, disabled }: { siteId: string; disabled: b
               }
             />
           </Field>
-          <Button type="submit" variant="secondary" loading={add.pending}>
+          <Button type="submit" loading={add.pending} className="h-11">
             Add goal
           </Button>
         </form>
       )}
-    </Card>
+    </SettingsCard>
   );
 }

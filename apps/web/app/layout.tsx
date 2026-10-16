@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
+import { DM_Sans, Geist_Mono } from "next/font/google";
 import { authHintScript } from "@/lib/auth-hint";
 import { DESCRIPTION, KEYWORDS, SEO_TITLE, SITE_NAME, SITE_URL } from "@/lib/site";
 import { Providers } from "./providers";
@@ -8,7 +8,7 @@ import "./globals.css";
 
 // next/font self-hosts the font files at build time, so visitors' browsers
 // never contact Google.
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const dmSans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"], axes: ["opsz"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -41,7 +41,7 @@ const API_ORIGIN = (() => {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${dmSans.variable} ${geistMono.variable} h-full antialiased`}>
       <head>
         {/* Open the API connection early: pages check the session with it. */}
         <link rel="preconnect" href={API_ORIGIN} crossOrigin="use-credentials" />

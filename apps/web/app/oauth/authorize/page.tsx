@@ -19,7 +19,7 @@ export default function AuthorizePage() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-4 py-12">
       <Logo className="mb-8 text-xl" />
-      <div className="w-full max-w-md rounded-3xl border border-border/80 bg-surface p-7 shadow-[0_8px_30px_-12px_rgba(16,24,40,0.12)]">
+      <div className="w-full max-w-md rounded-[18px] border border-border/80 bg-surface p-7 shadow-[0_8px_30px_-12px_rgba(16,24,40,0.12)]">
         <Suspense fallback={<Spinner />}>
           <Consent />
         </Suspense>

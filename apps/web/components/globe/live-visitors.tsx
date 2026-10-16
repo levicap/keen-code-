@@ -84,7 +84,7 @@ export function LiveVisitors({ visits, highlight }: { visits: LiveVisit[]; highl
           ref={(el) => {
             if (el && v.key === highlight) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
           }}
-          className={`flex items-center gap-3 rounded-lg px-1.5 py-2.5 transition-colors ${v.key === highlight ? "bg-accent/10" : ""}`}
+          className={`flex items-center gap-3 rounded-lg px-1.5 py-2.5 transition-colors ${v.key === highlight ? "bg-accent-soft" : ""}`}
         >
           <span className="relative shrink-0">
             <span

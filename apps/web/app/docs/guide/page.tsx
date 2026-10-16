@@ -61,9 +61,9 @@ export default function GuidePage() {
           mainEntity: FAQ_LD.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
         }}
       />
-      <p className="text-sm font-semibold tracking-wide text-accent uppercase">Platform guide</p>
-      <h1 className="mt-2 text-4xl font-extrabold tracking-tight">Using Keen Analytics</h1>
-      <p className="mt-4 text-lg text-muted">
+      <p className="text-[13px] font-semibold text-accent">Platform guide</p>
+      <h1 className="mt-1.5 text-[32px] leading-[1.15] font-bold tracking-[-0.03em] sm:text-[36px]">Using Keen Analytics</h1>
+      <p className="mt-4 text-[17px] leading-[1.6] text-muted">
         A quick tour of the dashboard: what each page shows and how to read it. Everything you see is a total or a trend, never one
         person.
       </p>
@@ -315,7 +315,7 @@ function Steps({ items }: { items: ReactNode[] }) {
     <ol className="my-4 flex flex-col gap-3">
       {items.map((item, i) => (
         <li key={i} className="flex gap-3">
-          <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">
+          <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent">
             {i + 1}
           </span>
           <span>{item}</span>
@@ -327,7 +327,7 @@ function Steps({ items }: { items: ReactNode[] }) {
 
 function Terms({ items }: { items: [string, string][] }) {
   return (
-    <dl className="my-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+    <dl className="my-4 divide-y divide-border/60 overflow-hidden rounded-[14px] border border-border bg-surface">
       {items.map(([term, desc]) => (
         <div key={term} className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
           <dt className="text-sm font-semibold">{term}</dt>

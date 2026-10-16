@@ -28,7 +28,7 @@ export default function PrivacyCenterPage() {
   const aiActive = s.ai_enabled && !!ai.data?.configured;
 
   return (
-    <>
+    <div className="mx-auto max-w-[900px]">
       <PageHeader
         title="Privacy Center"
         description={
@@ -43,41 +43,93 @@ export default function PrivacyCenterPage() {
           </>
         }
       />
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-[18px]">
+        <nav aria-label="On this page" className="-mt-4 flex flex-wrap gap-1.5">
+          {TOC.filter((t) => isAdmin || (t.id !== "your-data" && t.id !== "delete")).map((t) => (
+            <a
+              key={t.id}
+              href={`#${t.id}`}
+              className={cx(
+                "inline-flex h-8 items-center rounded-[9px] border border-border bg-surface px-3 text-[13px] font-medium transition-colors hover:bg-surface-2",
+                t.id === "delete" ? "text-danger" : "text-text/80 hover:text-text",
+              )}
+            >
+              {t.label}
+            </a>
+          ))}
+        </nav>
+        <Counting site={s} />
         <DataMatrix site={s} revenue={revenue} />
-        <div className="grid gap-6 md:grid-cols-2">
-          <Counting site={s} />
-          <Retention site={s} />
-        </div>
+        <Retention site={s} />
         <Services site={s} revenue={revenue} ai={aiActive} />
         <PolicyText site={s} revenue={revenue} ai={aiActive} />
         {isAdmin && <YourData site={s} />}
       </div>
-    </>
+    </div>
   );
 }
 
-function Section({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+const TOC = [
+  { id: "count", label: "How visitors are counted" },
+  { id: "collect", label: "What is collected" },
+  { id: "retain", label: "Retention" },
+  { id: "services", label: "Services" },
+  { id: "policy", label: "Policy text" },
+  { id: "your-data", label: "Export" },
+  { id: "delete", label: "Delete data" },
+];
+
+function Section({
+  id,
+  title,
+  description,
+  children,
+  className,
+  danger,
+}: {
+  id: string;
+  title: string;
+  description?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  danger?: boolean;
+}) {
   return (
-    <Card className={cx("p-6", className)}>
-      <h2 className="font-medium">{title}</h2>
-      <div className="mt-4 text-sm">{children}</div>
+    <Card className={cx("p-5 sm:p-6", danger && "border-danger/30", className)}>
+      <section id={id} aria-labelledby={`${id}-title`} className="flex scroll-mt-28 flex-col gap-3.5">
+        <div>
+          <h2 id={`${id}-title`} className={cx("text-[18px] font-bold", danger && "text-danger")}>
+            {title}
+          </h2>
+          {description && <p className="mt-1 text-sm leading-normal text-muted">{description}</p>}
+        </div>
+        <div className="text-sm leading-normal">{children}</div>
+      </section>
     </Card>
+  );
+}
+
+function Check() {
+  return (
+    <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="mt-[3px] shrink-0 text-good">
+      <path d="M5 12l5 5L20 7" />
+    </svg>
+  );
+}
+
+function Cross() {
+  return (
+    <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" className="mt-[3px] shrink-0 text-danger">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
   );
 }
 
 function Item({ ok, children }: { ok: boolean; children: ReactNode }) {
   return (
-    <li className="flex gap-2">
-      <span
-        aria-hidden
-        className={cx(
-          "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white",
-          ok ? "bg-accent" : "bg-muted",
-        )}
-      >
-        {ok ? "✓" : "✕"}
-      </span>
+    <li className="flex gap-2.5 py-1.5">
+      {ok ? <Check /> : <Cross />}
+      <span className="sr-only">{ok ? "Collected:" : "Not collected:"}</span>
       <span>{children}</span>
     </li>
   );
@@ -85,11 +137,11 @@ function Item({ ok, children }: { ok: boolean; children: ReactNode }) {
 
 function DataMatrix({ site, revenue }: { site: Site; revenue: boolean }) {
   return (
-    <Section title="What is collected">
-      <div className="grid gap-6 md:grid-cols-2">
+    <Section id="collect" title="What is collected">
+      <div className="grid gap-5 md:grid-cols-2">
         <div>
-          <h3 className="mb-2 text-xs font-medium tracking-wide text-muted uppercase">Collected</h3>
-          <ul className="flex flex-col gap-2">
+          <h3 className="mb-1.5 text-[13px] font-bold text-good">Collected</h3>
+          <ul className="flex flex-col">
             <Item ok>Page address: the path only; query strings are removed except campaign tags (utm_*, ref)</Item>
             <Item ok>Referring website: the domain only, never the full address</Item>
             <Item ok>How far down each page was scrolled, as one percentage</Item>
@@ -109,8 +161,8 @@ function DataMatrix({ site, revenue }: { site: Site; revenue: boolean }) {
           </ul>
         </div>
         <div>
-          <h3 className="mb-2 text-xs font-medium tracking-wide text-muted uppercase">Never collected or stored</h3>
-          <ul className="flex flex-col gap-2">
+          <h3 className="mb-1.5 text-[13px] font-bold text-danger">Never collected or stored</h3>
+          <ul className="flex flex-col">
             <Item ok={false}>IP addresses</Item>
             <Item ok={false}>Full user-agent strings or device fingerprints (canvas, fonts, audio…)</Item>
             <Item ok={false}>
@@ -130,51 +182,67 @@ function DataMatrix({ site, revenue }: { site: Site; revenue: boolean }) {
 
 function Counting({ site }: { site: Site }) {
   return (
-    <Section title="How visitors are counted">
-      {site.identity_mode === "cookieless" ? (
-        <p>
-          <span className="font-medium">Cookieless.</span> Nothing is stored in the visitor’s browser. A visitor is counted with a
-          hash of their IP address and user agent, keyed with a random salt that changes every day and is specific to this site.
-          Salts are deleted after two days, so hashes can’t be recomputed or linked across days or websites.
+    <Section id="count" title="How visitors are counted">
+      <div className="rounded-[14px] border-2 border-accent p-4">
+        <p className="mb-2 flex flex-wrap items-center gap-2.5 text-[15px] font-bold">
+          <span aria-hidden className="inline-flex size-[18px] items-center justify-center rounded-full border-2 border-accent">
+            <span className="size-2 rounded-full bg-accent" />
+          </span>
+          {site.identity_mode === "cookieless" ? "Cookieless" : "First-party storage"}
+          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11.5px] font-semibold text-accent">Current setting</span>
         </p>
-      ) : (
-        <p>
-          <span className="font-medium">First-party storage.</span> A random identifier is kept in this site’s own localStorage (
-          <code>keen_vid</code>) for {site.first_party_ttl_days} days, so a purchase can be credited to the visit that first
-          brought someone in. It is never shared with other sites. Storing an identifier on a device may require consent in some
-          jurisdictions.
-        </p>
-      )}
-      <p className="mt-3 text-muted">
-        {site.respect_gpc
-          ? "Visitors whose browser sends a Global Privacy Control signal are not counted."
-          : "Global Privacy Control signals are not currently honoured (this can be turned on in settings)."}
+        {site.identity_mode === "cookieless" ? (
+          <p className="text-[13.5px] text-muted">
+            Nothing is stored in the visitor’s browser. A visitor is counted with a
+            hash of their IP address and user agent, keyed with a random salt that changes every day and is specific to this site.
+            Salts are deleted after two days, so hashes can’t be recomputed or linked across days or websites.
+          </p>
+        ) : (
+          <p className="text-[13.5px] text-muted">
+            A random identifier is kept in this site’s own localStorage (
+            <code>keen_vid</code>) for {site.first_party_ttl_days} days, so a purchase can be credited to the visit that first
+            brought someone in. It is never shared with other sites. Storing an identifier on a device may require consent in some
+            jurisdictions.
+          </p>
+        )}
+      </div>
+      <p className="mt-3 flex gap-2.5">
+        {site.respect_gpc ? <Check /> : <Cross />}
+        <span>
+          {site.respect_gpc
+            ? "Visitors whose browser sends a Global Privacy Control signal are not counted."
+            : "Global Privacy Control signals are not currently honoured (this can be turned on in settings)."}
+        </span>
       </p>
     </Section>
   );
 }
 
 function Retention({ site }: { site: Site }) {
+  const tiles: [string, string][] = [
+    ["Raw events", `${site.raw_retention_days} days`],
+    ["Aggregates, revenue, insights", `${site.agg_retention_months} months`],
+    ["Backups", "30 days"],
+    ["Data exports", "7 days after creation"],
+  ];
   return (
-    <Section title="Retention and small groups">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-        <dt className="text-muted">Raw events</dt>
-        <dd>{site.raw_retention_days} days</dd>
-        <dt className="text-muted">Aggregates, revenue, insights</dt>
-        <dd>{site.agg_retention_months} months</dd>
-        <dt className="text-muted">Data exports</dt>
-        <dd>7 days after creation</dd>
-        <dt className="text-muted">Backups</dt>
-        <dd>30 days</dd>
+    <Section id="retain" title="Retention and small groups">
+      <dl className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 md:grid-cols-4">
+        {tiles.map(([label, value]) => (
+          <div key={label} className="rounded-xl bg-surface-2/60 p-3.5">
+            <dt className="text-[12.5px] text-muted">{label}</dt>
+            <dd className="mt-1 text-[18px] font-bold">{value}</dd>
+          </div>
+        ))}
       </dl>
       {site.k_threshold > 1 ? (
-        <p className="mt-3 text-muted">
+        <p className="mt-3.5 text-muted">
           Any group with fewer than {site.k_threshold} visitors (or customers) is hidden or merged in reports, insights and AI
           answers, so small groups can’t be singled out. Data exports contain the underlying pseudonymous records and are
           available to admins only.
         </p>
       ) : (
-        <p className="mt-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2">
+        <p className="mt-3.5 rounded-xl bg-warning-soft px-3.5 py-3">
           <b className="text-warning">Small groups are not hidden on this site.</b>{" "}
           <span className="text-muted">
             The minimum group size is 1, so reports, insights and AI answers can show a single visitor or customer. Raise it to 2 or
@@ -209,22 +277,22 @@ function Services({ site, revenue, ai }: { site: Site; revenue: boolean; ai: boo
     });
   }
   return (
-    <Section title="Services involved">
+    <Section id="services" title="Services involved">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[32rem]">
           <thead>
-            <tr className="text-left text-xs text-muted">
-              <th className="pb-2 font-medium">Service</th>
-              <th className="pb-2 font-medium">Purpose</th>
-              <th className="pb-2 font-medium">Data</th>
+            <tr className="border-b border-border text-left text-xs tracking-[0.04em] text-muted uppercase">
+              <th className="py-2.5 pr-3 font-medium">Service</th>
+              <th className="py-2.5 pr-3 font-medium">Purpose</th>
+              <th className="py-2.5 font-medium">Data</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody>
             {rows.map((r) => (
-              <tr key={r.name}>
-                <td className="py-2 pr-4 align-top font-medium whitespace-nowrap">{r.name}</td>
-                <td className="py-2 pr-4 align-top whitespace-nowrap text-muted">{r.role}</td>
-                <td className="py-2 align-top">{r.data}</td>
+              <tr key={r.name} className="border-b border-border/60 last:border-0">
+                <td className="py-3 pr-3 align-top font-semibold whitespace-nowrap">{r.name}</td>
+                <td className="py-3 pr-3 align-top whitespace-nowrap text-muted">{r.role}</td>
+                <td className="py-3 align-top">{r.data}</td>
               </tr>
             ))}
           </tbody>
@@ -261,10 +329,10 @@ function PolicyText({ site, revenue, ai }: { site: Site; revenue: boolean; ai: b
   const text = policyText(site, revenue, ai);
   const [copied, setCopied] = useState(false);
   return (
-    <Section title="Text for your privacy policy">
-      <p className="text-muted">A plain-language paragraph you can adapt. It is not legal advice.</p>
-      <div className="mt-3 rounded-md border border-border bg-surface-2 p-4 whitespace-pre-line">{text}</div>
+    <Section id="policy" title="Text for your privacy policy" description="A plain-language paragraph you can adapt. It is not legal advice.">
+      <div className="rounded-xl bg-surface-2/60 p-4 leading-relaxed whitespace-pre-line">{text}</div>
       <Button
+        aria-live="polite"
         variant="secondary"
         className="mt-3"
         onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}
@@ -284,52 +352,51 @@ function YourData({ site }: { site: Site }) {
   const busy = list.some((e) => e.status === "pending" || e.status === "running");
 
   return (
-    <Section title="Your data">
-      <div className="flex flex-col gap-6">
-        <div>
-          <h3 className="font-medium">Export</h3>
-          <p className="mt-1 text-muted">
-            Download everything stored for this site: raw events within the retention period, daily aggregates, revenue,
-            performance data, insights and settings, as CSV and JSON in a zip file. Exports can be downloaded for 7 days.
-          </p>
-          <Button className="mt-3" variant="secondary" loading={create.isPending} disabled={busy} onClick={() => create.mutate()}>
-            {busy ? "Preparing export…" : "Export data"}
-          </Button>
-          {create.error && (
-            <div className="mt-3">
-              <Alert>{create.error.message}</Alert>
-            </div>
-          )}
-          {list.length > 0 && (
-            <ul className="mt-4 divide-y divide-border rounded-md border border-border">
-              {list.map((e) => (
-                <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                  <span>
-                    {fmtDateTime(e.created_at)}
-                    <span className="block text-xs text-muted">
-                      {e.status === "ready" && e.expires_at
-                        ? `${fmtBytes(e.size_bytes)} · available until ${fmtDateTime(e.expires_at)}`
-                        : e.status === "failed"
-                          ? e.error || "Failed"
-                          : e.status === "expired"
-                            ? "Expired and deleted"
-                            : "Preparing…"}
-                    </span>
+    <>
+      <Section
+        id="your-data"
+        title="Export your data"
+        description="Download everything stored for this site: raw events within the retention period, daily aggregates, revenue, performance data, insights and settings, as CSV and JSON in a zip file. Exports can be downloaded for 7 days."
+      >
+        <Button variant="secondary" loading={create.isPending} disabled={busy} onClick={() => create.mutate()}>
+          {busy ? "Preparing export…" : "Export data"}
+        </Button>
+        {create.error && (
+          <div className="mt-3">
+            <Alert>{create.error.message}</Alert>
+          </div>
+        )}
+        {list.length > 0 && (
+          <ul className="mt-4 divide-y divide-border/60 rounded-xl border border-border">
+            {list.map((e) => (
+              <li key={e.id} className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                <span className="tabular-nums">
+                  {fmtDateTime(e.created_at)}
+                  <span className="block text-xs text-muted">
+                    {e.status === "ready" && e.expires_at
+                      ? `${fmtBytes(e.size_bytes)} · available until ${fmtDateTime(e.expires_at)}`
+                      : e.status === "failed"
+                        ? e.error || "Failed"
+                        : e.status === "expired"
+                          ? "Expired and deleted"
+                          : "Preparing…"}
                   </span>
-                  {e.status === "ready" && (
-                    <a
-                      className="text-sm font-medium text-accent hover:underline"
-                      href={exportDownloadURL(site.id, e.id)}
-                      download
-                    >
-                      Download
-                    </a>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+                </span>
+                {e.status === "ready" && (
+                  <a
+                    className="inline-flex h-9 items-center text-sm font-semibold text-accent hover:underline"
+                    href={exportDownloadURL(site.id, e.id)}
+                    download
+                  >
+                    Download
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+      <Section id="delete" title="Danger zone" danger>
         <ConfirmDelete
           title="Delete analytics data"
           description="Permanently deletes everything collected so far: events, aggregates, revenue attribution, performance data, insights, AI conversations and exports. The site, its settings and goals stay, and it keeps collecting from now on."
@@ -341,7 +408,7 @@ function YourData({ site }: { site: Site }) {
             router.push(`/app/orgs/${site.organization_id}/settings`);
           }}
         />
-      </div>
-    </Section>
+      </Section>
+    </>
   );
 }

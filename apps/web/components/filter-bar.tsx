@@ -45,7 +45,7 @@ export function FilterControls({ siteId, shared = false, compare = true }: { sit
         return (
           <span
             key={`${f.dim}.${f.op}`}
-            className="inline-flex h-8 items-center gap-1 rounded-xl border border-accent/50 bg-accent-soft pr-1 pl-2.5 text-xs"
+            className="inline-flex h-8 items-center gap-1 rounded-[9px] border border-accent/25 bg-accent-soft pr-1 pl-3 text-[13px]"
           >
             <button
               type="button"
@@ -75,7 +75,7 @@ export function FilterControls({ siteId, shared = false, compare = true }: { sit
             type="button"
             disabled={p.filters.length >= MAX_FILTERS}
             onClick={() => setEditing(editing ? null : "new")}
-            className="inline-flex h-8 items-center gap-1 rounded-xl border border-dashed border-border bg-surface px-3 text-xs font-medium text-muted shadow-sm hover:text-text disabled:opacity-40"
+            className="inline-flex h-8 items-center gap-1 rounded-[9px] border border-dashed border-muted/40 bg-surface px-3 text-[13px] font-medium text-muted hover:text-text disabled:opacity-40"
           >
             <span aria-hidden>+</span> Filter
           </button>

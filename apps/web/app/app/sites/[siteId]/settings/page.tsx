@@ -14,6 +14,7 @@ import { RevenueCatBody } from "@/components/settings/revenuecat-section";
 import { SearchConsoleCard } from "@/components/settings/search-console-section";
 import { LiveBadgeSection } from "@/components/settings/live-badge-section";
 import { InstallSnippet } from "@/components/snippet";
+import { BrandTile, SettingsCard, StatusPill, SwitchRow } from "@/components/settings/parts";
 import {
   Alert,
   Button,
@@ -33,37 +34,13 @@ import {
 } from "@/lib/stats";
 
 const TABS = [
-  {
-    id: "general",
-    label: "General",
-    icon: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4",
-  },
-  {
-    id: "installation",
-    label: "Installation",
-    icon: "M12 4v12m0 0l-4-4m4 4l4-4M4 20h16",
-  },
-  {
-    id: "goals",
-    label: "Goals",
-    icon: "M12 21a9 9 0 100-18 9 9 0 000 18zm0-4a5 5 0 100-10 5 5 0 000 10zm0-4a1 1 0 100-2 1 1 0 000 2z",
-  },
-  {
-    id: "api",
-    label: "API",
-    icon: "M15 7a4 4 0 11-3.9 4.9L4 19v2h3v-2h2v-2h2l1.1-1.1A4 4 0 0115 7z",
-  },
-  { id: "export", label: "Import & Export", icon: "M7 7h13l-3-3M17 17H4l3 3" },
-  {
-    id: "integrations",
-    label: "Integrations",
-    icon: "M14 4a2 2 0 114 0v2h2a2 2 0 010 4h-2v4h2a2 2 0 010 4h-2v2H6V6h8V4z",
-  },
-  {
-    id: "team",
-    label: "Team",
-    icon: "M16 19v-1a4 4 0 00-4-4H8a4 4 0 00-4 4v1M10 10a3 3 0 100-6 3 3 0 000 6zm10 9v-1a4 4 0 00-3-3.9M16 4.1a3 3 0 010 5.8",
-  },
+  { id: "general", label: "General", hint: "Name, domains, privacy" },
+  { id: "installation", label: "Installation", hint: "Script and frameworks" },
+  { id: "goals", label: "Goals", hint: "Conversions to track" },
+  { id: "api", label: "API & MCP", hint: "Keys, server events, AI" },
+  { id: "export", label: "Import & Export", hint: "Your data in and out" },
+  { id: "integrations", label: "Integrations", hint: "Stripe, RevenueCat, Search Console" },
+  { id: "team", label: "Team", hint: "Who can see this site" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -101,11 +78,12 @@ function Settings() {
   const current = TABS.find((t) => t.id === tab)!;
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 py-4 md:grid-cols-12">
-      <aside className="md:sticky md:top-24 md:col-span-3">
+    <div className="flex flex-wrap items-start gap-x-7 gap-y-5 pb-4">
+      <aside className="min-w-0 flex-[1_1_220px] md:sticky md:top-24 md:max-w-[260px]">
+        <h1 className="mb-3 ml-2.5 text-2xl font-bold tracking-[-0.02em]">Settings</h1>
         <nav
           aria-label="Site settings"
-          className="flex gap-1 overflow-x-auto rounded-xl bg-surface-2/70 p-1 md:flex-col"
+          className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0 md:pb-0"
         >
           {TABS.map((t) => {
             const active = t.id === tab;
@@ -116,28 +94,14 @@ function Settings() {
                 aria-current={active ? "page" : undefined}
                 scroll={false}
                 className={cx(
-                  "flex shrink-0 items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-sm transition-colors",
+                  "flex min-h-11 shrink-0 flex-col justify-center rounded-[11px] px-3 py-2 text-left transition-colors",
                   active
-                    ? "bg-surface font-semibold text-text shadow-sm"
-                    : "font-medium text-muted hover:bg-surface hover:text-text",
+                    ? "bg-surface text-text shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-border ring-inset"
+                    : "text-text hover:bg-surface-2/70",
                 )}
               >
-                <svg
-                  aria-hidden
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={cx(
-                    "size-[18px] shrink-0",
-                    active ? "text-accent" : "text-muted",
-                  )}
-                >
-                  <path d={t.icon} />
-                </svg>
-                {t.label}
+                <span className="text-sm font-semibold whitespace-nowrap">{t.label}</span>
+                <span className="hidden text-xs font-normal text-muted md:block">{t.hint}</span>
               </Link>
             );
           })}
@@ -145,12 +109,10 @@ function Settings() {
         <TrackingStatus siteId={siteId} />
       </aside>
 
-      <section className="flex flex-col gap-6 md:col-span-9">
+      <section className="flex min-w-0 flex-[999_1_600px] flex-col gap-[18px]">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {current.label}
-          </h1>
-          <p className="mt-1 text-sm text-muted">{TAB_INTRO[tab]}</p>
+          <h2 className="text-xl font-semibold tracking-[-0.01em]">{current.label}</h2>
+          <p className="mt-1 text-[14.5px] text-muted">{TAB_INTRO[tab]}</p>
         </div>
         {!canEdit && (
           <Alert kind="info">
@@ -169,7 +131,7 @@ function Settings() {
           </>
         )}
         {tab === "installation" && (
-          <Card className="rounded-xl p-6 shadow-sm">
+          <Card className="p-5 sm:p-6">
             <InstallSnippet site={site.data} />
           </Card>
         )}
@@ -200,15 +162,15 @@ function TrackingStatus({ siteId }: { siteId: string }) {
   if (!st) return null;
   const live = st.has_events;
   return (
-    <div className="mt-6 hidden flex-col gap-2 rounded-xl bg-surface p-4 shadow-sm md:flex">
+    <div className="mt-5 hidden flex-col gap-2 rounded-[18px] border border-border bg-surface p-4 md:flex">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+        <span className="text-xs font-medium tracking-[0.04em] text-muted uppercase">
           Tracking
         </span>
         <span
           className={cx(
-            "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-            live ? "bg-good/10 text-good" : "bg-warning/10 text-warning",
+            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-[3px] text-xs font-semibold",
+            live ? "bg-good-soft text-good" : "bg-warning-soft text-warning",
           )}
         >
           <span
@@ -223,7 +185,7 @@ function TrackingStatus({ siteId }: { siteId: string }) {
           {live ? "Live" : "Waiting"}
         </span>
       </div>
-      <p className="text-lg font-bold tracking-tight">
+      <p className="text-[15px] font-semibold">
         {st.last_event_at
           ? `Last event ${relativeTime(st.last_event_at)}`
           : "No events yet"}
@@ -256,92 +218,58 @@ function Integrations({
   const rcDialog = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between px-1">
-          <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">
-            Payments &amp; revenue
-          </span>
-          <span className="text-xs text-muted">Read-only permissions</span>
-        </div>
-        <div className="flex flex-col justify-between gap-4 rounded-xl bg-surface p-4 shadow-sm transition-shadow hover:shadow-md sm:flex-row sm:items-center">
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#635BFF] text-lg font-bold text-white shadow-sm">
-              S
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold">Stripe revenue tracking</h3>
-                {stripe?.connected ? (
-                  <span className="inline-flex items-center gap-1.5 rounded bg-good/10 px-1.5 py-0.5 text-[11px] font-medium text-good">
-                    <span
-                      aria-hidden
-                      className="size-1.5 rounded-full bg-good"
-                    />
-                    Connected · {stripe.livemode ? "live" : "test"} mode
-                  </span>
-                ) : (
-                  <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-muted">
-                    Recommended
-                  </span>
-                )}
-              </div>
-              <p className="mt-0.5 text-sm text-muted">
-                Connect a Stripe restricted key to see revenue, conversion and
-                revenue per visitor by source, campaign and page.
-              </p>
-            </div>
-          </div>
-          <Button
-            className="shrink-0 self-start sm:self-center"
-            variant={stripe?.connected ? "secondary" : "primary"}
-            onClick={() => dialog.current?.showModal()}
-          >
-            {stripe?.connected ? "Manage" : "Connect"}
-          </Button>
-        </div>
-        <div className="flex flex-col justify-between gap-4 rounded-xl bg-surface p-4 shadow-sm transition-shadow hover:shadow-md sm:flex-row sm:items-center">
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#F25A5A] text-lg font-bold text-white shadow-sm">
-              R
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold">RevenueCat in-app purchases</h3>
-                {revenueCat?.connected && (
-                  <span className="inline-flex items-center gap-1.5 rounded bg-good/10 px-1.5 py-0.5 text-[11px] font-medium text-good">
-                    <span
-                      aria-hidden
-                      className="size-1.5 rounded-full bg-good"
-                    />
-                    Connected{revenueCat.sandbox ? " · sandbox on" : ""}
-                  </span>
-                )}
-              </div>
-              <p className="mt-0.5 text-sm text-muted">
-                App Store, Google Play and web subscriptions through RevenueCat,
-                attributed to the visits that led to them.
-              </p>
-            </div>
-          </div>
-          <Button
-            className="shrink-0 self-start sm:self-center"
-            variant={revenueCat?.connected ? "secondary" : "primary"}
-            onClick={() => rcDialog.current?.showModal()}
-          >
-            {revenueCat?.connected ? "Manage" : "Connect"}
-          </Button>
-        </div>
-      </div>
+      <GroupLabel title="Payments &amp; revenue" />
+      <SettingsCard
+        icon={<BrandTile color="#635BFF">S</BrandTile>}
+        title="Stripe revenue tracking"
+        actions={
+          <>
+            {stripe?.connected ? (
+              <StatusPill>
+                <span aria-hidden className="size-1.5 rounded-full bg-good" />
+                Connected · {stripe.livemode ? "live" : "test"} mode
+              </StatusPill>
+            ) : (
+              <StatusPill tone="neutral">Recommended</StatusPill>
+            )}
+            <Button
+              className="shrink-0"
+              variant={stripe?.connected ? "secondary" : "primary"}
+              onClick={() => dialog.current?.showModal()}
+            >
+              {stripe?.connected ? "Manage" : "Connect"}
+            </Button>
+          </>
+        }
+        description="Connect a Stripe restricted key to see revenue, conversion and revenue per visitor by source, campaign and page."
+      />
+      <SettingsCard
+        icon={<BrandTile color="#F25A5A">R</BrandTile>}
+        title="RevenueCat in-app purchases"
+        actions={
+          <>
+            {revenueCat?.connected && (
+              <StatusPill>
+                <span aria-hidden className="size-1.5 rounded-full bg-good" />
+                Connected{revenueCat.sandbox ? " · sandbox on" : ""}
+              </StatusPill>
+            )}
+            <Button
+              className="shrink-0"
+              variant={revenueCat?.connected ? "secondary" : "primary"}
+              onClick={() => rcDialog.current?.showModal()}
+            >
+              {revenueCat?.connected ? "Manage" : "Connect"}
+            </Button>
+          </>
+        }
+        description="App Store, Google Play and web subscriptions through RevenueCat, attributed to the visits that led to them."
+      />
 
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between px-1">
-          <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">Search</span>
-          <span className="text-xs text-muted">Read-only permissions</span>
-        </div>
-        <SearchConsoleCard siteId={siteId} disabled={disabled} />
-      </div>
+      <GroupLabel title="Search" />
+      <SearchConsoleCard siteId={siteId} disabled={disabled} />
 
-      <div className="flex items-start gap-3 rounded-xl bg-surface-2 p-4">
+      <div className="flex items-start gap-3 rounded-[14px] bg-surface-2/60 p-4">
         <svg
           aria-hidden
           viewBox="0 0 24 24"
@@ -355,8 +283,8 @@ function Integrations({
           <path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3zM9 12l2 2 4-4" />
         </svg>
         <div>
-          <p className="font-semibold">Encrypted key storage</p>
-          <p className="mt-0.5 text-sm text-muted">
+          <p className="text-sm font-semibold">Encrypted key storage</p>
+          <p className="mt-0.5 text-[13.5px] text-muted">
             Keys are encrypted with AES-256-GCM before they are stored. Keen
             Analytics only reads payments and keeps amounts and a hashed
             customer reference, never names, emails or card details.
@@ -367,21 +295,23 @@ function Integrations({
       <dialog
         ref={dialog}
         aria-label="Stripe connection"
-        className="m-auto w-full max-w-lg rounded-xl border-0 bg-surface p-0 text-text shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm"
+        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-[18px] border border-border bg-surface p-0 text-text shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm"
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
       >
-        <div className="flex flex-col gap-4 p-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">
+        <div className="flex flex-col gap-4 p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-base font-semibold">
               {stripe?.connected ? "Stripe connection" : "Connect Stripe"}
             </h3>
             <button
               type="button"
               aria-label="Close"
               onClick={() => dialog.current?.close()}
-              className="rounded-lg p-1 text-muted hover:bg-surface-2 hover:text-text"
+              className="flex size-9 items-center justify-center rounded-[10px] text-muted hover:bg-surface-2 hover:text-text"
             >
-              ✕
+              <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-4">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
             </button>
           </div>
           <StripeBody siteId={siteId} disabled={disabled} />
@@ -391,14 +321,14 @@ function Integrations({
       <dialog
         ref={rcDialog}
         aria-label="RevenueCat connection"
-        className="m-auto w-full max-w-lg rounded-xl border-0 bg-surface p-0 text-text shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm"
+        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-[18px] border border-border bg-surface p-0 text-text shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm"
         onClick={(e) =>
           e.target === rcDialog.current && rcDialog.current?.close()
         }
       >
-        <div className="flex flex-col gap-4 p-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">
+        <div className="flex flex-col gap-4 p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-base font-semibold">
               {revenueCat?.connected
                 ? "RevenueCat connection"
                 : "Connect RevenueCat"}
@@ -407,9 +337,11 @@ function Integrations({
               type="button"
               aria-label="Close"
               onClick={() => rcDialog.current?.close()}
-              className="rounded-lg p-1 text-muted hover:bg-surface-2 hover:text-text"
+              className="flex size-9 items-center justify-center rounded-[10px] text-muted hover:bg-surface-2 hover:text-text"
             >
-              ✕
+              <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-4">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
             </button>
           </div>
           <RevenueCatBody siteId={siteId} disabled={disabled} />
@@ -419,17 +351,28 @@ function Integrations({
   );
 }
 
+function GroupLabel({ title }: { title: string }) {
+  return (
+    <div className="-mb-1.5 flex items-center justify-between px-1 pt-1">
+      <span className="text-xs font-medium tracking-[0.04em] text-muted uppercase">{title}</span>
+      <span className="text-xs text-muted">Read-only permissions</span>
+    </div>
+  );
+}
+
 function TeamLink({ orgId }: { orgId: string }) {
   return (
-    <Card className="flex flex-col items-start gap-3 rounded-xl p-6 shadow-sm">
-      <p className="text-sm text-muted">
-        Team members can see all of your projects. Invite people and manage
-        roles on the Team page.
-      </p>
-      <Link href={`/app/orgs/${orgId}/members`}>
-        <Button variant="secondary">Manage team</Button>
+    <SettingsCard
+      title="Team"
+      description="Team members can see all of your projects. Invite people and manage roles on the Team page."
+    >
+      <Link
+        href={`/app/orgs/${orgId}/members`}
+        className="inline-flex h-10 items-center justify-center self-start rounded-[11px] bg-text px-4 text-sm font-semibold text-bg hover:opacity-90"
+      >
+        Manage team
       </Link>
-    </Card>
+    </SettingsCard>
   );
 }
 
@@ -443,11 +386,9 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <Card className="rounded-xl p-6 shadow-sm">
-      <h2 className="font-semibold">{title}</h2>
-      {description && <p className="mt-1 text-sm text-muted">{description}</p>}
-      <div className="mt-5">{children}</div>
-    </Card>
+    <SettingsCard title={title} description={description}>
+      {children}
+    </SettingsCard>
   );
 }
 
@@ -465,7 +406,7 @@ function OwnVisitsSection({ site }: { site: Site }) {
         {site.domains.map((d) => (
           <li
             key={d}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-4 py-3"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-4 py-3"
           >
             <span className="font-mono text-sm">{d}</span>
             <span className="flex items-center gap-4">
@@ -473,7 +414,7 @@ function OwnVisitsSection({ site }: { site: Site }) {
                 href={`https://${d}/#keen-ignore`}
                 target="_blank"
                 rel="noopener"
-                className="inline-flex items-center rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-strong"
+                className="inline-flex h-9 items-center rounded-[11px] bg-accent px-3.5 text-sm font-semibold text-on-accent hover:bg-accent-strong"
               >
                 Stop counting my visits
               </a>
@@ -481,7 +422,7 @@ function OwnVisitsSection({ site }: { site: Site }) {
                 href={`https://${d}/#keen-count`}
                 target="_blank"
                 rel="noopener"
-                className="text-sm text-muted hover:text-text"
+                className="inline-flex h-9 items-center rounded-[10px] px-2 text-sm text-muted hover:bg-surface-2 hover:text-text"
               >
                 Undo
               </a>
@@ -489,7 +430,7 @@ function OwnVisitsSection({ site }: { site: Site }) {
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs text-muted">
+      <p className="text-xs text-muted">
         This opens your site in a new tab; that visit isn&rsquo;t counted, and
         neither is anything after it. Visits from localhost are never counted.
       </p>
@@ -526,41 +467,26 @@ function ShareSection({ site, disabled }: { site: Site; disabled: boolean }) {
       description="Share a read-only view of this site’s traffic with anyone who has the link. No account needed."
     >
       {submit.error && <Alert>{submit.error}</Alert>}
-      <label
-        className={cx(
-          "flex items-start gap-3 text-sm",
-          disabled && "opacity-60",
-        )}
-      >
-        <input
-          type="checkbox"
-          className="mt-1"
-          disabled={disabled || submit.pending}
-          checked={shared}
-          onChange={(e) => put({ enabled: e.target.checked })}
-        />
-        <span>
-          <span className="font-medium">Enable the public dashboard</span>
-          <span className="block text-muted">
-            Visitors, pages, sources, locations and devices. Goals, funnels, the
-            AI analyst and settings are never shared. The public page hides
-            small groups the same way you’ve set above, so with hiding off,
-            single visitors appear there too.
-          </span>
-        </span>
-      </label>
+      <SwitchRow
+        disabled={disabled || submit.pending}
+        checked={shared}
+        onChange={(e) => put({ enabled: e.target.checked })}
+        title="Enable the public dashboard"
+        description="Visitors, pages, sources, locations and devices. Goals, funnels, the AI analyst and settings are never shared. The public page hides small groups the same way you’ve set above, so with hiding off, single visitors appear there too."
+      />
       {shared && (
-        <div className="mt-4 flex flex-col gap-4">
-          <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col gap-4 border-t border-border/60 pt-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Input
               readOnly
               value={url}
               aria-label="Public dashboard link"
               onFocus={(e) => e.target.select()}
-              className="font-mono text-xs"
+              className="bg-surface-2/60 font-mono text-[13px]"
             />
             <Button
               variant="secondary"
+              className="shrink-0"
               onClick={() =>
                 navigator.clipboard
                   ?.writeText(url)
@@ -578,34 +504,18 @@ function ShareSection({ site, disabled }: { site: Site; disabled: boolean }) {
               href={url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center justify-center rounded-lg px-3 text-sm font-semibold text-accent hover:bg-accent/10"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-[11px] border border-border bg-surface px-4 text-sm font-semibold hover:bg-surface-2 sm:self-center"
             >
               Open
             </a>
           </div>
-          <label
-            className={cx(
-              "flex items-start gap-3 text-sm",
-              disabled && "opacity-60",
-            )}
-          >
-            <input
-              type="checkbox"
-              className="mt-1"
-              disabled={disabled || submit.pending}
-              checked={site.share_revenue}
-              onChange={(e) =>
-                put({ enabled: true, revenue: e.target.checked })
-              }
-            />
-            <span>
-              <span className="font-medium">Include revenue</span>
-              <span className="block text-muted">
-                Show revenue, conversion rate and revenue per visitor on the
-                public page.
-              </span>
-            </span>
-          </label>
+          <SwitchRow
+            disabled={disabled || submit.pending}
+            checked={site.share_revenue}
+            onChange={(e) => put({ enabled: true, revenue: e.target.checked })}
+            title="Include revenue"
+            description="Show revenue, conversion rate and revenue per visitor on the public page."
+          />
           {!disabled && (
             <p className="text-sm text-muted">
               Shared the link with the wrong person?{" "}
@@ -727,22 +637,18 @@ function DomainsSection({ site, disabled }: { site: Site; disabled: boolean }) {
       title="Domains"
       description="Events are accepted only from these hostnames (and their www. variant). Anything else is dropped."
     >
-      {s.error && (
-        <div className="mb-3">
-          <Alert>{s.error}</Alert>
-        </div>
-      )}
-      <ul className="mb-4 divide-y divide-border rounded-md border border-border">
+      {s.error && <Alert>{s.error}</Alert>}
+      <ul className="divide-y divide-border/60 rounded-xl border border-border">
         {site.domains.map((d) => (
           <li
             key={d}
-            className="flex items-center justify-between px-3 py-2 text-sm"
+            className="flex min-h-11 items-center justify-between gap-3 px-3.5 py-1.5 text-sm"
           >
             <span className="font-mono">{d}</span>
             {!disabled && site.domains.length > 1 && (
               <Button
                 variant="ghost"
-                className="h-7"
+                className="h-8 hover:text-danger"
                 onClick={() =>
                   s.run(async () => {
                     apply(
@@ -775,7 +681,7 @@ function DomainsSection({ site, disabled }: { site: Site; disabled: boolean }) {
             });
           }}
         >
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <Field
               label="Add domain"
               htmlFor="new-domain"
@@ -790,7 +696,7 @@ function DomainsSection({ site, disabled }: { site: Site; disabled: boolean }) {
               />
             </Field>
           </div>
-          <Button type="submit" variant="secondary" loading={s.pending}>
+          <Button type="submit" variant="secondary" loading={s.pending} className="h-11">
             Add
           </Button>
         </form>
@@ -837,7 +743,7 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
         }}
       >
         <fieldset disabled={disabled} className="flex flex-col gap-3">
-          <legend className="mb-2 text-sm font-medium">
+          <legend className="mb-2 text-[13px] font-semibold">
             Visitor identification
           </legend>
           <ModeOption
@@ -916,7 +822,7 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
         {k === 1 && (
           <div
             role="alert"
-            className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"
+            className="rounded-[14px] bg-warning-soft px-4 py-3 text-sm"
           >
             <p className="font-semibold text-warning">
               Small-group hiding is off
@@ -932,91 +838,41 @@ function PrivacySection({ site, disabled }: { site: Site; disabled: boolean }) {
           </div>
         )}
 
-        <label
-          className={cx(
-            "flex items-start gap-3 text-sm",
-            disabled && "opacity-60",
-          )}
-        >
-          <input
-            type="checkbox"
-            className="mt-1"
+        <div className="flex flex-col divide-y divide-border/60 border-t border-border/60">
+          <SwitchRow
+            className="py-3.5"
             disabled={disabled}
             checked={gpc}
             onChange={(e) => setGpc(e.target.checked)}
+            title="Respect Global Privacy Control"
+            description="Don’t count visitors whose browser sends a GPC signal."
           />
-          <span>
-            <span className="font-medium">Respect Global Privacy Control</span>
-            <span className="block text-muted">
-              Don’t count visitors whose browser sends a GPC signal.
-            </span>
-          </span>
-        </label>
-
-        <label
-          className={cx(
-            "flex items-start gap-3 text-sm",
-            disabled && "opacity-60",
-          )}
-        >
-          <input
-            type="checkbox"
-            className="mt-1"
+          <SwitchRow
+            className="py-3.5"
             disabled={disabled}
             checked={vitals}
             onChange={(e) => setVitals(e.target.checked)}
+            title="Collect Core Web Vitals"
+            description="Measure page-speed timings (LCP, INP, CLS, FCP, TTFB). The tracking script loads its small v.js add-on when this is on: no change to your site is needed. Nothing else about the browser is collected."
           />
-          <span>
-            <span className="font-medium">Collect Core Web Vitals</span>
-            <span className="block text-muted">
-              Measure page-speed timings (LCP, INP, CLS, FCP, TTFB). The tracking
-              script loads its small v.js add-on when this is on: no change to your
-              site is needed. Nothing else about the browser is collected.
-            </span>
-          </span>
-        </label>
-
-        <label className={cx("flex items-start gap-3 text-sm", disabled && "opacity-60")}>
-          <input
-            type="checkbox"
-            className="mt-1"
+          <SwitchRow
+            className="pt-3.5"
             disabled={disabled}
             checked={heatmaps}
             onChange={(e) => setHeatmaps(e.target.checked)}
+            title="Collect heatmaps"
+            description="Record where on the page clicks land, the window width and the page height. The tracking script loads its small h.js add-on when this is on: no change to your site is needed. No text, element or form value is collected."
           />
-          <span>
-            <span className="font-medium">Collect heatmaps</span>
-            <span className="block text-muted">
-              Record where on the page clicks land, the window width and the page height. The tracking script loads its small
-              h.js add-on when this is on: no change to your site is needed. No text, element or form value is collected.
-            </span>
-          </span>
-        </label>
-
-        {/* AI analyst is hidden for now; the setting is kept. */}
-        <label
-          className={cx(
-            "hidden items-start gap-3 text-sm",
-            disabled && "opacity-60",
-          )}
-        >
-          <input
-            type="checkbox"
-            className="mt-1"
+          {/* AI analyst is hidden for now; the setting is kept. */}
+          <SwitchRow
+            className="hidden!"
             disabled={disabled}
             checked={aiOn}
             onChange={(e) => setAiOn(e.target.checked)}
+            title="AI analyst"
+            description="Let members ask questions in plain language. The analyst only sees the same aggregated, threshold-protected numbers as this dashboard; they are sent to Anthropic (Claude) to write the answer."
           />
-          <span>
-            <span className="font-medium">AI analyst</span>
-            <span className="block text-muted">
-              Let members ask questions in plain language. The analyst only sees
-              the same aggregated, threshold-protected numbers as this
-              dashboard; they are sent to Anthropic (Claude) to write the
-              answer.
-            </span>
-          </span>
-        </label>
+        </div>
 
         <SaveRow u={u} disabled={disabled} />
       </form>
@@ -1028,7 +884,11 @@ function DangerZone({ site }: { site: Site }) {
   const router = useRouter();
   const qc = useQueryClient();
   return (
-    <Section title="Danger zone">
+    <SettingsCard
+      title="Danger zone"
+      titleClassName="text-danger"
+      className="border-danger/30"
+    >
       <ConfirmDelete
         title="Delete this site"
         description={
@@ -1050,7 +910,7 @@ function DangerZone({ site }: { site: Site }) {
           router.replace(`/app?deleted=${encodeURIComponent(site.name)}`);
         }}
       />
-    </Section>
+    </SettingsCard>
   );
 }
 
@@ -1068,20 +928,20 @@ function ModeOption({
   return (
     <label
       className={cx(
-        "flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm",
+        "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm",
         checked ? "border-accent bg-accent-soft" : "border-border",
       )}
     >
       <input
         type="radio"
         name="identity_mode"
-        className="mt-1"
+        className="mt-1 accent-(--accent)"
         checked={checked}
         onChange={onChange}
       />
       <span>
-        <span className="font-medium">{title}</span>
-        <span className="mt-1 block text-muted">{body}</span>
+        <span className="font-semibold">{title}</span>
+        <span className="mt-1 block leading-normal text-muted">{body}</span>
       </span>
     </label>
   );

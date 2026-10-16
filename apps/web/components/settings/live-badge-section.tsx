@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Card } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
+import { SettingsCard, SwitchRow, codeBlock } from "@/components/settings/parts";
 import { API_URL, api, type Site } from "@/lib/api";
 import { useSubmit } from "@/lib/forms";
 import { keys } from "@/lib/queries";
@@ -16,7 +17,7 @@ function CopyCode({ label, code }: { label: string; code: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-muted">{label}</span>
+        <span className="text-[13px] font-semibold">{label}</span>
         <button
           type="button"
           onClick={() =>
@@ -25,12 +26,12 @@ function CopyCode({ label, code }: { label: string; code: string }) {
               setTimeout(() => setCopied(false), 1500);
             })
           }
-          className="text-xs font-semibold text-accent hover:underline"
+          className="inline-flex h-8 items-center rounded-[9px] border border-border bg-surface px-3 text-[13px] font-semibold hover:bg-surface-2"
         >
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-x-auto rounded-lg bg-surface-2 p-3 font-mono text-xs leading-relaxed">{code}</pre>
+      <pre className={codeBlock}>{code}</pre>
     </div>
   );
 }
@@ -51,26 +52,18 @@ export function LiveBadgeSection({ site, disabled }: { site: Site; disabled: boo
     });
 
   return (
-    <Card className="rounded-xl p-6 shadow-sm">
-      <h2 className="font-semibold">Live badge</h2>
-      <p className="mt-1 text-sm text-muted">
-        Show visitors how many people are on your site right now. It shows only that one number, updates about every 30 seconds, and
-        links to Keen Analytics.
-      </p>
-      <div className="mt-5 flex flex-col gap-5">
-        <label className="flex items-start gap-3 text-sm">
-          <input
-            type="checkbox"
-            className="mt-1"
-            disabled={disabled || s.pending}
-            checked={site.badge_enabled}
-            onChange={(e) => toggle(e.target.checked)}
-          />
-          <span>
-            <span className="font-medium">Turn on the live badge</span>
-            <span className="block text-muted">While it&rsquo;s off, the badge shows a dash instead of a number.</span>
-          </span>
-        </label>
+    <SettingsCard
+      title="Live badge"
+      description="Show visitors how many people are on your site right now. It shows only that one number, updates about every 30 seconds, and links to Keen Analytics."
+    >
+      <div className="flex flex-col gap-5">
+        <SwitchRow
+          disabled={disabled || s.pending}
+          checked={site.badge_enabled}
+          onChange={(e) => toggle(e.target.checked)}
+          title="Turn on the live badge"
+          description="While it’s off, the badge shows a dash instead of a number."
+        />
         {s.error && <Alert>{s.error}</Alert>}
 
         {site.badge_enabled && (
@@ -86,14 +79,18 @@ export function LiveBadgeSection({ site, disabled }: { site: Site; disabled: boo
                 {/* eslint-disable-next-line @next/next/no-img-element -- the live badge itself, as sites embed it */}
                 <img src={src} alt="Live badge preview" height={28} />
               </div>
-              <div className="flex rounded-lg border border-border bg-surface-2/60 p-0.5 text-xs font-medium">
+              <div className="flex rounded-[10px] bg-surface-2 p-[3px] text-[12.5px] font-medium">
                 {(["light", "dark"] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setTheme(t)}
                     aria-pressed={theme === t}
-                    className={theme === t ? "rounded-md bg-surface px-2.5 py-1 shadow-sm" : "px-2.5 py-1 text-muted hover:text-text"}
+                    className={
+                      theme === t
+                        ? "h-7 rounded-lg bg-surface px-2.5 text-text shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
+                        : "h-7 rounded-lg px-2.5 text-muted hover:text-text"
+                    }
                   >
                     {t === "light" ? "Light" : "Dark"}
                   </button>
@@ -110,6 +107,6 @@ export function LiveBadgeSection({ site, disabled }: { site: Site; disabled: boo
           </Button>
         )}
       </div>
-    </Card>
+    </SettingsCard>
   );
 }

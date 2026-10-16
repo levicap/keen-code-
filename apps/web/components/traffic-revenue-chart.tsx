@@ -221,7 +221,7 @@ export function TrafficRevenueChart({
         {rev && (
           <g>
             {rTicks.map((t, i) => (
-              <text key={i} x={width - padR + 10} y={ry(t)} dy="0.32em" className="fill-series-2 text-[11px] tabular-nums">
+              <text key={i} x={width - padR + 10} y={ry(t)} dy="0.32em" className="fill-series-3 text-[11px] tabular-nums">
                 {fmtMoneyTick(t, currency)}
               </text>
             ))}
@@ -236,7 +236,7 @@ export function TrafficRevenueChart({
                 <path
                   key={i}
                   d={d}
-                  fill="var(--series-2)"
+                  fill="var(--series-3)"
                   opacity={active === null ? 0.7 : active === i ? 0.95 : 0.3}
                   className="transition-opacity duration-150"
                 />
@@ -319,7 +319,7 @@ export function TrafficRevenueChart({
 
       {a && active !== null && (
         <div
-          className="pointer-events-none absolute top-0 z-10 min-w-44 rounded-xl border border-border bg-surface/95 px-3.5 py-2.5 text-xs shadow-lg backdrop-blur-sm"
+          className="pointer-events-none absolute top-0 z-10 min-w-44 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs shadow-[0_8px_24px_-12px_rgba(0,0,0,0.2)]"
           style={{ left: Math.min(Math.max(x(active) + 14, 0), width - 190) }}
         >
           <div className="mb-1.5 font-medium text-muted">{formatT(a.t, interval, timezone, true)}</div>
@@ -350,7 +350,7 @@ export function TrafficRevenueChart({
           {rev && (
             <div className="mt-1 flex items-center justify-between gap-6">
               <span className="flex items-center gap-2">
-                <span aria-hidden className="inline-block size-2.5 rounded-sm bg-series-2" />
+                <span aria-hidden className="inline-block size-2.5 rounded-sm bg-series-3" />
                 Revenue
               </span>
               <span className="text-sm font-semibold tabular-nums">

@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import type { Centroids, GlobeHandle } from "@/components/globe/globe";
 import { locationKey, locationLabel } from "@/components/globe/globe";
-import { Alert, Spinner } from "@/components/ui";
+import { Alert, Card, Segmented, Spinner } from "@/components/ui";
 import { LiveVisitors, visitName } from "@/components/globe/live-visitors";
 import { LocationCard } from "@/components/globe/location-card";
 import { LiveSummary } from "@/components/globe/live-summary";
@@ -18,7 +18,7 @@ import { Flag } from "@/components/flag";
 const Globe = dynamic(() => import("@/components/globe/globe"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full items-center justify-center">
+    <div className="flex h-full items-center justify-center [&_[role=status]]:text-white/70">
       <Spinner label="Loading globe" />
     </div>
   ),
@@ -56,11 +56,11 @@ export default function RealtimePage() {
   const list = (
     <>
       {!data && <Spinner />}
-      {data && locations.length === 0 && <li className="px-2 text-sm text-muted">No visitors right now.</li>}
+      {data && locations.length === 0 && <li className="px-2.5 py-2 text-sm text-muted">No visitors right now.</li>}
       {locations.map((l) => (
         <li key={locationKey(l)}>
           <button
-            className="group relative flex w-full items-center justify-between gap-2 overflow-hidden rounded-lg px-2.5 py-2 text-left text-sm hover:bg-surface-2/70"
+            className="group relative flex min-h-9 w-full items-center justify-between gap-2.5 overflow-hidden rounded-lg px-2.5 text-left text-sm hover:bg-surface-2/70"
             onClick={() => {
               globe.current?.flyTo(l);
               setSelected({ location: l, label: locationLabel(l, centroids) });
@@ -68,21 +68,21 @@ export default function RealtimePage() {
           >
             <span
               aria-hidden
-              className="absolute inset-y-1 left-0 rounded-md bg-accent/10"
+              className="absolute inset-y-[3px] left-0 rounded-[7px] bg-series-1-soft"
               style={{ width: `${top ? (l.visitors / top) * 100 : 0}%` }}
             />
-            <span className="relative truncate">
-              <span aria-hidden className="mr-1.5">
+            <span className="relative flex min-w-0 items-center gap-2.5">
+              <span aria-hidden className="flex shrink-0">
                 <Flag code={l.country} />
               </span>
-              {locationLabel(l, centroids)}
+              <span className="truncate">{locationLabel(l, centroids)}</span>
             </span>
             <span className="relative shrink-0 font-semibold tabular-nums">{fmtInt(l.visitors)}</span>
           </button>
         </li>
       ))}
       {data && data.geo.other_visitors !== 0 && locations.length > 0 && (
-        <li className="flex justify-between px-2.5 py-2 text-sm text-muted">
+        <li className="flex min-h-9 items-center justify-between px-2.5 text-sm text-muted">
           <span>Other locations</span>
           <span className="tabular-nums">{data.geo.other_visitors === null ? "a few" : fmtInt(data.geo.other_visitors)}</span>
         </li>
@@ -90,145 +90,151 @@ export default function RealtimePage() {
     </>
   );
 
-  const glass = "rounded-2xl border border-white/10 bg-surface/45 shadow-lg backdrop-blur-md";
-
   return (
-    // Full-page globe: fills the window below the top bar, edge to edge.
-    <div ref={root} className="fixed inset-x-0 top-16 bottom-0 z-0 bg-bg">
-      <Globe
-        locations={people ?? locations}
-        onReady={(h, c) => {
-          globe.current = h;
-          setCentroids(c);
-        }}
-        onSelect={(location, label) => {
-          if (location.id) {
-            setPanel("visitors");
-            setHighlight(location.id);
-          } else {
-            setSelected({ location, label });
-          }
-        }}
-      />
-
-      {/* Live summary */}
-      <LiveSummary
-        site={site}
-        data={data}
-        count={count}
-        visits={live?.enabled ? live.visits : null}
-        fullscreenTarget={root}
-        className={`absolute top-5 left-5 z-20 max-md:left-3 max-md:top-3 ${glass}`}
-      />
-
-      {error && (
-        <div className="absolute top-5 left-1/2 w-[min(90vw,420px)] -translate-x-1/2">
-          <Alert>{error}</Alert>
-        </div>
-      )}
-
-      {/* Selected location */}
-      {selected && (
-        <div className="absolute top-[17.5rem] left-5 z-30 max-md:inset-x-3 max-md:top-auto max-md:bottom-24">
-          <LocationCard
-            siteId={siteId}
-            location={{
-              ...selected.location,
-              // Keep the live count current while the card is open.
-              visitors:
-                locations.find((l) => l.country === selected.location.country && l.region === selected.location.region)
-                  ?.visitors ?? selected.location.visitors,
-            }}
-            label={selected.label}
-            onClose={() => setSelected(null)}
-          />
-        </div>
-      )}
-
-      {/* Countries and visitors (a bottom sheet on phones) */}
-      <div
-        className={`absolute flex flex-col p-3 max-md:inset-x-3 max-md:bottom-24 max-md:max-h-[38%] md:top-5 md:right-5 md:bottom-24 ${live?.enabled ? "md:w-96" : "md:w-72"} ${glass} ${selected ? "max-md:hidden" : ""}`}
-      >
-        <div className="flex items-center justify-between gap-2 px-2 pt-1 pb-2">
-          {live?.enabled ? (
-            <div role="tablist" aria-label="Realtime" className="inline-flex rounded-lg bg-surface-2/70 p-0.5 text-xs font-semibold">
-              {(["visitors", "places"] as const).map((t) => (
-                <button
-                  key={t}
-                  role="tab"
-                  aria-selected={panel === t}
-                  onClick={() => setPanel(t)}
-                  className={`rounded-md px-2.5 py-1 ${panel === t ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text"}`}
-                >
-                  {t === "visitors" ? "Visitors" : "Places"}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <h2 className="text-sm font-semibold">Where they are</h2>
-          )}
-          <span className="text-[11px] text-muted">
-            {showVisitors ? `${live!.visits.length} live` : `${locations.length} locations`}
-          </span>
-        </div>
-        {showVisitors ? (
-          <div className="flex-1 overflow-y-auto">
-            <LiveVisitors visits={live!.visits} highlight={highlight} />
-          </div>
-        ) : (
-          <ul className="flex-1 space-y-0.5 overflow-y-auto">{list}</ul>
-        )}
-        <p className="px-2 pt-2 text-[11px] text-muted">
-          {showVisitors
-            ? "Names are made up and change every visit."
-            : live?.enabled
-              ? "Country or region only"
-              : "Country or region only · small groups combined"}
-        </p>
+    <div className="flex flex-col gap-5 pb-16">
+      <div className="flex flex-wrap items-center gap-3.5 pt-1">
+        <h1 className="text-2xl font-bold tracking-[-0.02em]">Realtime</h1>
+        <span className="inline-flex h-[30px] items-center gap-2 rounded-full bg-good-soft px-3 text-[13px] font-semibold text-good">
+          <span aria-hidden className="size-[7px] rounded-full bg-good" />
+          Updates every few seconds
+        </span>
       </div>
 
-      {/* Active pages and sources */}
-      <ActivityPanel data={data} className={`absolute bottom-24 left-5 hidden w-80 p-3 lg:block ${glass}`} hidden={!!selected} />
+      {error && <Alert>{error}</Alert>}
+
+      <div className="flex flex-wrap items-stretch gap-5">
+        {/* Live globe: always set on a night-sky card, in either theme. */}
+        <section
+          ref={root}
+          aria-label="Live globe"
+          className="relative min-h-[560px] min-w-0 flex-[999_1_640px] overflow-hidden rounded-[18px] border border-[#1F1D33] md:min-h-[640px]"
+          style={{ background: "radial-gradient(circle at 55% 45%, #1C1A3A 0%, #0D0C17 70%)" }}
+        >
+          <div className="absolute inset-0">
+            <Globe
+              backdrop="night"
+              locations={people ?? locations}
+              onReady={(h, c) => {
+                globe.current = h;
+                setCentroids(c);
+              }}
+              onSelect={(location, label) => {
+                if (location.id) {
+                  setPanel("visitors");
+                  setHighlight(location.id);
+                } else {
+                  setSelected({ location, label });
+                }
+              }}
+            />
+          </div>
+
+          {/* Online now */}
+          <LiveSummary
+            site={site}
+            data={data}
+            count={count}
+            visits={live?.enabled ? live.visits : null}
+            fullscreenTarget={root}
+            className="absolute top-3 left-3 z-20 max-w-[calc(100%-1.5rem)] sm:top-5 sm:left-5 sm:max-w-[calc(100%-2.5rem)]"
+          />
+
+          {/* Selected location */}
+          {selected && (
+            <div className="absolute inset-x-3 bottom-3 z-30 sm:inset-x-auto sm:right-5 sm:bottom-5">
+              <LocationCard
+                siteId={siteId}
+                location={{
+                  ...selected.location,
+                  // Keep the live count current while the card is open.
+                  visitors:
+                    locations.find((l) => l.country === selected.location.country && l.region === selected.location.region)
+                      ?.visitors ?? selected.location.visitors,
+                }}
+                label={selected.label}
+                onClose={() => setSelected(null)}
+              />
+            </div>
+          )}
+        </section>
+
+        <aside className="flex min-w-0 flex-[1_1_340px] flex-col gap-5">
+          {/* Countries and visitors */}
+          <Card className="flex max-h-[520px] flex-col p-4">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              {live?.enabled ? (
+                <Segmented
+                  label="Realtime"
+                  size="sm"
+                  value={panel}
+                  onChange={setPanel}
+                  options={[
+                    { value: "visitors", label: "Visitors" },
+                    { value: "places", label: "Places" },
+                  ]}
+                />
+              ) : (
+                <h2 className="text-[15px] font-semibold">Where they are</h2>
+              )}
+              <span className="text-xs text-muted">
+                {showVisitors ? `${live!.visits.length} live` : `${locations.length} locations`}
+              </span>
+            </div>
+            {showVisitors ? (
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <LiveVisitors visits={live!.visits} highlight={highlight} />
+              </div>
+            ) : (
+              <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">{list}</ul>
+            )}
+            <p className="mt-2.5 border-t border-border/60 pt-2.5 text-xs text-muted">
+              {showVisitors
+                ? "Names are made up and change every visit."
+                : live?.enabled
+                  ? "Country or region only"
+                  : "Country or region only · small groups combined"}
+            </p>
+          </Card>
+
+          {/* Active pages and sources */}
+          <ActivityPanel data={data} className="flex-1 p-4" />
+        </aside>
+      </div>
     </div>
   );
 }
 
-function ActivityPanel({ data, className, hidden }: { data: Realtime | null; className: string; hidden: boolean }) {
+function ActivityPanel({ data, className }: { data: Realtime | null; className: string }) {
   const [tab, setTab] = useState<"pages" | "sources">("pages");
-  if (hidden) return null;
   const d = data ? (tab === "pages" ? data.pages : data.sources) : null;
   const rows = d?.rows.slice(0, 5) ?? [];
   const max = Math.max(1, ...rows.map((r) => r.visitors));
   return (
-    <div className={className}>
-      <div
-        role="tablist"
-        aria-label="Activity"
-        className="mb-2 inline-flex rounded-lg bg-surface-2/70 p-0.5 text-xs font-semibold"
-      >
-        {(["pages", "sources"] as const).map((t) => (
-          <button
-            key={t}
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`rounded-md px-2.5 py-1 ${tab === t ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text"}`}
-          >
-            {t === "pages" ? "Active pages" : "Sources"}
-          </button>
-        ))}
+    <Card className={className}>
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <h2 className="text-[15px] font-semibold">Activity</h2>
+        <Segmented
+          label="Activity"
+          size="sm"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "pages", label: "Active pages" },
+            { value: "sources", label: "Sources" },
+          ]}
+        />
       </div>
       {!d ? (
         <Spinner />
       ) : d.suppressed || rows.length === 0 ? (
-        <p className="px-1 py-2 text-xs text-muted">{d.suppressed ? "Not enough data yet." : "No activity right now."}</p>
+        <p className="px-2.5 py-2 text-sm text-muted">{d.suppressed ? "Not enough data yet." : "No activity right now."}</p>
       ) : (
-        <ul className="space-y-0.5 text-[13px]">
+        <ul className="space-y-0.5 text-sm">
           {rows.map((r) => (
-            <li key={r.value} className="relative flex items-center justify-between gap-2 rounded-md px-2 py-1.5">
+            <li key={r.value} className="relative flex min-h-9 items-center justify-between gap-2 rounded-lg px-2.5">
               <span
                 aria-hidden
-                className="absolute inset-y-0.5 left-0 rounded-md bg-accent/10"
+                className="absolute inset-y-[3px] left-0 rounded-[7px] bg-series-1-soft"
                 style={{ width: `${(r.visitors / max) * 100}%` }}
               />
               <span className="relative truncate">{r.value || "(none)"}</span>
@@ -237,6 +243,6 @@ function ActivityPanel({ data, className, hidden }: { data: Realtime | null; cla
           ))}
         </ul>
       )}
-    </div>
+    </Card>
   );
 }

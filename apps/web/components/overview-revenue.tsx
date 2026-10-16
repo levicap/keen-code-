@@ -14,7 +14,7 @@ export function RevenueKpis({ siteId, query }: { siteId: string; query: string }
   return (
     <div>
       <div className="mb-2 flex items-baseline justify-between">
-        <h2 className="text-sm font-medium">Revenue</h2>
+        <h2 className="text-[15px] font-semibold">Revenue</h2>
         <Link href={`/app/sites/${siteId}/revenue?${query}`} className="text-xs text-muted hover:text-text">
           Details
         </Link>
@@ -43,9 +43,9 @@ export function GoalsPanel({ siteId, query }: { siteId: string; query: string })
   const stats = useGoalStats(siteId, query);
   if (stats.data && stats.data.goals.length === 0) return null;
   return (
-    <Card className="p-4">
+    <Card className="p-5">
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-sm font-medium">Goals</h2>
+        <h2 className="text-[15px] font-semibold">Goals</h2>
         <Link href={`/app/sites/${siteId}/settings?tab=goals`} className="text-xs text-muted hover:text-text">
           Manage
         </Link>
@@ -54,16 +54,16 @@ export function GoalsPanel({ siteId, query }: { siteId: string; query: string })
         <Spinner />
       ) : (
         <table className="w-full text-sm">
-          <thead className="text-left text-xs text-muted">
+          <thead className="text-left text-xs tracking-[0.04em] text-muted uppercase">
             <tr>
-              <th className="py-1 font-medium">Goal</th>
-              <th className="py-1 text-right font-medium">Visitors</th>
-              <th className="py-1 text-right font-medium">Conversion</th>
+              <th className="py-2 font-medium">Goal</th>
+              <th className="py-2 text-right font-medium">Visitors</th>
+              <th className="py-2 text-right font-medium">Conversion</th>
             </tr>
           </thead>
           <tbody className="tabular-nums">
             {stats.data.goals.map((g) => (
-              <tr key={g.id} className="border-t border-border">
+              <tr key={g.id} className="h-11 border-t border-border/60">
                 <td className="py-1.5">{g.name}</td>
                 {g.visitors === null ? (
                   <td colSpan={2} className="py-1.5 text-right text-muted">

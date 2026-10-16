@@ -36,6 +36,7 @@ export function AreaChart({
   label,
   format = fmtInt,
   formatTick = fmtCompact,
+  color = "series-1",
 }: {
   points: SeriesPoint[];
   interval: "hour" | "day";
@@ -45,7 +46,10 @@ export function AreaChart({
   format?: (v: number) => string;
   /** Formats y-axis ticks (default: compact integer). */
   formatTick?: (v: number) => string;
+  /** Series colour: visitors are series-1 (blue), revenue series-3 (orange). */
+  color?: "series-1" | "series-3";
 }) {
+  const stroke = `var(--${color})`;
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const [active, setActive] = useState<number | null>(null);
@@ -109,7 +113,7 @@ export function AreaChart({
       >
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--chart-grid)" strokeWidth={1} />
+            <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--chart-grid)" strokeWidth={1} strokeDasharray="2 4" />
             <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-muted text-[11px] tabular-nums">
               {formatTick(t)}
             </text>
@@ -134,15 +138,15 @@ export function AreaChart({
           // A point with suppressed neighbours has no line to draw: show a marker.
           if (seg.length === 1) {
             return (
-              <circle key={si} cx={x(seg[0].i)} cy={y(seg[0].v)} r={4} fill="var(--series-1)" stroke="var(--surface)" strokeWidth={2} />
+              <circle key={si} cx={x(seg[0].i)} cy={y(seg[0].v)} r={4} fill={stroke} stroke="var(--surface)" strokeWidth={2} />
             );
           }
           const line = seg.map((p, j) => `${j ? "L" : "M"}${x(p.i)},${y(p.v)}`).join("");
           const area = `${line}L${x(seg[seg.length - 1].i)},${y(0)}L${x(seg[0].i)},${y(0)}Z`;
           return (
             <g key={si}>
-              <path d={area} fill="var(--series-1)" opacity={0.1} />
-              <path d={line} fill="none" stroke="var(--series-1)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              <path d={area} fill={stroke} opacity={0.1} />
+              <path d={line} fill="none" stroke={stroke} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
             </g>
           );
         })}
@@ -150,26 +154,26 @@ export function AreaChart({
           <g>
             <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={y(0)} stroke="var(--chart-axis)" strokeWidth={1} />
             {a.v !== null && (
-              <circle cx={x(active)} cy={y(a.v)} r={4} fill="var(--series-1)" stroke="var(--surface)" strokeWidth={2} />
+              <circle cx={x(active)} cy={y(a.v)} r={4} fill={stroke} stroke="var(--surface)" strokeWidth={2} />
             )}
           </g>
         )}
       </svg>
       {a && active !== null && (
         <div
-          className="pointer-events-none absolute top-0 z-10 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs shadow-md"
+          className="pointer-events-none absolute top-0 z-10 rounded-xl border border-border bg-surface px-3 py-2 text-xs shadow-[0_8px_24px_-12px_rgba(0,0,0,0.2)]"
           style={{
             left: Math.min(Math.max(x(active) - 70, 0), width - 150),
           }}
         >
           <div className="text-sm font-semibold tabular-nums">{a.v === null ? "Not enough data" : format(a.v)}</div>
           <div className="flex items-center gap-1.5 text-muted">
-            <span className="inline-block h-0.5 w-3 rounded bg-series-1" aria-hidden />
+            <span className={`inline-block h-0.5 w-3 rounded ${color === "series-3" ? "bg-series-3" : "bg-series-1"}`} aria-hidden />
             {label} · {formatT(a.t, interval, timezone, true)}
           </div>
         </div>
       )}
-      <details className="mt-2 text-xs text-muted">
+      <details className="mt-3 text-xs text-muted">
         <summary className="cursor-pointer select-none">View as table</summary>
         <div className="mt-2 max-h-60 overflow-y-auto">
           <table className="w-full text-left">

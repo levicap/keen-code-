@@ -257,15 +257,18 @@ export function LandingDemo() {
   const scaled = totalAll ? visitors / totalAll : 1;
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-border bg-bg shadow-2xl">
-      {/* The app's top bar, with the sample site. */}
-      <div className="flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2.5">
+    <div className="overflow-hidden rounded-[18px] border border-border bg-bg shadow-[0_30px_80px_-30px_rgba(40,30,120,0.25)]">
+      {/* Browser window chrome, with the sample site in the address bar. */}
+      <div className="flex h-11 items-center gap-3 border-b border-border/70 bg-surface px-4">
+        <span aria-hidden className="flex shrink-0 gap-[7px]">
+          <span className="size-2.5 rounded-full bg-danger/50" />
+          <span className="size-2.5 rounded-full bg-warning/50" />
+          <span className="size-2.5 rounded-full bg-good/50" />
+        </span>
+        <div className="mx-auto flex min-w-0 items-center gap-2 rounded-[7px] bg-surface-2 px-3 py-1 text-xs text-muted">
           {/* eslint-disable-next-line @next/next/no-img-element -- tiny static brand mark */}
-          <img src="/logo.svg" alt="" width={22} height={22} className="size-[22px]" />
-          <span aria-hidden className="h-5 w-px bg-border" />
-          <span className="flex size-6 items-center justify-center rounded-md bg-accent text-[11px] font-bold text-on-accent">A</span>
-          <span className="truncate text-sm font-semibold">acme-app.com</span>
+          <img src="/logo.svg" alt="" width={14} height={14} className="size-3.5" />
+          <span className="truncate font-medium text-text">acme-app.com</span>
         </div>
         <span className="shrink-0 rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-medium text-muted">Sample data</span>
       </div>
@@ -313,7 +316,7 @@ export function LandingDemo() {
           </KpiGrid>
         </div>
 
-        <Card className="rounded-3xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] sm:p-7">
+        <Card className="rounded-[18px] p-5 sm:p-7">
           <ChartTitle />
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-3 pb-2 text-xs font-medium text-muted">
             <span className="flex items-center gap-1.5">
@@ -321,7 +324,7 @@ export function LandingDemo() {
               Unique visitors{peak > 0 && ` (peak: ${fmtInt(peak)})`}
             </span>
             <span className="flex items-center gap-1.5">
-              <span aria-hidden className="inline-block size-2.5 rounded-sm bg-series-2" />
+              <span aria-hidden className="inline-block size-2.5 rounded-sm bg-series-3" />
               Daily revenue ({CURRENCY})
             </span>
           </div>

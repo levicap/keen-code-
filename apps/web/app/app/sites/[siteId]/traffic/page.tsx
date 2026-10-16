@@ -1,13 +1,27 @@
 "use client";
 
 import { useParams, useRouter, useSearchParams, usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useState, type ReactNode } from "react";
+import { AreaChart } from "@/components/area-chart";
 import { NotEnoughData } from "@/components/bar-list";
 import { DimIcon, ICON_DIMS, type IconDim } from "@/components/dim-icon";
 import { StatsToolbar } from "@/components/stats-toolbar";
 import { Alert, Card, Spinner, cx } from "@/components/ui";
 import { HourlyHeatmap } from "@/components/hourly-heatmap";
-import { countryName, FILTER_DIMENSIONS, fmtInt, fmtPct, useBreakdown, useStatsParams, WEEKDAYS, type FilterDim, type Row } from "@/lib/stats";
+import { useSite } from "@/lib/queries";
+import {
+  countryName,
+  FILTER_DIMENSIONS,
+  fmtInt,
+  fmtPct,
+  useBreakdown,
+  useOverview,
+  useStatsParams,
+  useTimeseries,
+  WEEKDAYS,
+  type FilterDim,
+  type Row,
+} from "@/lib/stats";
 import { Flag } from "@/components/flag";
 
 type TrafficDim = Exclude<FilterDim, "event" | "goal">;
@@ -41,18 +55,18 @@ function Traffic() {
   };
   const label = (v: string) =>
     dim === "country" ? (
-      <>
-        <span aria-hidden className="mr-1.5">
+      <span className="inline-flex items-center gap-2.5">
+        <span aria-hidden className="flex">
           <Flag code={v} />
         </span>
         {countryName(v)}
-      </>
+      </span>
     ) : dim === "weekday" ? (
       WEEKDAYS[Number(v) - 1] ?? v
     ) : dim === "hour_of_day" ? (
       `${v.padStart(2, "0")}:00–${v.padStart(2, "0")}:59`
     ) : ICON_DIMS.has(dim) ? (
-      <span className="inline-flex items-center gap-2">
+      <span className="inline-flex items-center gap-2.5">
         <DimIcon dim={dim as IconDim} value={v} />
         {v || "(none)"}
       </span>
@@ -60,89 +74,239 @@ function Traffic() {
       v || "(none)"
     );
 
+  const labelText = (v: string) =>
+    dim === "country"
+      ? countryName(v)
+      : dim === "weekday"
+        ? (WEEKDAYS[Number(v) - 1] ?? v)
+        : dim === "hour_of_day"
+          ? `${v.padStart(2, "0")}:00–${v.padStart(2, "0")}:59`
+          : v || "(none)";
+  const rows = data.data?.rows ?? [];
+  const top = Math.max(1, ...rows.map((r) => r.visitors));
+  const cols = comparing ? 6 : 5;
+  const th = "px-3 py-2.5 text-right text-xs font-medium tracking-[0.04em] whitespace-nowrap text-muted uppercase";
+  const td = "h-11 px-3 text-right whitespace-nowrap";
+
   return (
-    <>
+    <div className="flex flex-col gap-[18px] pb-16">
       <StatsToolbar compare />
-      <div role="tablist" aria-label="Group traffic by" className="mb-4 flex flex-wrap gap-1.5">
-        {TRAFFIC_DIMS.map((d) => (
-          <button
-            key={d}
-            role="tab"
-            aria-selected={d === dim}
-            onClick={() => setDim(d)}
-            className={cx(
-              "rounded-full border px-3 py-1 text-sm",
-              d === dim ? "border-accent bg-accent-soft font-medium" : "border-border text-muted hover:text-text",
-            )}
-          >
-            {FILTER_DIMENSIONS[d]}
-          </button>
-        ))}
+      <TrafficChart siteId={siteId} />
+
+      <Card className="flex flex-col gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="text-[15px] font-semibold">Group by</h2>
+          <div role="tablist" aria-label="Group traffic by" className="flex flex-1 flex-wrap gap-1.5">
+            {TRAFFIC_DIMS.map((d) => (
+              <button
+                key={d}
+                role="tab"
+                aria-selected={d === dim}
+                onClick={() => setDim(d)}
+                className={cx(
+                  "h-[34px] rounded-[9px] border px-3 text-[13px] font-medium transition-colors",
+                  d === dim ? "border-text bg-text text-bg" : "border-border bg-surface text-muted hover:bg-surface-2 hover:text-text",
+                )}
+              >
+                {FILTER_DIMENSIONS[d]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={cx("overflow-x-auto transition-opacity", data.isPlaceholderData && "opacity-60")}>
+          {data.error && <Alert>{data.error.message}</Alert>}
+          {!data.data && (
+            <div className="py-4">
+              <Spinner />
+            </div>
+          )}
+          {data.data?.suppressed && <NotEnoughData />}
+          {data.data && !data.data.suppressed && (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border/60">
+                  <th className={cx(th, "text-left")}>{FILTER_DIMENSIONS[dim]}</th>
+                  <th className={th}>Visitors</th>
+                  {comparing && <th className={th}>Change</th>}
+                  <th className={th}>Sessions</th>
+                  <th className={th}>Pageviews</th>
+                  <th className="w-12 px-3 py-2.5">
+                    <span className="sr-only">Filter</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {rows.map((r) => (
+                  <tr key={r.value} className="border-b border-border/60 last:border-0 hover:bg-surface-2/50">
+                    <td className="h-11 max-w-md px-3">
+                      <span className="relative flex min-w-[220px] items-center py-2.5">
+                        <span
+                          aria-hidden
+                          className="absolute inset-y-[3px] -left-2 rounded-[7px] bg-series-1-soft"
+                          style={{ width: `calc(${(r.visitors / top) * 100}% + 0.5rem)` }}
+                        />
+                        <span className="relative truncate font-medium">{label(r.value)}</span>
+                      </span>
+                    </td>
+                    <td className={cx(td, "font-semibold")}>{fmtInt(r.visitors)}</td>
+                    {comparing && (
+                      <td className={td}>
+                        <Change row={r} />
+                      </td>
+                    )}
+                    <td className={td}>{fmtInt(r.sessions)}</td>
+                    <td className={td}>{fmtInt(r.pageviews)}</td>
+                    <td className="h-11 px-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => addFilter(dim, r.value)}
+                        aria-label={`Filter by ${labelText(r.value)}`}
+                        title="Filter by this value"
+                        className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-surface text-muted hover:bg-surface-2 hover:text-text"
+                      >
+                        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-[13px]">
+                          <path d="M3 4h18l-7 8v6l-4 2v-8z" />
+                        </svg>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {data.data.other && (
+                  <tr className="text-muted">
+                    <td className="h-11 px-3">
+                      Other · {data.data.other_groups} smaller {data.data.other_groups === 1 ? "group" : "groups"}
+                    </td>
+                    <td className={td}>{fmtInt(data.data.other.visitors)}</td>
+                    {comparing && <td />}
+                    <td className={td}>{fmtInt(data.data.other.sessions)}</td>
+                    <td className={td}>{fmtInt(data.data.other.pageviews)}</td>
+                    <td />
+                  </tr>
+                )}
+                {rows.length === 0 && !data.data.other && (
+                  <tr>
+                    <td colSpan={cols} className="px-3 py-6 text-center text-muted">
+                      No data for this period.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
+        </div>
+        <p className="text-[13px] text-muted">
+          Use the filter button to narrow the whole dashboard to that value. Groups with fewer visitors than this site&rsquo;s
+          minimum group size are combined into &ldquo;Other&rdquo;.
+          {compare && data.data?.compare?.available === false && ` ${data.data.compare.note}`}
+        </p>
+      </Card>
+      <HourlyHeatmap siteId={siteId} />
+    </div>
+  );
+}
+
+type ChartMetric = "visitors" | "pageviews";
+
+// TrafficChart: headline totals for the period, two of which pick the series drawn below.
+function TrafficChart({ siteId }: { siteId: string }) {
+  const { query } = useStatsParams();
+  const site = useSite(siteId).data;
+  const overview = useOverview(siteId, query);
+  const series = useTimeseries(siteId, query);
+  const [metric, setMetric] = useState<ChartMetric>("visitors");
+  const cur = overview.data?.current;
+  // Without comparison data (too old for these filters) no change is shown.
+  const prev = overview.data?.compare?.available === false ? undefined : overview.data?.previous;
+  const fading = overview.isPlaceholderData || series.isPlaceholderData;
+  const show = (v: number | null | undefined, f: (n: number) => string) =>
+    cur === undefined ? undefined : v === null || v === undefined ? null : f(v);
+
+  const tiles: { key: string; label: string; value: string | null | undefined; current?: number | null; previous?: number | null; metric?: ChartMetric }[] = [
+    { key: "visitors", label: "Visitors", value: show(cur?.visitors, fmtInt), current: cur?.visitors, previous: prev?.visitors, metric: "visitors" },
+    { key: "pageviews", label: "Pageviews", value: show(cur?.pageviews, fmtInt), current: cur?.pageviews, previous: prev?.pageviews, metric: "pageviews" },
+    { key: "sessions", label: "Sessions", value: show(cur?.sessions, fmtInt), current: cur?.sessions, previous: prev?.sessions },
+    {
+      key: "vps",
+      label: "Pages / session",
+      value: show(cur?.views_per_session, (n) => n.toFixed(2)),
+      current: cur?.views_per_session,
+      previous: prev?.views_per_session,
+    },
+  ];
+
+  if (overview.error) return <Alert>{overview.error.message}</Alert>;
+  return (
+    <Card className={cx("p-2 transition-opacity", fading && "opacity-60")}>
+      <div className="grid grid-cols-2 gap-0.5 lg:grid-cols-4">
+        {tiles.map((t) => {
+          const body = <TileBody label={t.label} value={t.value} current={t.current} previous={t.previous} />;
+          const active = t.metric === metric;
+          return t.metric ? (
+            <button
+              key={t.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setMetric(t.metric!)}
+              className={cx(
+                "flex flex-col gap-1 rounded-[14px] px-[18px] py-4 text-left transition-colors",
+                active ? "bg-surface-2/70 shadow-[inset_0_-2px_0_var(--accent)]" : "hover:bg-surface-2/40",
+              )}
+            >
+              {body}
+            </button>
+          ) : (
+            <div key={t.key} className="flex flex-col gap-1 rounded-[14px] px-[18px] py-4">
+              {body}
+            </div>
+          );
+        })}
       </div>
-      <Card className={cx("overflow-x-auto transition-opacity", data.isPlaceholderData && "opacity-60")}>
-        {data.error && <Alert>{data.error.message}</Alert>}
-        {!data.data && (
-          <div className="p-4">
+      <div className="px-3 pt-3.5 pb-2">
+        {series.data ? (
+          <AreaChart
+            label={metric === "visitors" ? "Visitors" : "Pageviews"}
+            interval={series.data.interval === "hour" ? "hour" : "day"}
+            timezone={site?.timezone ?? "UTC"}
+            points={series.data.points.map((p) => ({ t: p.t, v: p[metric] }))}
+          />
+        ) : (
+          <div className="flex h-60 items-center justify-center">
             <Spinner />
           </div>
         )}
-        {data.data?.suppressed && <NotEnoughData />}
-        {data.data && !data.data.suppressed && (
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">{FILTER_DIMENSIONS[dim]}</th>
-                <th className="px-4 py-2 text-right font-medium">Visitors</th>
-                {comparing && <th className="px-4 py-2 text-right font-medium">Change</th>}
-                <th className="px-4 py-2 text-right font-medium">Sessions</th>
-                <th className="px-4 py-2 text-right font-medium">Pageviews</th>
-              </tr>
-            </thead>
-            <tbody className="tabular-nums">
-              {data.data.rows.map((r) => (
-                <tr key={r.value} className="border-b border-border last:border-0 hover:bg-surface-2">
-                  <td className="max-w-md truncate px-4 py-2">
-                    <button className="text-left hover:underline" onClick={() => addFilter(dim, r.value)} title="Filter by this value">
-                      {label(r.value)}
-                    </button>
-                  </td>
-                  <td className="px-4 py-2 text-right font-medium">{fmtInt(r.visitors)}</td>
-                  {comparing && (
-                    <td className="px-4 py-2 text-right">
-                      <Change row={r} />
-                    </td>
-                  )}
-                  <td className="px-4 py-2 text-right">{fmtInt(r.sessions)}</td>
-                  <td className="px-4 py-2 text-right">{fmtInt(r.pageviews)}</td>
-                </tr>
-              ))}
-              {data.data.other && (
-                <tr className="text-muted">
-                  <td className="px-4 py-2">
-                    Other · {data.data.other_groups} smaller {data.data.other_groups === 1 ? "group" : "groups"}
-                  </td>
-                  <td className="px-4 py-2 text-right">{fmtInt(data.data.other.visitors)}</td>
-                  {comparing && <td />}
-                  <td className="px-4 py-2 text-right">{fmtInt(data.data.other.sessions)}</td>
-                  <td className="px-4 py-2 text-right">{fmtInt(data.data.other.pageviews)}</td>
-                </tr>
-              )}
-              {data.data.rows.length === 0 && !data.data.other && (
-                <tr>
-                  <td colSpan={comparing ? 5 : 4} className="px-4 py-6 text-center text-muted">
-                    No data for this period.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        )}
-      </Card>
-      <p className="mt-3 text-xs text-muted">
-        Groups with fewer visitors than this site&rsquo;s minimum group size are combined into “Other”.
-        {compare && data.data?.compare?.available === false && ` ${data.data.compare.note}`}
-      </p>
-      <HourlyHeatmap siteId={siteId} />
+      </div>
+    </Card>
+  );
+}
+
+function TileBody({
+  label,
+  value,
+  current,
+  previous,
+}: {
+  label: ReactNode;
+  value: string | null | undefined;
+  current?: number | null;
+  previous?: number | null;
+}) {
+  let delta: number | null = null;
+  if (current != null && previous != null && previous > 0) delta = (current - previous) / previous;
+  return (
+    <>
+      <span className="text-[13px] text-muted">{label}</span>
+      <span className={cx("text-[26px] leading-tight font-semibold tracking-[-0.02em] tabular-nums", value === null && "text-muted")}>
+        {value === undefined ? <span className="inline-block h-7 w-16 animate-pulse rounded bg-border/60" /> : (value ?? "—")}
+      </span>
+      {delta !== null && Math.abs(delta) >= 0.005 ? (
+        <span className={cx("text-[12.5px] font-semibold tabular-nums", delta > 0 ? "text-good" : "text-danger")}>
+          {delta > 0 ? "+" : "−"}
+          {fmtPct(Math.abs(delta))}
+        </span>
+      ) : value === null ? (
+        <span className="text-xs text-muted">Not enough data</span>
+      ) : null}
     </>
   );
 }

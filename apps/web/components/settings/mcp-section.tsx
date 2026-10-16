@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card } from "@/components/ui";
+import { Button } from "@/components/ui";
+import { SettingsCard, codeBlock } from "@/components/settings/parts";
 import { API_URL } from "@/lib/api";
 
 const MCP_URL = `${API_URL}/api/v1/mcp`;
@@ -33,22 +34,17 @@ const CLIENTS: { name: string; snippet: string }[] = [
 export function MCPSection() {
   const [copied, setCopied] = useState(false);
   return (
-    <Card className="mt-6 p-6">
-      <h2 className="font-medium">AI assistants (MCP)</h2>
-      <p className="mt-1 text-sm text-muted">
-        Ask Claude, ChatGPT, Cursor or any MCP client about your traffic, sources,
-        pages, goals and revenue, compare periods and filter by anything. Add the
-        URL as a connector and sign in with OAuth (the connection covers the whole
-        workspace, and admins can let it change goals, funnels and segments), or
-        use an API key from above for read-only access to this site only.
-      </p>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <code className="rounded bg-surface-2 px-2 py-1 font-mono text-xs break-all">
+    <SettingsCard
+      title="AI assistants (MCP)"
+      description="Ask Claude, ChatGPT, Cursor or any MCP client about your traffic, sources, pages, goals and revenue, compare periods and filter by anything. Add the URL as a connector and sign in with OAuth (the connection covers the whole workspace, and admins can let it change goals, funnels and segments), or use an API key from above for read-only access to this site only."
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <code className="min-w-0 rounded-[10px] bg-surface-2 px-3 py-2 font-mono text-[12.5px] break-all">
           {MCP_URL}
         </code>
         <Button
           variant="secondary"
-          className="h-7"
+          className="h-9"
           onClick={() =>
             navigator.clipboard.writeText(MCP_URL).then(() => setCopied(true))
           }
@@ -57,19 +53,19 @@ export function MCPSection() {
         </Button>
       </div>
       {CLIENTS.map((c) => (
-        <details key={c.name} className="mt-4 text-sm">
-          <summary className="cursor-pointer text-muted hover:text-text">
+        <details key={c.name} className="text-sm">
+          <summary className="cursor-pointer font-medium text-muted hover:text-text">
             {c.name}
           </summary>
-          <pre className="mt-2 overflow-x-auto rounded-md bg-surface-2 p-3 text-xs leading-relaxed">
+          <pre className={`mt-2 ${codeBlock}`}>
             {c.snippet}
           </pre>
         </details>
       ))}
-      <p className="mt-4 text-xs text-muted">
+      <p className="text-xs text-muted">
         Try: “Which sources brought the most visitors this month?” or “How did
         signups change compared with last week?”
       </p>
-    </Card>
+    </SettingsCard>
   );
 }

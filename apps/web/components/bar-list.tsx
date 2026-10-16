@@ -94,14 +94,14 @@ function Bar({
     <>
       <span
         aria-hidden
-        className={cx("absolute inset-y-0.5 left-0 rounded-r", muted ? "bg-surface-2" : "bg-series-1/15")}
+        className={cx("absolute inset-y-[3px] left-0 rounded-[7px]", muted ? "bg-surface-2" : "bg-series-1-soft")}
         style={{ width: `${Math.max(width * 100, 1)}%` }}
       />
       <span className="relative min-w-0 flex-1 truncate">{label}</span>
       <span className="relative shrink-0 font-medium tabular-nums">{fmtInt(value)}</span>
     </>
   );
-  const cls = "relative flex w-full items-center gap-3 rounded px-2 py-1.5 text-left";
+  const cls = "relative flex min-h-9 w-full items-center gap-3 rounded-lg px-2.5 py-1.5 text-left";
   return (
     <li>
       {onClick ? (

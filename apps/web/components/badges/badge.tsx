@@ -82,7 +82,7 @@ export function BadgeMedal({
           fill="#fff"
           fontWeight="800"
           fontSize={label.length > 3 ? 13 : 16}
-          fontFamily="var(--font-geist-sans), system-ui, sans-serif"
+          fontFamily="var(--font-dm-sans), system-ui, sans-serif"
         >
           {label}
         </text>

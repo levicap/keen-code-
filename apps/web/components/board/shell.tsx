@@ -27,12 +27,12 @@ export function BoardShell<T extends string>({
   children: ReactNode;
 }) {
   return (
-    <Card className="rounded-3xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] sm:p-5">
+    <Card className="p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
           aria-label={label}
-          className="flex max-w-full overflow-x-auto rounded-xl border border-border bg-surface-2/60 p-1 [scrollbar-width:none] max-sm:w-full [&::-webkit-scrollbar]:hidden"
+          className="flex max-w-full gap-0.5 overflow-x-auto rounded-[10px] bg-surface-2 p-[3px] [scrollbar-width:none] max-sm:w-full [&::-webkit-scrollbar]:hidden"
         >
           {tabs.map((t) => (
             <button
@@ -44,8 +44,8 @@ export function BoardShell<T extends string>({
                 onSearch("");
               }}
               className={cx(
-                "shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors max-sm:flex-1 sm:px-3",
-                tab === t.id ? "bg-surface text-text shadow-sm ring-1 ring-border" : "text-muted hover:text-text",
+                "h-8 shrink-0 rounded-lg px-2.5 text-[13px] font-medium transition-colors max-sm:flex-1 sm:px-3",
+                tab === t.id ? "bg-surface text-text shadow-[0_1px_2px_rgba(0,0,0,0.08)]" : "text-muted hover:text-text",
               )}
             >
               {t.label}
@@ -70,7 +70,7 @@ export function BoardShell<T extends string>({
               value={search}
               onChange={(e) => onSearch(e.target.value)}
               placeholder={searchPlaceholder}
-              className="h-9 w-full rounded-xl border border-border bg-surface-2/60 pr-3 pl-9 text-sm outline-none placeholder:text-muted focus:border-accent sm:w-48"
+              className="h-9 w-full rounded-[10px] border border-border bg-surface pr-3 pl-9 text-[13.5px] outline-none placeholder:text-muted focus:border-accent sm:w-52"
             />
           </label>
         )}

@@ -48,8 +48,8 @@ const BADGES: { country: string; name: string; className: string }[] = [
 export function LandingGlobe() {
   const [ref, near] = useNearView<HTMLDivElement>();
   return (
-    <div ref={ref} className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-3xl border border-border/70 shadow-2xl">
-      <div className="h-[340px] sm:h-[460px] bg-[#0b0d1f]">
+    <div ref={ref} className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-[16px] border border-border">
+      <div className="h-[340px] bg-[#0b0d1f] sm:h-[460px]">
         {near ? (
           <Globe locations={SAMPLE} />
         ) : (
@@ -63,13 +63,13 @@ export function LandingGlobe() {
         return (
           <div
             key={b.country}
-            className={`pointer-events-none absolute z-20 ${b.className.includes("hidden") ? "" : "flex"} items-center gap-2.5 rounded-2xl border border-border bg-surface/90 px-3.5 py-2 text-text shadow-lg backdrop-blur-md ${b.className}`}
+            className={`pointer-events-none absolute z-20 ${b.className.includes("hidden") ? "" : "flex"} items-center gap-2.5 rounded-xl border border-border bg-surface/95 px-3 py-2 text-text shadow-[0_8px_24px_-8px_rgba(0,0,0,0.35)] backdrop-blur-md ${b.className}`}
           >
             <span aria-hidden className="text-lg">
               <Flag code={b.country} className="h-4 w-[21px]" />
             </span>
             <div className="text-left text-[11px] leading-tight">
-              <div className="font-bold">{b.name}</div>
+              <div className="font-semibold">{b.name}</div>
               <div className="font-medium text-muted">
                 <span className="font-bold text-accent">{((v / TOTAL) * 100).toFixed(1)}%</span> · {v} visitors now
               </div>

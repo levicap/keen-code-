@@ -38,10 +38,10 @@ export function Metric({
   const good = delta !== null && delta > 0 === upIsGood;
   const body = (
     <>
-      <div className="text-xs font-medium text-muted">{label}</div>
+      <div className="text-[13px] text-muted">{label}</div>
       <div
         className={cx(
-          "mt-1 text-2xl font-bold tracking-tight tabular-nums lg:text-[1.7rem]",
+          "mt-1 text-2xl font-semibold tracking-[-0.02em] tabular-nums lg:text-[26px]",
           (value === null || value === "—") && "text-muted",
         )}
       >
@@ -59,7 +59,7 @@ export function Metric({
         )}
       </div>
       {delta !== null && Math.abs(delta) >= 0.005 ? (
-        <div className={cx("mt-0.5 flex items-center text-xs font-medium", good ? "text-good" : "text-danger")}>
+        <div className={cx("mt-1 flex items-center text-[12.5px] font-semibold", good ? "text-good" : "text-danger")}>
           {fmtPct(Math.abs(delta))}
           <Arrow up={delta > 0} />
         </div>

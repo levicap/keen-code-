@@ -15,7 +15,7 @@ import { countryName, fmtInt, fmtMoney, useRevenue, useRevenueConnected, type Li
 
 function Chip({ icon, label, count }: { icon: ReactNode; label: string; count: number }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-surface-2/80 px-2 py-1 text-xs font-medium">
+    <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-surface-2 px-2 text-xs font-medium">
       {icon}
       {label}
       <span className="text-muted tabular-nums">({fmtInt(count)})</span>
@@ -26,7 +26,7 @@ function Chip({ icon, label, count }: { icon: ReactNode; label: string; count: n
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="w-20 shrink-0 text-xs text-muted">{label}</span>
+      <span className="w-[4.5rem] shrink-0 text-xs text-muted">{label}</span>
       {/* Scrolls sideways when there are many values, like a ticker. */}
       <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {children}
@@ -49,7 +49,7 @@ function FullscreenButton({ target }: { target: RefObject<HTMLElement | null> })
       aria-label={on ? "Exit full screen" : "Full screen"}
       title={on ? "Exit full screen" : "Full screen"}
       onClick={() => (on ? document.exitFullscreen() : target.current?.requestFullscreen())}
-      className="pointer-events-auto flex size-8 items-center justify-center rounded-lg border border-border bg-surface-2/60 text-muted hover:text-text"
+      className="pointer-events-auto flex size-9 items-center justify-center rounded-[10px] border border-border bg-surface text-muted hover:bg-surface-2 hover:text-text"
     >
       <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-4">
         <path d={on ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} />
@@ -89,9 +89,26 @@ export function LiveSummary({
   const none = <span className="text-xs text-muted">None right now</span>;
 
   return (
-    <div className={cx("w-[min(92vw,30rem)] p-4", className)}>
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 truncate text-base font-bold tracking-tight">{site?.name ?? "…"}</p>
+    <div
+      className={cx(
+        "w-[26rem] rounded-2xl border border-border bg-surface p-4 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.15)] sm:px-[18px]",
+        className,
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-[13px] text-muted">
+            Online now <span className="sr-only">on {site?.name ?? "your site"}</span>
+          </p>
+          <p className="mt-0.5 flex items-center gap-2.5 text-[40px] leading-[1.1] font-bold tracking-[-0.03em] tabular-nums" aria-live="polite">
+            {count !== undefined ? fmtInt(count) : "–"}
+            <span className="sr-only"> {count === 1 ? "visitor" : "visitors"} online</span>
+            <span aria-hidden className="relative flex size-2.5">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-60 motion-reduce:hidden" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-good" />
+            </span>
+          </p>
+        </div>
         <div className="flex shrink-0 items-center gap-2">
           {faces.length > 0 && (
             <span className="flex -space-x-2" aria-label={`${visits!.length} people online`}>
@@ -109,17 +126,17 @@ export function LiveSummary({
         </div>
       </div>
 
-      <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm" aria-live="polite">
-        <span className="relative mr-0.5 flex size-2">
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-good opacity-60 motion-reduce:hidden" />
-          <span className="relative inline-flex size-2 rounded-full bg-good" />
-        </span>
-        <span className="font-bold tabular-nums">{count !== undefined ? fmtInt(count) : "–"}</span>
-        <span className="text-muted">{count === 1 ? "visitor" : "visitors"} on</span>
-        <span className="font-semibold">{domain}</span>
+      <p className="mt-1.5 text-[13px] text-muted">
+        {count === 1 ? "visitor" : "visitors"} on <span className="font-semibold text-text">{domain}</span>
+        {byCountry.length > 0 && (
+          <>
+            {" "}
+            · in {fmtInt(byCountry.length)} {byCountry.length === 1 ? "country" : "countries"}
+          </>
+        )}
         {estimate !== null && revenue.data && (
-          <span className="text-muted" title="Visitors online × revenue per visitor over the last 30 days">
-            (est. value: <span className="font-semibold text-good">{fmtMoney(estimate, revenue.data.currency)}</span>)
+          <span className="block" title="Visitors online × revenue per visitor over the last 30 days">
+            Est. value: <span className="font-semibold text-good">{fmtMoney(estimate, revenue.data.currency)}</span>
           </span>
         )}
       </p>

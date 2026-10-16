@@ -17,12 +17,12 @@ function Feature({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col overflow-hidden rounded-3xl border border-border bg-surface-2/60 p-1.5 shadow-sm">
-      <div className="flex h-44 items-center justify-center overflow-hidden rounded-[1.1rem] border border-border/70 bg-surface">
+    <div className="flex flex-col overflow-hidden rounded-[20px] border border-border bg-surface p-1.5">
+      <div className="flex h-44 items-center justify-center overflow-hidden rounded-[14px] bg-surface-2/60">
         {children}
       </div>
       <div className="px-5 pt-5 pb-6">
-        <h3 className="text-base font-bold">{title}</h3>
+        <h3 className="text-base font-semibold">{title}</h3>
         <p className="mt-1.5 text-sm leading-relaxed text-muted">{body}</p>
       </div>
     </div>

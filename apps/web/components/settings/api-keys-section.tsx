@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Card, Field, Input } from "@/components/ui";
+import { Alert, Button, Field, Input } from "@/components/ui";
+import { SettingsCard, codeBlock } from "@/components/settings/parts";
 import { COLLECTOR_URL, api } from "@/lib/api";
 import { useSubmit } from "@/lib/forms";
 import { fmtDateTime, useAPIKeys, type APIKey } from "@/lib/lifecycle";
@@ -24,53 +25,50 @@ export function APIKeysSection({ siteId, canManage }: { siteId: string; canManag
   -d '{"name": "trial_started", "ref": "<keen.ref() from the browser>", "props": {"plan": "pro"}}'`;
 
   return (
-    <Card className="p-6">
-      <h2 className="font-medium">Server-side events</h2>
-      <p className="mt-1 text-sm text-muted">
-        Send conversions that happen on your backend, such as a completed signup. Pass the <code>ref</code> token from{" "}
-        <code>keen.ref()</code> in the browser: the event joins that visit, so it’s attributed to the visit’s source. No IP
-        address or other visitor data is sent.
-      </p>
+    <SettingsCard
+      title="Server-side events"
+      description={
+        <>
+          Send conversions that happen on your backend, such as a completed signup. Pass the <code className="font-mono text-[12.5px]">ref</code> token from{" "}
+          <code className="font-mono text-[12.5px]">keen.ref()</code> in the browser: the event joins that visit, so it’s attributed to the visit’s source. No IP
+          address or other visitor data is sent.
+        </>
+      }
+    >
       {!canManage ? (
-        <p className="mt-4 text-sm text-muted">Only admins can manage API keys.</p>
+        <p className="text-sm text-muted">Only admins can manage API keys.</p>
       ) : (
         <>
           {secret && (
-            <div className="mt-4">
-              <Alert kind="success">
-                <p className="font-medium">Copy this key now. It won’t be shown again.</p>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <code className="rounded bg-surface px-2 py-1 font-mono text-xs break-all">{secret}</code>
-                  <Button
-                    variant="secondary"
-                    className="h-7"
+            <div className="rounded-xl bg-warning-soft px-3.5 py-3 text-[13.5px]">
+              <p className="font-semibold">Copy this key now. It won’t be shown again.</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <code className="rounded-lg bg-surface px-2 py-1 font-mono text-xs break-all">{secret}</code>
+                <Button
+                  variant="secondary"
+                  className="h-8"
                     onClick={() => navigator.clipboard.writeText(secret).then(() => setCopied(true))}
                   >
-                    {copied ? "Copied" : "Copy"}
-                  </Button>
-                </div>
-              </Alert>
+                  {copied ? "Copied" : "Copy"}
+                </Button>
+              </div>
             </div>
           )}
-          {revoke.error && (
-            <div className="mt-3">
-              <Alert>{revoke.error}</Alert>
-            </div>
-          )}
-          <ul className="mt-4 divide-y divide-border rounded-md border border-border">
-            {keys.data?.length === 0 && <li className="px-3 py-2 text-sm text-muted">No API keys.</li>}
+          {revoke.error && <Alert>{revoke.error}</Alert>}
+          <ul className="divide-y divide-border/60 rounded-xl border border-border">
+            {keys.data?.length === 0 && <li className="px-3.5 py-3 text-sm text-muted">No API keys.</li>}
             {keys.data?.map((k: APIKey) => (
-              <li key={k.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-sm">
+              <li key={k.id} className="flex min-h-12 flex-wrap items-center justify-between gap-3 px-3.5 py-2 text-sm">
                 <span className="min-w-0">
-                  <span className="font-medium">{k.name}</span> <span className="font-mono text-xs text-muted">{k.prefix}…</span>
+                  <span className="font-semibold">{k.name}</span> <span className="font-mono text-xs text-muted">{k.prefix}…</span>
                   <span className="block text-xs text-muted">
                     Created {fmtDateTime(k.created_at)} ·{" "}
                     {k.last_used_at ? `last used ${fmtDateTime(k.last_used_at)}` : "never used"}
                   </span>
                 </span>
                 <Button
-                  variant="ghost"
-                  className="h-7 text-danger"
+                  variant="secondary"
+                  className="h-8 text-danger!"
                   onClick={() =>
                     revoke.run(async () => {
                       await api("DELETE", `/api/v1/sites/${siteId}/api-keys/${k.id}`);
@@ -84,7 +82,7 @@ export function APIKeysSection({ siteId, canManage }: { siteId: string; canManag
             ))}
           </ul>
           <form
-            className="mt-4 flex flex-wrap items-end gap-3"
+            className="flex flex-wrap items-end gap-3"
             onSubmit={(e) => {
               e.preventDefault();
               create.run(async () => {
@@ -96,29 +94,25 @@ export function APIKeysSection({ siteId, canManage }: { siteId: string; canManag
               });
             }}
           >
-            <div className="w-64">
+            <div className="w-full sm:w-64">
               <Field label="Key name" htmlFor="key-name" error={create.fields.name}>
                 <Input id="key-name" placeholder="Backend" value={name} onChange={(e) => setName(e.target.value)} />
               </Field>
             </div>
-            <Button type="submit" variant="secondary" loading={create.pending} disabled={!name.trim()}>
+            <Button type="submit" loading={create.pending} disabled={!name.trim()} className="h-11">
               Create key
             </Button>
           </form>
-          {create.error && (
-            <div className="mt-3">
-              <Alert>{create.error}</Alert>
-            </div>
-          )}
-          <details className="mt-4 text-sm">
-            <summary className="cursor-pointer text-muted hover:text-text">Example request</summary>
-            <pre className="mt-2 overflow-x-auto rounded-md bg-surface-2 p-3 text-xs leading-relaxed">{example}</pre>
+          {create.error && <Alert>{create.error}</Alert>}
+          <details className="text-sm">
+            <summary className="cursor-pointer font-medium text-muted hover:text-text">Example request</summary>
+            <pre className={`mt-2 ${codeBlock}`}>{example}</pre>
             <p className="mt-2 text-xs text-muted">
               Keep keys on your server. Requests carrying a browser <code>Origin</code> header are rejected.
             </p>
           </details>
         </>
       )}
-    </Card>
+    </SettingsCard>
   );
 }

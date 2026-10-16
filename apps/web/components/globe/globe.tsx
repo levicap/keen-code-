@@ -133,8 +133,11 @@ export default function Globe({
   locations,
   onReady,
   onSelect,
+  backdrop = "theme",
 }: {
   locations: GlobeLocation[];
+  /** "night": transparent, always-dark surroundings, for a globe set on a dark card. */
+  backdrop?: "theme" | "night";
   onReady?: (h: GlobeHandle, centroids: Centroids) => void;
   /** Called when a marker is clicked. */
   onSelect?: (l: GlobeLocation, label: string) => void;
@@ -391,18 +394,27 @@ export default function Globe({
     return () => cancelAnimationFrame(frame);
   }, [loaded, reducedMotion]);
 
+  const night = backdrop === "night";
   return (
-    <div className="relative h-full w-full overflow-hidden" style={{ background: spaceBackground(theme) }}>
-      <Stars dark={dark} />
+    <div className="relative h-full w-full overflow-hidden" style={{ background: night ? "transparent" : spaceBackground(theme) }}>
+      <Stars dark={dark || night} />
       {/* Soft halo behind the Earth. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[min(92%,780px)] -translate-x-1/2 -translate-y-1/2 rounded-full"
-        style={{
-          background: dark
-            ? "radial-gradient(circle, rgba(79,92,255,0.28) 0%, rgba(56,189,248,0.10) 38%, transparent 68%)"
-            : "radial-gradient(circle, rgba(80,72,229,0.16) 0%, rgba(125,211,252,0.10) 40%, transparent 68%)",
-        }}
+        className={
+          night
+            ? "pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[min(80%,640px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#5048E5] opacity-40 blur-[50px]"
+            : "pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[min(92%,780px)] -translate-x-1/2 -translate-y-1/2 rounded-full"
+        }
+        style={
+          night
+            ? undefined
+            : {
+                background: dark
+                  ? "radial-gradient(circle, rgba(79,92,255,0.28) 0%, rgba(56,189,248,0.10) 38%, transparent 68%)"
+                  : "radial-gradient(circle, rgba(80,72,229,0.16) 0%, rgba(125,211,252,0.10) 40%, transparent 68%)",
+              }
+        }
       />
       {/* MapLibre adds position:relative to its container, so size it explicitly
           rather than with absolute positioning. */}
@@ -412,14 +424,14 @@ export default function Globe({
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
-          background: dark
+          background: dark || night
             ? "radial-gradient(ellipse at center, transparent 55%, rgba(2,3,10,0.65) 100%)"
             : "radial-gradient(ellipse at center, transparent 60%, rgba(224,228,255,0.6) 100%)",
         }}
       />
       {tooltip && (
         <div
-          className="pointer-events-none absolute z-10 min-w-36 -translate-x-1/2 -translate-y-full rounded-xl border border-white/15 bg-surface/80 px-3 py-2 text-xs shadow-xl backdrop-blur-md"
+          className="pointer-events-none absolute z-10 min-w-36 -translate-x-1/2 -translate-y-full rounded-xl border border-border bg-surface px-3 py-2 text-xs shadow-[0_8px_24px_-12px_rgba(0,0,0,0.25)]"
           style={{ left: tooltip.x, top: tooltip.y - 16 }}
         >
           <div className="flex items-center gap-2 font-semibold">
