@@ -42,14 +42,13 @@ func (q Query) revenueSource(currency string, allTime bool, attrCols ...string) 
 		colSet[c] = true
 	}
 	var filters []string
-	for dim, v := range q.Filters {
-		col, ok := AttributionDims[dim]
+	for i, f := range q.Filters {
+		col, ok := AttributionDims[f.Dim]
 		if !ok {
 			continue
 		}
 		colSet[col] = true
-		filters = append(filters, fmt.Sprintf("a.%s = {f_%s:String}", col, dim))
-		p["f_"+dim] = v
+		filters = append(filters, opCond("a."+col, f.Op, f.Values, fmt.Sprintf("f%d", i), p))
 	}
 	cols := make([]string, 0, len(colSet))
 	for c := range colSet {

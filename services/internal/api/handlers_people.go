@@ -2,7 +2,6 @@ package api
 
 import (
 	"net/http"
-	"time"
 
 	"keen/internal/analytics"
 	"keen/internal/auth"
@@ -42,7 +41,7 @@ func (a *API) peopleQuery(w http.ResponseWriter, r *http.Request, sc tenant.Scop
 		httpx.JSON(w, http.StatusOK, map[string]any{"enabled": false})
 		return q, "", false, nil
 	}
-	q, _, err = parseQuery(r, site, time.Now())
+	q, _, err = a.querySite(r, sc, site)
 	return q, site.Currency, err == nil, err
 }
 

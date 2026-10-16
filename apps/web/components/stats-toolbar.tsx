@@ -1,7 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { DIMENSIONS, PERIODS, countryName, useStatsParams, type Dimension } from "@/lib/stats";
+import { useParams, usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { FilterControls } from "@/components/filter-bar";
+import { PERIODS, useStatsParams } from "@/lib/stats";
 
 // Section titles, keyed by the last path segment of a site page.
 const TITLES: Record<string, string> = {
@@ -16,21 +18,21 @@ const TITLES: Record<string, string> = {
 // StatsToolbar is the header row of a stats page: the section title, then the
 // date range and active dimension filters. Everything below re-renders for
 // this slice.
-export function StatsToolbar({ title }: { title?: string }) {
-  const { period, filters, setPeriod, removeFilter } = useStatsParams();
+export function StatsToolbar({ title, siteId, compare = false }: { title?: string; siteId?: string; compare?: boolean }) {
+  const { period, setPeriod } = useStatsParams();
+  const params = useParams<{ siteId?: string; token?: string }>();
   const section = usePathname().split("/").pop() ?? "";
+  const id = siteId ?? params.siteId ?? params.token ?? "";
+  const shared = !params.siteId && !!params.token; // a public dashboard
   return (
     <ToolbarView
       title={title ?? TITLES[section]}
       period={period}
       periods={PERIODS}
       onPeriod={setPeriod}
-      filters={(Object.entries(filters) as [Dimension, string][]).map(([dim, value]) => ({
-        dim,
-        label: DIMENSIONS[dim],
-        value: dim === "country" ? countryName(value) : value || "(none)",
-      }))}
-      onRemove={removeFilter}
+      filters={[]}
+      onRemove={() => {}}
+      controls={<FilterControls siteId={id} shared={shared} compare={compare} />}
     />
   );
 }
@@ -44,13 +46,15 @@ export function ToolbarView<P extends string>({
   onPeriod,
   filters,
   onRemove,
+  controls,
 }: {
   title?: string;
   period: P;
   periods: readonly { value: P; label: string }[];
   onPeriod: (p: P) => void;
-  filters: { dim: Dimension; label: string; value: string }[];
-  onRemove: (dim: Dimension) => void;
+  filters: { dim: string; label: string; value: string }[];
+  onRemove: (dim: string) => void;
+  controls?: ReactNode; // the live dashboard's filter, segment and comparison controls
 }) {
   return (
     <div className="mb-6 flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
@@ -69,6 +73,7 @@ export function ToolbarView<P extends string>({
             </button>
           </span>
         ))}
+        {controls}
         <label className="relative inline-flex h-8 items-center rounded-xl border border-border bg-surface pl-3 text-xs font-medium shadow-sm">
           <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-3.5 text-muted">
             <path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" strokeLinecap="round" />

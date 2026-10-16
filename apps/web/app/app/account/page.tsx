@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { ConnectedApps } from "@/components/settings/connected-apps";
 import { Alert, Button, Card, Field, Input, PageHeader } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useSubmit } from "@/lib/forms";
@@ -39,6 +40,7 @@ export default function AccountPage() {
           </Button>
         }
       />
+      <ConnectedApps />
       <Card className="p-6">
         <h2 className="font-medium">Delete account</h2>
         <div className="mt-1 max-w-2xl text-sm text-muted">

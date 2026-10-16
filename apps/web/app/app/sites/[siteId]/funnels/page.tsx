@@ -2,7 +2,6 @@
 
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { FilterPicker } from "@/components/conversions/filter-picker";
 import { CreateFunnel, FunnelView, windowLabel } from "@/components/conversions/funnel-view";
 import { JourneysView } from "@/components/conversions/journeys-view";
 import { StatsToolbar } from "@/components/stats-toolbar";
@@ -52,7 +51,6 @@ function Conversions() {
             </button>
           ))}
         </div>
-        <FilterPicker siteId={siteId} />
       </div>
       {tab === "funnels" ? (
         <Funnels

@@ -225,7 +225,7 @@ func (a *API) revenueQuery(r *http.Request, sc tenant.Scope) (analytics.Query, s
 	if err != nil {
 		return analytics.Query{}, "", err
 	}
-	q, _, err := parseQuery(r, site, time.Now())
+	q, _, err := a.querySite(r, sc, site)
 	return q, site.Currency, err
 }
 

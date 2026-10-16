@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { fmtCompact, fmtInt, fmtMoney, fmtMoneyTick } from "@/lib/stats";
+import { fmtCompact, fmtInt, fmtMoney, fmtMoneyTick, type Interval } from "@/lib/stats";
 
 type Point = { t: number; v: number | null };
 type XY = { x: number; y: number };
@@ -27,12 +27,15 @@ function niceStep(rough: number): number {
   return [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= rough) ?? rough;
 }
 
-function formatT(t: number, interval: "hour" | "day", tz: string, long = false) {
+function formatT(t: number, interval: Interval, tz: string, long = false) {
   const opts: Intl.DateTimeFormatOptions =
     interval === "hour"
       ? { hour: "numeric", timeZone: tz, ...(long ? { weekday: "short", day: "numeric", month: "short" } : {}) }
-      : { day: "numeric", month: "short", timeZone: tz, ...(long ? { weekday: "short", year: "numeric" } : {}) };
-  return new Intl.DateTimeFormat("en", opts).format(new Date(t * 1000));
+      : interval === "month"
+        ? { month: "short", year: long ? "numeric" : "2-digit", timeZone: tz }
+        : { day: "numeric", month: "short", timeZone: tz, ...(long ? { weekday: "short", year: "numeric" } : {}) };
+  const s = new Intl.DateTimeFormat("en", opts).format(new Date(t * 1000));
+  return interval === "week" && long ? `Week of ${s}` : s;
 }
 
 // monotonePath draws a smooth curve through the points without overshooting
@@ -72,17 +75,22 @@ export function monotonePath(p: XY[]): string {
 // TrafficRevenueChart shows unique visitors as a smooth area and, when revenue
 // is available, revenue as bars behind it. The two measures have separate,
 // labelled scales: visitors on the left axis, revenue (in currency) on the right.
+// A comparison period's visitors, aligned bucket by bucket, are a dashed line.
 export function TrafficRevenueChart({
   visitors,
   revenue,
+  compare = null,
+  compareLabel = "Previous period",
   currency,
   interval,
   timezone,
 }: {
   visitors: Point[];
   revenue: Point[] | null; // null: visitors only
+  compare?: Point[] | null;
+  compareLabel?: string;
   currency: string;
-  interval: "hour" | "day";
+  interval: Interval;
   timezone: string;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -109,7 +117,8 @@ export function TrafficRevenueChart({
   const n = visitors.length;
   const x = (i: number) => PAD.left + (n <= 1 ? innerW / 2 : (i / (n - 1)) * innerW);
 
-  const vTicks = niceTicks(Math.max(0, ...visitors.map((p) => p.v ?? 0)));
+  const cmp = compare ? visitors.map((_, i) => compare[i]?.v ?? null) : null;
+  const vTicks = niceTicks(Math.max(0, ...visitors.map((p) => p.v ?? 0), ...(cmp ?? []).map((v) => v ?? 0)));
   const vTop = vTicks[vTicks.length - 1] || 1;
   const vy = (v: number) => PAD.top + PLOT_H - (v / vTop) * PLOT_H;
 
@@ -135,6 +144,20 @@ export function TrafficRevenueChart({
     if (cur.length) segs.push(cur);
     return segs;
   }, [visitors]);
+  // The comparison line, with the same gaps for hidden points.
+  const cmpSegments = useMemo(() => {
+    const segs: { i: number; v: number }[][] = [];
+    let cur: { i: number; v: number }[] = [];
+    (cmp ?? []).forEach((v, i) => {
+      if (v === null) {
+        if (cur.length) segs.push(cur);
+        cur = [];
+      } else cur.push({ i, v });
+    });
+    if (cur.length) segs.push(cur);
+    return segs;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compare, visitors.length]);
 
   const labelEvery = Math.max(1, Math.ceil(n / Math.floor(innerW / 80)));
   const axisInterval = interval === "hour" && n > 48 ? "day" : interval;
@@ -222,6 +245,21 @@ export function TrafficRevenueChart({
           </g>
         )}
 
+        {cmpSegments.map((seg, si) =>
+          seg.length < 2 ? null : (
+            <path
+              key={`c${si}`}
+              d={monotonePath(seg.map((p) => ({ x: x(p.i), y: vy(p.v) })))}
+              fill="none"
+              stroke="var(--series-1)"
+              strokeOpacity={0.55}
+              strokeWidth={1.75}
+              strokeDasharray="5 5"
+              strokeLinecap="round"
+            />
+          ),
+        )}
+
         {segments.map((seg, si) => {
           if (seg.length === 1) {
             return <circle key={si} cx={x(seg[0].i)} cy={vy(seg[0].v)} r={3.5} fill="var(--series-1)" />;
@@ -292,6 +330,23 @@ export function TrafficRevenueChart({
             </span>
             <span className="text-sm font-semibold tabular-nums">{a.v === null ? "Not enough data" : fmtInt(a.v)}</span>
           </div>
+          {cmp && (
+            <div className="mt-1 flex items-center justify-between gap-6">
+              <span className="flex items-center gap-2">
+                <span aria-hidden className="inline-block w-3 border-t-2 border-dashed border-series-1/60" />
+                {compareLabel}
+              </span>
+              <span className="text-sm font-semibold tabular-nums">
+                {cmp[active] === null ? "Not enough data" : fmtInt(cmp[active])}
+                {cmp[active] !== null && a.v !== null && cmp[active]! > 0 && (
+                  <span className={a.v >= cmp[active]! ? "ml-1.5 text-good" : "ml-1.5 text-danger"}>
+                    {a.v >= cmp[active]! ? "+" : "−"}
+                    {Math.round((Math.abs(a.v - cmp[active]!) / cmp[active]!) * 100)}%
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
           {rev && (
             <div className="mt-1 flex items-center justify-between gap-6">
               <span className="flex items-center gap-2">
@@ -312,8 +367,9 @@ export function TrafficRevenueChart({
           <table className="w-full text-left">
             <thead>
               <tr>
-                <th className="py-1 font-medium">{interval === "hour" ? "Hour" : "Day"}</th>
+                <th className="py-1 font-medium">{{ hour: "Hour", day: "Day", week: "Week", month: "Month" }[interval]}</th>
                 <th className="py-1 text-right font-medium">Visitors</th>
+                {cmp && <th className="py-1 text-right font-medium">{compareLabel}</th>}
                 {rev && <th className="py-1 text-right font-medium">Revenue</th>}
               </tr>
             </thead>
@@ -322,6 +378,7 @@ export function TrafficRevenueChart({
                 <tr key={p.t} className="border-t border-border">
                   <td className="py-1">{formatT(p.t, interval, timezone, true)}</td>
                   <td className="py-1 text-right text-text">{p.v === null ? "Not enough data" : fmtInt(p.v)}</td>
+                  {cmp && <td className="py-1 text-right text-text">{cmp[i] === null ? "Not enough data" : fmtInt(cmp[i]!)}</td>}
                   {rev && <td className="py-1 text-right text-text">{rev[i] === null ? "Not enough data" : money(rev[i])}</td>}
                 </tr>
               ))}

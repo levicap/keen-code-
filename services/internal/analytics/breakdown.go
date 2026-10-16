@@ -3,6 +3,7 @@ package analytics
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"keen/internal/ch"
 	"keen/internal/privacy"
@@ -26,22 +27,85 @@ func mergeRow(dst *Row, src Row) {
 	dst.Pageviews += src.Pageviews
 }
 
-// Breakdown groups the period's traffic by one dimension.
+// Breakdown groups the period's traffic by one dimension (see BreakdownDims).
 func (e *Engine) Breakdown(ctx context.Context, sc tenant.Scope, q Query, dim string, limit int) (privacy.Safe[privacy.BreakdownResult[Row]], error) {
-	col, ok := Dimensions[dim]
-	if !ok {
+	if !IsBreakdownDim(dim) {
 		return privacy.Safe[privacy.BreakdownResult[Row]]{}, fmt.Errorf("unknown dimension %q", dim)
 	}
-	where, p := q.where()
 	var rows []Row
-	if err := ch.For(e.conn, sc).Select(ctx, &rows, fmt.Sprintf(`
-		SELECT %s AS value, uniq(visitor_id) AS visitors, uniq(session_id) AS sessions,
-		       countIf(name = 'pageview') AS pageviews
-		FROM events WHERE %s
-		GROUP BY value ORDER BY visitors DESC, value LIMIT %d`, col, where, maxGroups), p); err != nil {
+	var err error
+	s := ch.For(e.conn, sc)
+	col, isCol := Dimensions[dim]
+	if aggWhere, p, ok := q.aggWhere(); ok && isCol && !q.Filtered() {
+		// Older than the raw events: from the hourly aggregates.
+		p["bdim"] = dim
+		err = s.Select(ctx, &rows, fmt.Sprintf(`
+			SELECT value, uniqMerge(visitors) AS visitors, uniqMerge(sessions) AS sessions,
+			       toUInt64(sum(pageviews)) AS pageviews
+			FROM stats_hourly WHERE %s
+			GROUP BY value ORDER BY visitors DESC, value LIMIT %d`,
+			strings.Replace(aggWhere, "dim = ''", "dim = {bdim:String}", 1), maxGroups), p)
+	} else if dim == "entry_page" || dim == "exit_page" {
+		// A visit property: one row per visit, then grouped.
+		agg := "argMin(pathname, ts)"
+		if dim == "exit_page" {
+			agg = "argMax(pathname, ts)"
+		}
+		where, p := q.where()
+		err = s.Select(ctx, &rows, fmt.Sprintf(`
+			SELECT value, uniq(visitor) AS visitors, count() AS sessions, toUInt64(sum(pv)) AS pageviews FROM (
+				SELECT session_id, any(visitor_id) AS visitor, %s AS value, countIf(name = 'pageview') AS pv
+				FROM events WHERE %s AND name = 'pageview'
+				GROUP BY session_id
+			)
+			GROUP BY value ORDER BY visitors DESC, value LIMIT %d`, agg, where, maxGroups), p)
+	} else {
+		if !isCol {
+			col = fmt.Sprintf(timeDims[dim], q.tzLiteral())
+		}
+		where, p := q.where()
+		err = s.Select(ctx, &rows, fmt.Sprintf(`
+			SELECT %s AS value, uniq(visitor_id) AS visitors, uniq(session_id) AS sessions,
+			       countIf(name = 'pageview') AS pageviews
+			FROM events WHERE %s
+			GROUP BY value ORDER BY visitors DESC, value LIMIT %d`, col, where, maxGroups), p)
+	}
+	if err != nil {
 		return privacy.Safe[privacy.BreakdownResult[Row]]{}, err
 	}
 	return suppressRows(rows, q.K, limit, func(r Row) uint64 { return r.Visitors }, mergeRow, func() Row { return Row{} }), nil
+}
+
+// CompareRow is a breakdown row with the same value's numbers in the
+// comparison period; Previous is nil when the value was hidden (under the
+// minimum group size) or absent there.
+type CompareRow struct {
+	Row
+	Previous *Row `json:"previous"`
+}
+
+// CompareBreakdowns joins a breakdown with the same breakdown over the
+// comparison period. Both have been suppressed on their own, so only values
+// visible in both periods are compared.
+func CompareBreakdowns(cur, prev privacy.Safe[privacy.BreakdownResult[Row]]) privacy.Safe[privacy.BreakdownResult[CompareRow]] {
+	return privacy.Join(cur, prev, func(c, p privacy.BreakdownResult[Row]) privacy.BreakdownResult[CompareRow] {
+		byValue := make(map[string]Row, len(p.Rows))
+		for _, r := range p.Rows {
+			byValue[r.Value] = r
+		}
+		out := privacy.BreakdownResult[CompareRow]{Rows: make([]CompareRow, 0, len(c.Rows)), OtherGroups: c.OtherGroups, Suppressed: c.Suppressed}
+		for _, r := range c.Rows {
+			cr := CompareRow{Row: r}
+			if pr, ok := byValue[r.Value]; ok {
+				cr.Previous = &pr
+			}
+			out.Rows = append(out.Rows, cr)
+		}
+		if c.Other != nil {
+			out.Other = &CompareRow{Row: *c.Other}
+		}
+		return out
+	})
 }
 
 // suppressRows applies the threshold, then folds rows beyond limit into Other.

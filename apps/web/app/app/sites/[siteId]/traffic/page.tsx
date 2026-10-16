@@ -6,10 +6,15 @@ import { NotEnoughData } from "@/components/bar-list";
 import { DimIcon, ICON_DIMS, type IconDim } from "@/components/dim-icon";
 import { StatsToolbar } from "@/components/stats-toolbar";
 import { Alert, Card, Spinner, cx } from "@/components/ui";
-import { countryName, DIMENSIONS, fmtInt, useBreakdown, useStatsParams, type Dimension } from "@/lib/stats";
+import { HourlyHeatmap } from "@/components/hourly-heatmap";
+import { countryName, FILTER_DIMENSIONS, fmtInt, fmtPct, useBreakdown, useStatsParams, WEEKDAYS, type FilterDim, type Row } from "@/lib/stats";
 import { Flag } from "@/components/flag";
 
-const TRAFFIC_DIMS: Dimension[] = ["source", "medium", "campaign", "referrer", "landing_page", "country", "region", "device", "browser", "os"];
+type TrafficDim = Exclude<FilterDim, "event" | "goal">;
+const TRAFFIC_DIMS: TrafficDim[] = [
+  "source", "medium", "campaign", "referrer", "landing_page", "entry_page", "exit_page",
+  "country", "region", "device", "browser", "os", "hour_of_day", "weekday",
+];
 
 export default function TrafficPage() {
   return (
@@ -24,11 +29,12 @@ function Traffic() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const dim = (TRAFFIC_DIMS.includes(params.get("dim") as Dimension) ? params.get("dim") : "source") as Dimension;
-  const { query, addFilter } = useStatsParams();
+  const dim = (TRAFFIC_DIMS.includes(params.get("dim") as TrafficDim) ? params.get("dim") : "source") as TrafficDim;
+  const { query, addFilter, compare } = useStatsParams();
   const data = useBreakdown(siteId, dim, query, 100);
 
-  const setDim = (d: Dimension) => {
+  const comparing = !!compare && data.data?.compare?.available !== false;
+  const setDim = (d: TrafficDim) => {
     const next = new URLSearchParams(params.toString());
     next.set("dim", d);
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
@@ -41,6 +47,10 @@ function Traffic() {
         </span>
         {countryName(v)}
       </>
+    ) : dim === "weekday" ? (
+      WEEKDAYS[Number(v) - 1] ?? v
+    ) : dim === "hour_of_day" ? (
+      `${v.padStart(2, "0")}:00–${v.padStart(2, "0")}:59`
     ) : ICON_DIMS.has(dim) ? (
       <span className="inline-flex items-center gap-2">
         <DimIcon dim={dim as IconDim} value={v} />
@@ -52,7 +62,7 @@ function Traffic() {
 
   return (
     <>
-      <StatsToolbar />
+      <StatsToolbar compare />
       <div role="tablist" aria-label="Group traffic by" className="mb-4 flex flex-wrap gap-1.5">
         {TRAFFIC_DIMS.map((d) => (
           <button
@@ -65,7 +75,7 @@ function Traffic() {
               d === dim ? "border-accent bg-accent-soft font-medium" : "border-border text-muted hover:text-text",
             )}
           >
-            {DIMENSIONS[d]}
+            {FILTER_DIMENSIONS[d]}
           </button>
         ))}
       </div>
@@ -81,8 +91,9 @@ function Traffic() {
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted">
               <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">{DIMENSIONS[dim]}</th>
+                <th className="px-4 py-2 font-medium">{FILTER_DIMENSIONS[dim]}</th>
                 <th className="px-4 py-2 text-right font-medium">Visitors</th>
+                {comparing && <th className="px-4 py-2 text-right font-medium">Change</th>}
                 <th className="px-4 py-2 text-right font-medium">Sessions</th>
                 <th className="px-4 py-2 text-right font-medium">Pageviews</th>
               </tr>
@@ -96,6 +107,11 @@ function Traffic() {
                     </button>
                   </td>
                   <td className="px-4 py-2 text-right font-medium">{fmtInt(r.visitors)}</td>
+                  {comparing && (
+                    <td className="px-4 py-2 text-right">
+                      <Change row={r} />
+                    </td>
+                  )}
                   <td className="px-4 py-2 text-right">{fmtInt(r.sessions)}</td>
                   <td className="px-4 py-2 text-right">{fmtInt(r.pageviews)}</td>
                 </tr>
@@ -106,13 +122,14 @@ function Traffic() {
                     Other · {data.data.other_groups} smaller {data.data.other_groups === 1 ? "group" : "groups"}
                   </td>
                   <td className="px-4 py-2 text-right">{fmtInt(data.data.other.visitors)}</td>
+                  {comparing && <td />}
                   <td className="px-4 py-2 text-right">{fmtInt(data.data.other.sessions)}</td>
                   <td className="px-4 py-2 text-right">{fmtInt(data.data.other.pageviews)}</td>
                 </tr>
               )}
               {data.data.rows.length === 0 && !data.data.other && (
                 <tr>
-                  <td colSpan={4} className="px-4 py-6 text-center text-muted">
+                  <td colSpan={comparing ? 5 : 4} className="px-4 py-6 text-center text-muted">
                     No data for this period.
                   </td>
                 </tr>
@@ -123,7 +140,23 @@ function Traffic() {
       </Card>
       <p className="mt-3 text-xs text-muted">
         Groups with fewer visitors than this site&rsquo;s minimum group size are combined into “Other”.
+        {compare && data.data?.compare?.available === false && ` ${data.data.compare.note}`}
       </p>
+      <HourlyHeatmap siteId={siteId} />
     </>
+  );
+}
+
+// Change is a row's visitors against the comparison period.
+function Change({ row }: { row: Row }) {
+  const prev = row.previous;
+  if (!prev) return <span className="text-xs text-muted" title="New, or too few visitors to compare">new</span>;
+  if (prev.visitors === 0) return <span className="text-xs text-muted">—</span>;
+  const d = (row.visitors - prev.visitors) / prev.visitors;
+  return (
+    <span className={cx("text-xs font-medium tabular-nums", d >= 0 ? "text-good" : "text-danger")} title={`${fmtInt(prev.visitors)} before`}>
+      {d >= 0 ? "+" : "−"}
+      {fmtPct(Math.abs(d))}
+    </span>
   );
 }

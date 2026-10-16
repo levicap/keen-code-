@@ -54,6 +54,10 @@ var errCSRF = httpx.NewError(http.StatusForbidden, "csrf", "Request blocked by C
 //   - if a session cookie is used, X-CSRF-Token must match the token bound to it.
 func (a *API) withSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if bearerPath(r.URL.Path) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		unsafe := isUnsafe(r.Method)
 		if unsafe {
 			if origin := r.Header.Get("Origin"); origin != "" && origin != a.cfg.AppOrigin {

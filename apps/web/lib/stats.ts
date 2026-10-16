@@ -15,6 +15,21 @@ export const PERIODS: { value: Period; label: string }[] = [
   { value: "12m", label: "Last 12 months" },
 ];
 
+export type Interval = "hour" | "day" | "week" | "month";
+export const INTERVALS: { value: Interval; label: string }[] = [
+  { value: "hour", label: "Hourly" },
+  { value: "day", label: "Daily" },
+  { value: "week", label: "Weekly" },
+  { value: "month", label: "Monthly" },
+];
+
+export type CompareMode = "" | "previous" | "year";
+export const COMPARE_MODES: { value: CompareMode; label: string }[] = [
+  { value: "", label: "No comparison" },
+  { value: "previous", label: "vs previous period" },
+  { value: "year", label: "vs last year" },
+];
+
 export const DIMENSIONS = {
   source: "Source",
   medium: "Medium",
@@ -30,6 +45,62 @@ export const DIMENSIONS = {
 } as const;
 export type Dimension = keyof typeof DIMENSIONS;
 
+// Filters can also use derived and visit dimensions (see the API's
+// analytics.FilterDims): the hour and weekday of each event, the visit's
+// entry and exit pages, a custom event it sent, or a goal it reached.
+export const FILTER_DIMENSIONS = {
+  ...DIMENSIONS,
+  entry_page: "Entry page",
+  exit_page: "Exit page",
+  event: "Custom event",
+  goal: "Goal",
+  hour_of_day: "Hour of day",
+  weekday: "Weekday",
+} as const;
+export type FilterDim = keyof typeof FILTER_DIMENSIONS;
+
+export const FILTER_GROUPS: { label: string; dims: FilterDim[] }[] = [
+  { label: "Acquisition", dims: ["source", "medium", "campaign", "referrer", "landing_page"] },
+  { label: "Behaviour", dims: ["page", "entry_page", "exit_page", "event", "goal"] },
+  { label: "Location", dims: ["country", "region"] },
+  { label: "Technology", dims: ["device", "browser", "os"] },
+  { label: "Time", dims: ["hour_of_day", "weekday"] },
+];
+
+export type Op = "is" | "is_not" | "contains" | "not_contains" | "starts_with";
+export const OPS: { value: Op; label: string }[] = [
+  { value: "is", label: "is" },
+  { value: "is_not", label: "is not" },
+  { value: "contains", label: "contains" },
+  { value: "not_contains", label: "does not contain" },
+  { value: "starts_with", label: "starts with" },
+];
+export const MAX_FILTERS = 10;
+
+export type Filter = { dim: FilterDim; op: Op; values: string[] };
+
+export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+// filterKey is a filter's URL parameter: f.<dim> for "is", f.<dim>.<op> otherwise.
+export function filterKey(f: Pick<Filter, "dim" | "op">) {
+  return f.op === "is" ? `f.${f.dim}` : `f.${f.dim}.${f.op}`;
+}
+
+// parseFilters reads every f.<dim>[.<op>] parameter (repeated for several values).
+export function parseFilters(params: URLSearchParams): Filter[] {
+  const out: Filter[] = [];
+  const seen = new Set<string>();
+  params.forEach((_, k) => {
+    if (!k.startsWith("f.") || seen.has(k)) return;
+    seen.add(k);
+    const [dim, op = "is"] = k.slice(2).split(".");
+    if (!(dim in FILTER_DIMENSIONS) || !OPS.some((o) => o.value === op)) return;
+    const values = params.getAll(k);
+    if (values.length) out.push({ dim: dim as FilterDim, op: op as Op, values });
+  });
+  return out;
+}
+
 export type Totals = {
   visitors: number | null;
   sessions: number | null;
@@ -38,12 +109,15 @@ export type Totals = {
   avg_duration: number | null;
   views_per_session: number | null;
   suppressed: boolean;
+  aggregated?: boolean; // older than the raw data: from hourly aggregates
 };
-export type Overview = { current: Totals; previous: Totals };
+// Comparison describes the period a report is compared with.
+export type Comparison = { mode: "previous" | "year" | "custom"; from: string; to: string; available: boolean; note?: string };
+export type Overview = { current: Totals; previous: Totals; compare?: Comparison };
 export type Point = { t: number; visitors: number | null; pageviews: number | null };
-export type Timeseries = { interval: "hour" | "day"; points: Point[] };
-export type Row = { value: string; visitors: number; sessions: number; pageviews: number };
-export type Breakdown<R = Row> = { rows: R[]; other?: R; other_groups?: number; suppressed: boolean };
+export type Timeseries = { interval: Interval; points: Point[]; compare?: Comparison; compare_points?: Point[] | null };
+export type Row = { value: string; visitors: number; sessions: number; pageviews: number; previous?: Row | null };
+export type Breakdown<R = Row> = { rows: R[]; other?: R; other_groups?: number; suppressed: boolean; compare?: Comparison };
 export type PageRow = { value: string; visitors: number; pageviews: number; entries: number; exits: number; scroll_depth: number | null };
 export type GeoLocation = { country: string; region?: string; visitors: number };
 export type Realtime = {
@@ -54,42 +128,82 @@ export type Realtime = {
   geo: { locations: GeoLocation[]; other_visitors: number | null };
   at: string;
 };
+export type HourCell = { weekday: number; hour: number; visitors: number | null; pageviews: number | null };
 
-// useStatsParams reads and updates ?period= and f.<dimension>= in the URL.
+// useStatsParams reads and updates ?period=, ?compare= and the filters in the URL.
 export function useStatsParams() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const period = (params.get("period") as Period) || "30d";
-  const filters = useMemo(() => {
-    const f: Partial<Record<Dimension, string>> = {};
-    params.forEach((v, k) => {
-      const dim = k.startsWith("f.") ? (k.slice(2) as Dimension) : null;
-      if (dim && dim in DIMENSIONS) f[dim] = v;
-    });
-    return f;
-  }, [params]);
+  const compareParam = params.get("compare");
+  const compare: CompareMode = compareParam === "previous" || compareParam === "year" ? compareParam : "";
+  const filters = useMemo(() => parseFilters(params), [params]);
 
   const update = (fn: (p: URLSearchParams) => void) => {
     const next = new URLSearchParams(params.toString());
     fn(next);
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
   };
+  const clearFilters = (q: URLSearchParams) => {
+    for (const k of [...q.keys()]) if (k.startsWith("f.")) q.delete(k);
+  };
+  const write = (q: URLSearchParams, f: Filter) => {
+    q.delete(filterKey(f));
+    for (const v of f.values) q.append(filterKey(f), v);
+  };
 
   return {
     period,
+    compare,
     filters,
-    query: queryString(period, filters),
+    query: queryString(period, filters, compare),
     setPeriod: (p: Period) => update((q) => q.set("period", p)),
-    addFilter: (d: Dimension, v: string) => update((q) => q.set(`f.${d}`, v)),
-    removeFilter: (d: Dimension) => update((q) => q.delete(`f.${d}`)),
+    setCompare: (c: CompareMode) => update((q) => (c ? q.set("compare", c) : q.delete("compare"))),
+    // addFilter narrows to one value of a dimension (clicking a row).
+    addFilter: (d: FilterDim, v: string) => update((q) => write(q, { dim: d, op: "is", values: [v] })),
+    // setFilter adds or replaces the filter with the same dimension and operator.
+    setFilter: (f: Filter, replacing?: Filter) =>
+      update((q) => {
+        if (replacing) q.delete(filterKey(replacing));
+        write(q, f);
+      }),
+    removeFilter: (f: Pick<Filter, "dim" | "op">) => update((q) => q.delete(filterKey(f))),
+    // setFilters replaces every filter, e.g. to apply a saved segment.
+    setFilters: (list: Filter[]) =>
+      update((q) => {
+        clearFilters(q);
+        list.forEach((f) => write(q, f));
+      }),
   };
 }
 
-export function queryString(period: Period, filters: Partial<Record<Dimension, string>>): string {
+// queryString builds the stats query: the period, the filters (a list, or a
+// map of dimension to one value) and the comparison.
+export function queryString(period: Period, filters: Filter[] | Partial<Record<FilterDim, string>>, compare: CompareMode = ""): string {
   const q = new URLSearchParams({ period });
-  for (const [k, v] of Object.entries(filters)) q.set(`f.${k}`, v);
+  const list: Filter[] = Array.isArray(filters)
+    ? filters
+    : Object.entries(filters).map(([dim, v]) => ({ dim: dim as FilterDim, op: "is" as Op, values: [v ?? ""] }));
+  for (const f of list) for (const v of f.values) q.append(filterKey(f), v);
+  if (compare) q.set("compare", compare);
   return q.toString();
+}
+
+// describeFilter is a filter in words: "Country is not France, Germany".
+export function describeFilter(f: Filter, goalName?: (id: string) => string | undefined) {
+  const value = (v: string) => {
+    if (f.dim === "country") return countryName(v);
+    if (f.dim === "goal") return goalName?.(v) ?? "a goal";
+    if (f.dim === "weekday") return WEEKDAYS[Number(v) - 1] ?? v;
+    if (f.dim === "hour_of_day") return `${v.padStart(2, "0")}:00`;
+    return v || "(none)";
+  };
+  return {
+    label: FILTER_DIMENSIONS[f.dim],
+    op: OPS.find((o) => o.value === f.op)?.label ?? f.op,
+    value: f.values.map(value).join(", "),
+  };
 }
 
 // StatsBase switches the stats hooks to another API base, e.g. a public
@@ -112,8 +226,22 @@ function useStat<T>(siteId: string, path: string, query: string, opts: { refetch
 
 export const useOverview = (siteId: string, q: string) => useStat<Overview>(siteId, "stats/overview", q);
 export const useTimeseries = (siteId: string, q: string) => useStat<Timeseries>(siteId, "stats/timeseries", q);
-export const useBreakdown = (siteId: string, dim: Dimension, q: string, limit = 10, enabled = true) =>
+export const useBreakdown = (siteId: string, dim: Dimension | FilterDim, q: string, limit = 10, enabled = true) =>
   useStat<Breakdown>(siteId, `stats/breakdown/${dim}`, `${q}&limit=${limit}`, { enabled });
+export const useHourly = (siteId: string, q: string) =>
+  useStat<{ timezone: string; cells: HourCell[] }>(siteId, "stats/hourly", q);
+
+// ---- Saved segments ----
+
+export type Segment = { id: string; name: string; filters: Filter[]; created_at: string; updated_at: string };
+export const segmentsKey = (siteId: string) => ["segments", siteId];
+export const useSegments = (siteId: string, enabled = true) =>
+  useQuery({
+    queryKey: segmentsKey(siteId),
+    queryFn: async () => (await api<{ segments: Segment[] }>("GET", `/api/v1/sites/${siteId}/segments`)).segments,
+    enabled,
+  });
+
 export type LiveVisit = {
   key: string;
   country: string;

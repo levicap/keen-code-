@@ -32,6 +32,13 @@ func (e *env) mcpCall(key string, msg map[string]any) (int, map[string]any) {
 	return res.StatusCode, out
 }
 
+func call0(e *env, key, name string, args map[string]any) map[string]any {
+	e.t.Helper()
+	_, r := e.mcpCall(key, map[string]any{"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": map[string]any{"name": name, "arguments": args}})
+	res, _ := r["result"].(map[string]any)
+	return res
+}
+
 func TestMCPServer(t *testing.T) {
 	e := newEnv(t)
 	u := e.signup("mcp@example.com")
@@ -72,8 +79,14 @@ func TestMCPServer(t *testing.T) {
 	for _, tl := range tools {
 		names = append(names, tl.(map[string]any)["name"].(string))
 	}
-	if !strings.Contains(strings.Join(names, ","), "get_overview") || len(tools) != 9 {
+	// A site API key is read-only: every read tool, no write tool.
+	joined := "," + strings.Join(names, ",") + ","
+	if !strings.Contains(joined, ",get_overview,") || !strings.Contains(joined, ",get_hourly_heatmap,") || len(tools) < 25 ||
+		strings.Contains(joined, ",create_goal,") || strings.Contains(joined, ",delete_segment,") {
 		t.Fatalf("tools = %v", names)
+	}
+	if res := call0(e, key, "create_goal", map[string]any{"name": "X", "kind": "purchase"}); res["isError"] != true {
+		t.Fatalf("API key wrote: %v", res)
 	}
 
 	call := func(name string, args map[string]any) map[string]any {

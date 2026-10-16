@@ -17,15 +17,24 @@ const HOST = COLLECTOR_URL;
 const SITE = "YOUR_SITE_ID";
 const MCP_URL = `${API_URL}/api/v1/mcp`;
 const MCP_TOOLS = [
-  ["get_site", "The site's name, domains, timezone, currency and whether revenue is connected"],
-  ["get_overview", "Visitors, visits, pageviews, bounce rate and visit time, with the previous period"],
-  ["get_timeseries", "Visitors and pageviews per hour or day"],
-  ["get_breakdown", "Top values of a dimension: source, referrer, campaign, landing page, country, device, browser…"],
-  ["get_pages", "Top pages with entries, exits and scroll depth"],
-  ["get_goals", "Each goal with its visitors, completions and conversion rate"],
-  ["get_realtime", "Visitors in the last 5 minutes, with their pages, sources and locations"],
-  ["get_revenue", "Revenue, refunds, customers, revenue per visitor and MRR (amounts in cents)"],
-  ["get_revenue_breakdown", "Revenue by the traffic that first brought each customer: source, campaign, country… or by product"],
+  ["list_sites, get_site", "The sites the connection covers, and one site's settings"],
+  ["get_overview", "Visitors, visits, pageviews, bounce rate and visit time, against a comparison period"],
+  ["get_timeseries", "Visitors and pageviews per hour, day, week or month, optionally with the comparison period"],
+  ["get_breakdown", "Top values of a dimension (source, campaign, page, entry/exit page, country, device, hour, weekday…), with changes"],
+  ["get_pages, get_hourly_heatmap", "Top pages with entries, exits and scroll depth; visitors by hour and weekday"],
+  ["get_realtime, get_visitors", "Visitors right now; individual visitors when small-group hiding is off"],
+  ["get_journeys, get_geo_flows", "Paths through the site, and where visitors come from"],
+  ["list_goals, get_goals, get_goal_series", "Goal definitions, conversions and conversions over time"],
+  ["list_funnels, get_funnel", "Funnel definitions and step-by-step conversion"],
+  ["get_revenue, get_revenue_timeseries, get_revenue_breakdown", "Revenue, customers and MRR, over time and by first-touch source or product (in cents)"],
+  ["get_conversion, compare_periods", "Conversion and revenue per visitor by dimension; what changed most since the previous period"],
+  ["get_web_vitals, get_web_vitals_breakdown", "Core Web Vitals p75, overall and by page, device or country"],
+  ["get_heatmap_pages, get_click_heatmap", "Where visitors click and how far they scroll"],
+  ["get_search_queries", "Google Search Console queries and pages"],
+  ["list_insights, detect_anomalies, get_milestones", "Automatic insights, a fresh anomaly check, and milestones"],
+  ["list_segments", "Saved segments (named filter sets)"],
+  ["create_goal, delete_goal, create_funnel, delete_funnel", "Change goals and funnels (OAuth connections that may make changes)"],
+  ["create_segment, update_segment, delete_segment, refresh_insights", "Save segments and recompute insights (same)"],
 ];
 
 const TOC: TocItem[] = [
@@ -250,18 +259,23 @@ const token = await ref();`}
 
           <Section id="mcp" title="AI assistants (MCP)">
             <p>
-              Ask Claude, Cursor or any other MCP client about your analytics in plain language: “Which sources brought the most
-              visitors this month?”, “What changed since last week?”. Keen Analytics runs a remote MCP server: connect it with an API
-              key from <b>Settings → API</b>. A key gives read-only access to that one site.
+              Ask Claude, ChatGPT, Cursor or any other MCP client about your analytics in plain language: “Which sources brought
+              the most visitors this month?”, “How does this week compare with the same week last year?”, “Create a goal for
+              the /thanks page”. Keen Analytics runs a remote MCP server at:
             </p>
             <CodeBlock lang="text" code={MCP_URL} />
-            <p>Claude Code:</p>
-            <CodeBlock
-              lang="sh"
-              code={`claude mcp add --transport http keen ${MCP_URL} \\
-  --header "Authorization: Bearer keen_sk_…"`}
-            />
-            <p>Cursor, VS Code and other clients with a JSON config:</p>
+            <p>
+              <b>Sign in with OAuth (recommended).</b> Add the URL as a custom connector (in Claude: Settings → Connectors → Add
+              custom connector). The client registers itself, you sign in to Keen Analytics, pick a workspace and approve. The
+              connection covers every site of that workspace; admins can also let it create and delete goals, funnels and
+              segments. Disconnect it any time under Profile → Connected apps.
+            </p>
+            <p>Claude Code (then run <code>/mcp</code> to sign in):</p>
+            <CodeBlock lang="sh" code={`claude mcp add --transport http keen ${MCP_URL}`} />
+            <p>
+              <b>Or use a site API key</b> from <b>Settings → API</b>: read-only, for that one site. Cursor, VS Code and other
+              clients with a JSON config:
+            </p>
             <CodeBlock
               lang="json"
               code={`{
@@ -295,9 +309,11 @@ const token = await ref();`}
             </div>
             <p className="text-sm text-muted">
               Tools take a <code>period</code> (<code>today</code>, <code>yesterday</code>, <code>7d</code>, <code>30d</code>,{" "}
-              <code>90d</code>, <code>12m</code>, or <code>custom</code> with <code>from</code> and <code>to</code> dates) and optional
-              filters such as <code>{`{"country": "FR"}`}</code>. Treat the key like a password: revoke it in Settings at any time.
-              Limited to 120 requests per minute.
+              <code>90d</code>, <code>12m</code>, or <code>custom</code> with <code>from</code> and <code>to</code> dates),{" "}
+              <code>filters</code> such as <code>{`[{"dim": "country", "op": "is_not", "values": ["FR"]}]`}</code> (operators{" "}
+              <code>is</code>, <code>is_not</code>, <code>contains</code>, <code>not_contains</code>, <code>starts_with</code>) and{" "}
+              <code>compare</code> (<code>previous</code>, <code>year</code> or <code>custom</code>). Small groups stay hidden, as on the
+              dashboard. Treat an API key like a password: revoke it in Settings at any time. Limited to 120 requests per minute.
             </p>
           </Section>
 

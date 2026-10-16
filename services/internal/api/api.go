@@ -19,11 +19,13 @@ import (
 	"keen/internal/insights"
 	"keen/internal/jobs"
 	"keen/internal/milestones"
+	"keen/internal/oauth"
 	"keen/internal/objstore"
 	"keen/internal/orgs"
 	"keen/internal/ratelimit"
 	"keen/internal/revenue"
 	"keen/internal/searchconsole"
+	"keen/internal/segments"
 	"keen/internal/sites"
 	"keen/internal/tenant"
 )
@@ -74,6 +76,8 @@ type API struct {
 	cookies   cookieConfig
 	billing   *billing.Service
 	quests    *milestones.Service
+	segments  *segments.Service
+	oauth     *oauth.Service
 	google    *auth.Google
 	gsc       *searchconsole.Service
 	hasher    *ratelimit.KeyHasher
@@ -101,6 +105,8 @@ func New(d Deps) *API {
 		apiKeys:   d.APIKeys,
 		billing:   d.Billing,
 		quests:    &milestones.Service{Pool: d.Pool, Analytics: d.Analytics, Now: time.Now},
+		segments:  segments.NewService(d.Pool),
+		oauth:     &oauth.Service{Pool: d.Pool, Pepper: oauth.Pepper(d.Config.MasterKey)},
 		aiLimit:   ratelimit.NewMemory(6, 3),
 		refreshes: ratelimit.NewMemory(2, 2),
 		cookies:   cookieConfig{domain: d.Config.CookieDomain, secure: d.Config.CookieSecure, ttl: d.Config.SessionTTL},
@@ -168,9 +174,19 @@ func (a *API) routes() {
 	rt.authed("POST", "/api/v1/auth/logout", a.logout)
 	rt.authed("GET", "/api/v1/auth/me", a.me)
 	rt.public("GET", "/api/v1/auth/session", a.session)
-	// MCP server for AI assistants, authenticated with a site API key.
+	// MCP server for AI assistants, authenticated with OAuth or a site API key.
 	rt.public("POST", "/api/v1/mcp", a.mcp)
 	rt.public("GET", "/api/v1/mcp", a.mcp)
+	rt.public("GET", "/.well-known/oauth-protected-resource", a.protectedResource)
+	rt.public("GET", "/.well-known/oauth-protected-resource/api/v1/mcp", a.protectedResource)
+	rt.public("GET", "/.well-known/oauth-authorization-server", a.authServerMetadata)
+	rt.public("POST", "/api/v1/oauth/register", a.oauthRegister)
+	rt.public("POST", "/api/v1/oauth/token", a.oauthToken)
+	rt.public("POST", "/api/v1/oauth/revoke", a.oauthRevoke)
+	rt.authed("GET", "/api/v1/oauth/authorize", a.oauthAuthorizeInfo)
+	rt.authed("POST", "/api/v1/oauth/authorize", a.oauthAuthorize)
+	rt.authed("GET", "/api/v1/oauth/grants", a.oauthGrants)
+	rt.authed("DELETE", "/api/v1/oauth/grants/{grantID}", a.oauthRevokeGrant)
 	rt.authed("DELETE", "/api/v1/auth/me", a.deleteAccount)
 
 	// Billing (per workspace)
@@ -212,6 +228,7 @@ func (a *API) routes() {
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/timeseries", tenant.Viewer, a.statsTimeseries)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/breakdown/{dim}", tenant.Viewer, a.statsBreakdown)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/pages", tenant.Viewer, a.statsPages)
+	rt.site("GET", "/api/v1/sites/{siteID}/stats/hourly", tenant.Viewer, a.statsHourly)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/realtime", tenant.Viewer, a.statsRealtime)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/realtime/stream", tenant.Viewer, a.statsRealtimeStream)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/realtime/visits", tenant.Viewer, a.statsLiveVisits)
@@ -231,6 +248,10 @@ func (a *API) routes() {
 	rt.site("GET", "/api/v1/sites/{siteID}/funnels", tenant.Viewer, a.listFunnels)
 	rt.site("POST", "/api/v1/sites/{siteID}/funnels", tenant.Admin, a.gate(billing.Funnels, a.createFunnel))
 	rt.site("DELETE", "/api/v1/sites/{siteID}/funnels/{funnelID}", tenant.Admin, a.deleteFunnel)
+	rt.site("GET", "/api/v1/sites/{siteID}/segments", tenant.Viewer, a.listSegments)
+	rt.site("POST", "/api/v1/sites/{siteID}/segments", tenant.Admin, a.createSegment)
+	rt.site("PUT", "/api/v1/sites/{siteID}/segments/{segmentID}", tenant.Admin, a.updateSegment)
+	rt.site("DELETE", "/api/v1/sites/{siteID}/segments/{segmentID}", tenant.Admin, a.deleteSegment)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/goals", tenant.Viewer, a.statsGoals)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/funnels/{funnelID}", tenant.Viewer, a.gate(billing.Funnels, a.statsFunnel))
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/journeys", tenant.Viewer, a.gate(billing.Funnels, a.statsJourneys))
@@ -244,6 +265,7 @@ func (a *API) routes() {
 	rt.shared(a, "/api/v1/share/{token}/stats/timeseries", false, a.statsTimeseries)
 	rt.shared(a, "/api/v1/share/{token}/stats/breakdown/{dim}", false, a.statsBreakdown)
 	rt.shared(a, "/api/v1/share/{token}/stats/pages", false, a.statsPages)
+	rt.shared(a, "/api/v1/share/{token}/stats/hourly", false, a.statsHourly)
 	rt.shared(a, "/api/v1/share/{token}/stats/realtime", false, a.statsRealtime)
 	rt.shared(a, "/api/v1/share/{token}/stats/online/stream", false, a.statsOnlineStream)
 	rt.shared(a, "/api/v1/share/{token}/stats/revenue", true, a.statsRevenue)

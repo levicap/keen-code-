@@ -8,7 +8,11 @@ const MCP_URL = `${API_URL}/api/v1/mcp`;
 
 const CLIENTS: { name: string; snippet: string }[] = [
   {
-    name: "Claude Code",
+    name: "Claude Code (OAuth: then run /mcp to sign in)",
+    snippet: `claude mcp add --transport http keen ${MCP_URL}`,
+  },
+  {
+    name: "Claude Code with an API key",
     snippet: `claude mcp add --transport http keen ${MCP_URL} \
   --header "Authorization: Bearer keen_sk_…"`,
   },
@@ -32,9 +36,11 @@ export function MCPSection() {
     <Card className="mt-6 p-6">
       <h2 className="font-medium">AI assistants (MCP)</h2>
       <p className="mt-1 text-sm text-muted">
-        Ask Claude, Cursor or any MCP client about your traffic, sources, pages,
-        goals and revenue. Connect it with an API key from above. The key gives
-        read-only access to this site’s analytics only.
+        Ask Claude, ChatGPT, Cursor or any MCP client about your traffic, sources,
+        pages, goals and revenue, compare periods and filter by anything. Add the
+        URL as a connector and sign in with OAuth (the connection covers the whole
+        workspace, and admins can let it change goals, funnels and segments), or
+        use an API key from above for read-only access to this site only.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <code className="rounded bg-surface-2 px-2 py-1 font-mono text-xs break-all">

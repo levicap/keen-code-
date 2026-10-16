@@ -4,18 +4,18 @@
 package analytics
 
 import (
-	"fmt"
-	"net/url"
 	"regexp"
-	"sort"
+	"strconv"
 	"strings"
 	"time"
 
 	"keen/internal/ch"
+	"keen/internal/goals"
 )
 
 // Dimensions maps public dimension names to event columns. Only these may be
-// used for breakdowns and filters.
+// used for breakdowns and filters, along with the derived and visit
+// dimensions in filters.go.
 var Dimensions = map[string]string{
 	"source":       "source",
 	"medium":       "medium",
@@ -34,23 +34,24 @@ var Dimensions = map[string]string{
 type Query struct {
 	From, To time.Time      // [From, To)
 	TZ       *time.Location // site reporting timezone
-	Filters  map[string]string
+	Filters  Filters
 	K        int // minimum group size
+	// Goals holds the matchers of the goals that goal filters refer to,
+	// keyed by goal ID; the API layer loads them for the site.
+	Goals map[string]goals.Matcher
+	// RawFrom is when the site's raw events start (its raw retention).
+	// Overview, timeseries and breakdowns of earlier periods read the hourly
+	// aggregates instead, which keep fewer metrics. Zero means raw data only.
+	RawFrom time.Time
 }
 
 // withoutPageFilter drops the page filter: in funnels and journeys it would
 // remove the other steps of each visit instead of selecting visits.
 func (q Query) withoutPageFilter() Query {
-	if _, ok := q.Filters["page"]; !ok {
+	if !q.Filters.Has("page") {
 		return q
 	}
-	f := make(map[string]string, len(q.Filters))
-	for k, v := range q.Filters {
-		if k != "page" {
-			f[k] = v
-		}
-	}
-	q.Filters = f
+	q.Filters = q.Filters.Without("page")
 	return q
 }
 
@@ -66,25 +67,33 @@ func (q Query) Previous() Query {
 	return p
 }
 
+// YearBefore returns the same dates one year earlier.
+func (q Query) YearBefore() Query {
+	p := q
+	p.From, p.To = q.From.AddDate(-1, 0, 0), q.To.AddDate(-1, 0, 0)
+	return p
+}
+
+// Between returns q over another range, keeping filters and settings.
+func (q Query) Between(from, to time.Time) Query {
+	q.From, q.To = from, to
+	return q
+}
+
 const chTime = "2006-01-02 15:04:05.000000"
+
+// timeRange is the period condition; subqueries reuse its parameters.
+const timeRange = "ts >= {from:DateTime64(6)} AND ts < {to:DateTime64(6)}"
 
 // where builds the WHERE clause and parameters: site, time range, filters.
 // Filter values are bound as parameters; column names come from Dimensions.
 func (q Query) where(extra ...string) (string, ch.Params) {
-	conds := []string{ch.SiteFilter, "ts >= {from:DateTime64(6)}", "ts < {to:DateTime64(6)}"}
+	conds := []string{ch.SiteFilter, timeRange}
 	params := ch.Params{"from": q.From.UTC().Format(chTime), "to": q.To.UTC().Format(chTime)}
-	keys := make([]string, 0, len(q.Filters))
-	for k := range q.Filters {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		col, ok := Dimensions[k]
-		if !ok {
-			continue
+	for i, f := range q.Filters {
+		if c := q.filterCond(f, "f"+strconv.Itoa(i), params); c != "" {
+			conds = append(conds, c)
 		}
-		conds = append(conds, fmt.Sprintf("%s = {f_%s:String}", col, k))
-		params["f_"+k] = q.Filters[k]
 	}
 	conds = append(conds, extra...)
 	return strings.Join(conds, " AND "), params
@@ -101,19 +110,4 @@ func (q Query) tzLiteral() string {
 		name = q.TZ.String()
 	}
 	return "'" + name + "'"
-}
-
-// ParseFilters reads "f.<dimension>=value" parameters.
-func ParseFilters(v url.Values) map[string]string {
-	out := map[string]string{}
-	for key, vals := range v {
-		dim, ok := strings.CutPrefix(key, "f.")
-		if !ok || len(vals) == 0 {
-			continue
-		}
-		if _, known := Dimensions[dim]; known && len(vals[0]) <= 512 {
-			out[dim] = vals[0]
-		}
-	}
-	return out
 }

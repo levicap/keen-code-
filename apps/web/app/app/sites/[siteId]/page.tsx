@@ -11,9 +11,8 @@ import { useInsights } from "@/lib/ai";
 import { API_URL, type Site } from "@/lib/api";
 import { useSite } from "@/lib/queries";
 import {
-  DIMENSIONS,
+  INTERVALS,
   PERIODS,
-  countryName,
   fmtDuration,
   fmtInt,
   fmtMoney,
@@ -27,11 +26,12 @@ import {
   useStatsParams,
   useRevenueConnected,
   useTimeseries,
-  type Dimension,
+  type Interval,
   type Period,
 } from "@/lib/stats";
 import { useOnline } from "@/lib/realtime";
 import { Board } from "@/components/board/board";
+import { FilterControls } from "@/components/filter-bar";
 import { Metric } from "@/components/overview/metric";
 import { ChartTitle, ICONS, KeyInsightsCard, KpiCard, KpiGrid, PanelIcon, type InsightPoint } from "@/components/overview/dashboard-parts";
 
@@ -49,7 +49,7 @@ function Overview() {
   const install = useInstallStatus(siteId, true);
   const waiting = install.data ? !install.data.has_events : false;
   const [showInstall, setShowInstall] = useState(false);
-  const [interval, setInterval] = useState<"day" | "hour" | null>(null);
+  const [interval, setInterval] = useState<Interval | null>(null);
   const qc = useQueryClient();
   const sawWaiting = useRef(false);
   const hasEvents = install.data?.has_events;
@@ -88,7 +88,15 @@ function Overview() {
   );
 }
 
-const HOURLY_OK: Period[] = ["today", "yesterday", "7d", "30d"];
+// Which chart resolutions each range offers (hourly needs 31 days at most).
+const INTERVALS_FOR: Record<Period, Interval[]> = {
+  today: ["hour"],
+  yesterday: ["hour"],
+  "7d": ["hour", "day"],
+  "30d": ["hour", "day", "week"],
+  "90d": ["day", "week", "month"],
+  "12m": ["day", "week", "month"],
+};
 
 function Controls({
   site,
@@ -102,10 +110,10 @@ function Controls({
   waiting: boolean;
   known: boolean;
   onInstall: () => void;
-  interval: "day" | "hour" | null;
-  setInterval: (i: "day" | "hour" | null) => void;
+  interval: Interval | null;
+  setInterval: (i: Interval | null) => void;
 }) {
-  const { period, filters, setPeriod, removeFilter } = useStatsParams();
+  const { period, setPeriod } = useStatsParams();
   const singleDay = period === "today" || period === "yesterday";
   const current = interval ?? (singleDay ? "hour" : "day");
   return (
@@ -148,26 +156,7 @@ function Controls({
       </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 self-start lg:pt-1.5">
-        {(Object.entries(filters) as [Dimension, string][]).map(
-          ([dim, value]) => (
-            <span
-              key={dim}
-              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-accent/50 bg-accent-soft pr-1 pl-2.5 text-xs"
-            >
-              <span className="text-muted">{DIMENSIONS[dim]}</span>
-              <span className="max-w-40 truncate font-semibold">
-                {dim === "country" ? countryName(value) : value || "(none)"}
-              </span>
-              <button
-                onClick={() => removeFilter(dim)}
-                className="rounded px-1 text-muted hover:bg-surface hover:text-text"
-                aria-label={`Remove ${DIMENSIONS[dim]} filter`}
-              >
-                ✕
-              </button>
-            </span>
-          ),
-        )}
+        <FilterControls siteId={site.id} />
         <label className="relative inline-flex h-8 items-center rounded-xl border border-border bg-surface pl-3 text-xs font-medium shadow-sm">
           <svg
             aria-hidden
@@ -187,7 +176,7 @@ function Controls({
             value={period}
             onChange={(e) => {
               const p = e.target.value as Period;
-              if (!HOURLY_OK.includes(p)) setInterval(null);
+              if (interval && !INTERVALS_FOR[p].includes(interval)) setInterval(null);
               setPeriod(p);
             }}
             className="h-full appearance-none bg-transparent pr-7 pl-2 font-medium outline-none"
@@ -218,9 +207,8 @@ function Controls({
           aria-label="Resolution"
           className="inline-flex rounded-lg border border-border bg-surface-2 p-0.5 text-xs font-medium"
         >
-          {(["day", "hour"] as const).map((i) => {
-            const disabled =
-              i === "hour" ? !HOURLY_OK.includes(period) : singleDay;
+          {INTERVALS.map(({ value: i, label }) => {
+            const disabled = !INTERVALS_FOR[period].includes(i);
             return (
               <button
                 key={i}
@@ -230,8 +218,8 @@ function Controls({
                 title={
                   disabled
                     ? i === "hour"
-                      ? "Hourly data is available for up to 30 days"
-                      : "Pick a longer range for daily data"
+                      ? "Hourly data is available for up to 31 days"
+                      : "Pick a longer range for this resolution"
                     : undefined
                 }
                 onClick={() => setInterval(i)}
@@ -242,7 +230,7 @@ function Controls({
                     : "text-muted hover:text-text",
                 )}
               >
-                {i === "day" ? "Daily" : "Hourly"}
+                {label}
               </button>
             );
           })}
@@ -257,7 +245,7 @@ function Body({
   interval,
 }: {
   site: Site;
-  interval: "day" | "hour" | null;
+  interval: Interval | null;
 }) {
   const siteId = site.id;
   const { query } = useStatsParams();
@@ -273,7 +261,9 @@ function Body({
 
   if (overview.error) return <Alert>{overview.error.message}</Alert>;
   const cur = overview.data?.current;
-  const prev = overview.data?.previous;
+  // Without comparison data (too old for these filters) no change is shown.
+  const prev = overview.data?.compare?.available === false ? undefined : overview.data?.previous;
+  const comparePoints = series.data?.compare?.available ? series.data.compare_points : null;
   const rev = connected ? revenue.data : undefined;
   const currency = rev?.currency ?? revSeries.data?.currency ?? site.currency;
   const fading = overview.isPlaceholderData || series.isPlaceholderData;
@@ -411,6 +401,16 @@ function Body({
             />
             Unique visitors{peak > 0 && ` (peak: ${fmtInt(peak)})`}
           </span>
+          {comparePoints && (
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden className="inline-block h-0 w-3 border-t-2 border-dashed border-series-1/60" />
+              {series.data?.compare?.mode === "year" ? "Same period last year" : "Previous period"}
+            </span>
+          )}
+          {series.data?.compare?.available === false && (
+            <span title={series.data.compare.note}>Comparison unavailable for these filters</span>
+          )}
+          {cur?.aggregated && <span title="Older than the raw data retention: bounce rate and session time aren't kept.">From long-term aggregates</span>}
           {showRevenueBars && (
             <span className="flex items-center gap-1.5">
               <span
@@ -432,6 +432,8 @@ function Body({
                 ? revSeries.data!.points.map((p) => ({ t: p.t, v: p.revenue }))
                 : null
             }
+            compare={comparePoints?.map((p) => ({ t: p.t, v: p.visitors })) ?? null}
+            compareLabel={series.data.compare?.mode === "year" ? "Last year" : "Previous period"}
             currency={currency}
             interval={series.data.interval}
             timezone={site.timezone}
@@ -454,7 +456,7 @@ function Body({
           previous={prev?.visitors ?? null}
           bounce={cur?.bounce_rate ?? null}
           points={series.data?.points ?? []}
-          interval={series.data?.interval ?? "day"}
+          interval={series.data?.interval === "hour" ? "hour" : "day"}
         />
       </div>
 

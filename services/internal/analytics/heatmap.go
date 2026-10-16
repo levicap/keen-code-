@@ -50,15 +50,8 @@ type HeatPage struct {
 func (q Query) clicksWhere(extra ...string) (string, ch.Params) {
 	conds := append([]string{ch.SiteFilter, "ts >= {from:DateTime64(6)}", "ts < {to:DateTime64(6)}"}, extra...)
 	p := ch.Params{"from": q.From.UTC().Format(chTime), "to": q.To.UTC().Format(chTime)}
-	session := map[string]string{}
-	for dim, v := range q.Filters {
-		switch {
-		case dim == "page" || dim == "device":
-			// Set by the heatmap's own page and device pickers.
-		case Dimensions[dim] != "":
-			session[dim] = v
-		}
-	}
+	// Page and device are set by the heatmap's own pickers.
+	session := q.Filters.Without("page", "device")
 	if len(session) > 0 {
 		sq := q
 		sq.Filters = session
@@ -162,13 +155,8 @@ func (e *Engine) Heatmap(ctx context.Context, sc tenant.Scope, q Query, page, de
 	// Scroll reach on this page from the tracker's $scroll events: the
 	// deepest point of each visit, against every visit that viewed the page.
 	sq := q
-	sq.Filters = map[string]string{}
-	for k, v := range q.Filters {
-		if k != "page" {
-			sq.Filters[k] = v
-		}
-	}
-	sq.Filters["page"], sq.Filters["device"] = page, device
+	sq.Filters = append(q.Filters.Without("page", "device"),
+		Filter{Dim: "page", Op: OpIs, Values: []string{page}}, Filter{Dim: "device", Op: OpIs, Values: []string{device}})
 	ew, ep := sq.where()
 	var reach []struct {
 		Visits uint64   `ch:"visits"`

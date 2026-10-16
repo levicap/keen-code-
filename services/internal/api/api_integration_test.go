@@ -217,6 +217,9 @@ func TestCrossTenantIsolation(t *testing.T) {
 	funnel := victim.must(http.StatusCreated, "POST", "/api/v1/sites/"+siteID+"/funnels", map[string]any{
 		"name": "Buy", "steps": []map[string]string{{"name": "Home", "kind": "page", "match": "/"}, {"name": "Paid", "kind": "purchase"}},
 	}).Body
+	segment := victim.must(http.StatusCreated, "POST", "/api/v1/sites/"+siteID+"/segments", map[string]any{
+		"name": "French", "filters": []map[string]any{{"dim": "country", "op": "is", "values": []string{"FR"}}},
+	}).Body
 	victim.must(http.StatusOK, "PUT", "/api/v1/sites/"+siteID+"/stripe", map[string]string{"api_key": "rk_test_victimkey123456"})
 	apiKey := victim.must(http.StatusCreated, "POST", "/api/v1/sites/"+siteID+"/api-keys", map[string]string{"name": "Victim"}).Body
 	exportID := uuid.Must(uuid.NewV7())
@@ -245,6 +248,7 @@ func TestCrossTenantIsolation(t *testing.T) {
 		"dim":            "source",
 		"goalID":         goal["id"].(string),
 		"funnelID":       funnel["id"].(string),
+		"segmentID":      segment["id"].(string),
 		"key":            "00000000000000ff",
 		"conversationID": conversationID.String(),
 		"exportID":       exportID.String(),

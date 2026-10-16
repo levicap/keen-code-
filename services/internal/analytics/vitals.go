@@ -31,13 +31,12 @@ func (q Query) vitalsWhere() (string, ch.Params) {
 	conds := []string{ch.SiteFilter, "ts >= {from:DateTime64(6)}", "ts < {to:DateTime64(6)}"}
 	p := ch.Params{"from": q.From.UTC().Format(chTime), "to": q.To.UTC().Format(chTime)}
 	direct := map[string]string{"page": "pathname", "device": "device_type", "country": "country"}
-	sessionFilters := map[string]string{}
-	for dim, v := range q.Filters {
-		if col, ok := direct[dim]; ok {
-			conds = append(conds, fmt.Sprintf("%s = {v_%s:String}", col, dim))
-			p["v_"+dim] = v
-		} else if _, ok := Dimensions[dim]; ok {
-			sessionFilters[dim] = v
+	var sessionFilters Filters
+	for i, f := range q.Filters {
+		if col, ok := direct[f.Dim]; ok {
+			conds = append(conds, opCond(col, f.Op, f.Values, fmt.Sprintf("v%d", i), p))
+		} else {
+			sessionFilters = append(sessionFilters, f)
 		}
 	}
 	if len(sessionFilters) > 0 {
