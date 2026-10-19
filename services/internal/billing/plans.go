@@ -47,12 +47,13 @@ func (p Plan) Has(f Feature) bool {
 
 var (
 	Starter = Plan{ID: "starter", Name: "Starter", Rank: 1, Events: 10_000, Sites: 1}
-	Growth  = Plan{ID: "growth", Name: "Growth", Rank: 2, Events: 100_000, Sites: 5,
+	// Growth is retained for existing subscriptions and their Stripe webhooks.
+	Growth = Plan{ID: "growth", Name: "Growth", Rank: 2, Events: 100_000, Sites: 5,
 		Features: []Feature{Revenue, Funnels, Geo, Share}}
 	Pro = Plan{ID: "pro", Name: "Pro", Rank: 3, Events: 1_000_000, Sites: 20,
 		Features: []Feature{Revenue, Funnels, Geo, Share, AI, Insights, API, Team}}
-	// Plans in upgrade order.
-	Plans = []Plan{Starter, Growth, Pro}
+	// Plans currently offered, in upgrade order.
+	Plans = []Plan{Starter, Pro}
 )
 
 // TrialPlan is what a workspace gets during its free trial.
@@ -63,6 +64,9 @@ const TrialDays = 14
 
 // PlanByID finds a paid plan.
 func PlanByID(id string) (Plan, bool) {
+	if id == Growth.ID {
+		return Growth, true
+	}
 	for _, p := range Plans {
 		if p.ID == id {
 			return p, true

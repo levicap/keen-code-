@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { PLAN_FEATURES, PLAN_LIMITS, fmtPrice, price, type PlanId } from "@/lib/plans";
-
-const ORDER: PlanId[] = ["starter", "growth", "pro"];
+import { AVAILABLE_PLAN_IDS, PLAN_FEATURES, PLAN_LIMITS, fmtPrice, price } from "@/lib/plans";
 
 function compact(n: number) {
   return new Intl.NumberFormat("en", { notation: "compact" }).format(n);
@@ -13,7 +11,7 @@ function compact(n: number) {
 // Pricing on the landing page. Every plan starts with a 14-day free trial.
 export function LandingPricing() {
   const [interval, setInterval] = useState<"month" | "year">("month");
-  const [currency, setCurrency] = useState<"eur" | "usd">("eur");
+  const [currency, setCurrency] = useState<"eur" | "usd">("usd");
   return (
     <div>
       <div className="mx-auto mb-[18px] flex max-w-[980px] flex-wrap items-center justify-center gap-3 rounded-[20px] border border-border bg-surface px-5 py-4">
@@ -36,10 +34,10 @@ export function LandingPricing() {
           ]}
         />
       </div>
-      <div className="mx-auto grid max-w-[980px] grid-cols-1 gap-4 md:grid-cols-3">
-        {ORDER.map((id) => {
+      <div className="mx-auto grid max-w-[760px] grid-cols-1 gap-4 md:grid-cols-2">
+        {AVAILABLE_PLAN_IDS.map((id) => {
           const p = PLAN_LIMITS[id];
-          const featured = id === "growth";
+          const featured = id === "pro";
           return (
             <div
               key={id}

@@ -25,7 +25,7 @@ function Billing() {
   const portal = usePortal(orgId);
   const b = billing.data;
   const [interval, setInterval] = useState<"month" | "year">("month");
-  const [currency, setCurrency] = useState<"eur" | "usd">(guessCurrency());
+  const [currency, setCurrency] = useState<"eur" | "usd">("usd");
 
   if (billing.isPending) return <Spinner />;
   if (billing.error) return <Alert>{billing.error.message}</Alert>;
@@ -80,7 +80,7 @@ function Billing() {
           {b.plans.map((p) => {
             const current = b.plan === p.id;
             const available = b.prices.includes(`${p.id}_${interval}_${currency}`);
-            const recommended = p.id === "growth";
+            const recommended = p.id === "pro";
             return (
               <Card key={p.id} className={cx("flex flex-col gap-2.5 p-5", recommended && "border-2! border-accent!")}>
                 <div className="flex items-center justify-between gap-2">
@@ -199,10 +199,4 @@ function Usage({ label, used, limit, pct, warn }: { label: string; used: number;
       </div>
     </div>
   );
-}
-
-// Dollars for visitors whose browser is set to a US-style locale, euros otherwise.
-function guessCurrency(): "eur" | "usd" {
-  if (typeof navigator === "undefined") return "eur";
-  return /^en-(US|CA)|es-US/.test(navigator.language) ? "usd" : "eur";
 }

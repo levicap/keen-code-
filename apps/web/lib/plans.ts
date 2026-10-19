@@ -3,6 +3,9 @@
 
 export type PlanId = "starter" | "growth" | "pro";
 
+// Growth remains supported for existing subscriptions, but is no longer sold.
+export const AVAILABLE_PLAN_IDS: PlanId[] = ["starter", "pro"];
+
 export const PLAN_LIMITS: Record<PlanId, { name: string; events: number; sites: number }> = {
   starter: { name: "Starter", events: 10_000, sites: 1 },
   growth: { name: "Growth", events: 100_000, sites: 5 },
@@ -12,15 +15,15 @@ export const PLAN_LIMITS: Record<PlanId, { name: string; events: number; sites: 
 // Display prices. The amounts charged come from Stripe; keep these in sync
 // with the Stripe prices (yearly = 10 months).
 export const PRICES: Record<PlanId, Record<"eur" | "usd", number>> = {
-  starter: { eur: 9, usd: 9 },
+  starter: { eur: 3, usd: 3 },
   growth: { eur: 29, usd: 29 },
-  pro: { eur: 79, usd: 79 },
+  pro: { eur: 10, usd: 10 },
 };
 
 export const PLAN_FEATURES: Record<PlanId, string[]> = {
   starter: ["Traffic, pages & realtime globe", "Goals & scroll depth", "Bot filtering"],
   growth: ["Everything in Starter", "Stripe revenue attribution", "Funnels & journeys", "Public dashboards"],
-  pro: ["Everything in Growth", "Automatic insights", "Server-side events API", "Team members"],
+  pro: ["Everything in Starter", "Stripe & RevenueCat revenue attribution", "Funnels, journeys & public dashboards", "AI analyst & automatic insights", "Server-side events API & team members"],
 };
 
 export function price(plan: PlanId, currency: "eur" | "usd", interval: "month" | "year") {
@@ -35,6 +38,4 @@ export function fmtPrice(amount: number, currency: "eur" | "usd") {
 }
 
 
-// Pricing and billing stay hidden until billing launches. Flip to show the
-// landing pricing section and the Billing links again.
-export const SHOW_PRICING = false;
+export const SHOW_PRICING = true;

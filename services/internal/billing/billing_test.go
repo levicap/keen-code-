@@ -39,7 +39,7 @@ func TestEffectivePlan(t *testing.T) {
 }
 
 func TestPlansAndFeatures(t *testing.T) {
-	if MinPlanFor(Revenue).ID != "growth" || MinPlanFor(AI).ID != "pro" || MinPlanFor(Team).ID != "pro" {
+	if MinPlanFor(Revenue).ID != "pro" || MinPlanFor(AI).ID != "pro" || MinPlanFor(Team).ID != "pro" {
 		t.Fatal("wrong minimum plans")
 	}
 	if Starter.Has(Funnels) || !Growth.Has(Share) || Growth.Has(AI) || !TrialPlan.Has(AI) {
@@ -49,6 +49,16 @@ func TestPlansAndFeatures(t *testing.T) {
 		if Plans[i].Events <= Plans[i-1].Events || Plans[i].Sites <= Plans[i-1].Sites {
 			t.Fatal("plans must grow in limits")
 		}
+	}
+}
+
+func TestTwoPlansWithLegacyGrowthSupport(t *testing.T) {
+	if len(Plans) != 2 || Plans[0].ID != "starter" || Plans[1].ID != "pro" {
+		t.Fatal("only Starter and Pro should be offered")
+	}
+	p, ok := PlanByID("growth")
+	if !ok || p.Sites != 5 || !p.Has(Revenue) || p.Has(AI) {
+		t.Fatal("existing Growth subscriptions must keep their entitlements")
 	}
 }
 
