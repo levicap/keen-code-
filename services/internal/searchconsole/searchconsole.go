@@ -289,18 +289,8 @@ type Service struct {
 	Client *Client
 
 	mu      sync.Mutex
-	access  map[uuid.UUID]cachedToken
-	reports map[string]cachedReport
-}
-
-type cachedToken struct {
-	token string
-	exp   time.Time
-}
-
-type cachedReport struct {
-	r   Report
-	exp time.Time
+	access  memo[string]
+	reports memo[Report]
 }
 
 func refreshAD(siteID uuid.UUID) string { return "search_console_refresh:" + siteID.String() }
@@ -350,14 +340,9 @@ func (s *Service) Delete(ctx context.Context, sc tenant.Scope) error {
 }
 
 func (s *Service) forget(siteID uuid.UUID) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	delete(s.access, siteID)
-	for k := range s.reports {
-		if strings.HasPrefix(k, siteID.String()) {
-			delete(s.reports, k)
-		}
-	}
+	matches := func(key string) bool { return strings.HasPrefix(key, siteID.String()+"|") }
+	s.access.invalidate(matches)
+	s.reports.invalidate(matches)
 }
 
 // load returns the property and refresh token, or ok=false when not connected.
@@ -379,27 +364,26 @@ func (s *Service) load(ctx context.Context, sc tenant.Scope) (property, refresh 
 }
 
 func (s *Service) accessToken(ctx context.Context, siteID uuid.UUID, refresh string) (string, error) {
+	key := grantKey(siteID, refresh)
+	client := s.client()
+	return s.access.get(ctx, key, "token", 1024, func(ctx context.Context) (string, time.Time, error) {
+		t, err := client.tokenCall(ctx, url.Values{"refresh_token": {refresh}, "grant_type": {"refresh_token"}})
+		life := time.Duration(t.ExpiresIn)*time.Second - time.Minute
+		if life <= 0 {
+			life = max(time.Duration(t.ExpiresIn)*time.Second, 0)
+		}
+		return t.AccessToken, time.Now().Add(life), err
+	})
+}
+
+func grantKey(siteID uuid.UUID, refresh string) string {
+	return fmt.Sprintf("%s|%x", siteID, sha256.Sum256([]byte(refresh)))
+}
+
+func (s *Service) client() *Client {
 	s.mu.Lock()
-	if t, ok := s.access[siteID]; ok && time.Now().Before(t.exp) {
-		s.mu.Unlock()
-		return t.token, nil
-	}
-	s.mu.Unlock()
-	t, err := s.Client.tokenCall(ctx, url.Values{"refresh_token": {refresh}, "grant_type": {"refresh_token"}})
-	if err != nil {
-		return "", err
-	}
-	life := time.Duration(t.ExpiresIn)*time.Second - time.Minute
-	if life <= 0 {
-		life = 30 * time.Minute
-	}
-	s.mu.Lock()
-	if s.access == nil {
-		s.access = map[uuid.UUID]cachedToken{}
-	}
-	s.access[siteID] = cachedToken{token: t.AccessToken, exp: time.Now().Add(life)}
-	s.mu.Unlock()
-	return t.AccessToken, nil
+	defer s.mu.Unlock()
+	return s.Client
 }
 
 // Status reports the connection, with the account's properties to choose from.
@@ -412,7 +396,7 @@ func (s *Service) Status(ctx context.Context, sc tenant.Scope, withProperties bo
 	if withProperties {
 		access, err := s.accessToken(ctx, sc.SiteID, refresh)
 		if err == nil {
-			st.Properties, err = s.Client.Properties(ctx, access)
+			st.Properties, err = s.client().Properties(ctx, access)
 		}
 		if errors.Is(err, ErrReconnect) {
 			st.Error = "reconnect"
@@ -430,28 +414,16 @@ func (s *Service) Report(ctx context.Context, sc tenant.Scope, start, end, dimen
 	if err != nil || !ok || property == "" {
 		return Report{}, ok, err
 	}
-	key := fmt.Sprintf("%s|%s|%s|%s|%s|%d", sc.SiteID, property, start, end, dimension, limit)
-	s.mu.Lock()
-	if c, hit := s.reports[key]; hit && time.Now().Before(c.exp) {
-		s.mu.Unlock()
-		return c.r, true, nil
-	}
-	s.mu.Unlock()
-	access, err := s.accessToken(ctx, sc.SiteID, refresh)
-	if err != nil {
-		return Report{}, true, err
-	}
-	r, err := s.Client.Query(ctx, access, property, start, end, dimension, limit)
-	if err != nil {
-		return Report{}, true, err
-	}
-	s.mu.Lock()
-	if s.reports == nil {
-		s.reports = map[string]cachedReport{}
-	}
-	s.reports[key] = cachedReport{r: r, exp: time.Now().Add(15 * time.Minute)}
-	s.mu.Unlock()
-	return r, true, nil
+	key := fmt.Sprintf("%s|%s|%s|%s|%s|%d", grantKey(sc.SiteID, refresh), property, start, end, dimension, limit)
+	r, err := s.reports.get(ctx, key, "report", 256, func(ctx context.Context) (Report, time.Time, error) {
+		access, err := s.accessToken(ctx, sc.SiteID, refresh)
+		if err != nil {
+			return Report{}, time.Time{}, err
+		}
+		r, err := s.client().Query(ctx, access, property, start, end, dimension, limit)
+		return r, time.Now().Add(15 * time.Minute), err
+	})
+	return r, true, err
 }
 
 // UseClient replaces the Google client and drops cached tokens and reports
@@ -459,7 +431,9 @@ func (s *Service) Report(ctx context.Context, sc tenant.Scope, start, end, dimen
 func (s *Service) UseClient(c *Client) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.Client, s.access, s.reports = c, nil, nil
+	s.Client = c
+	s.access.invalidate(func(string) bool { return true })
+	s.reports.invalidate(func(string) bool { return true })
 }
 
 // Access trades a fresh code's refresh token for an access token, for the

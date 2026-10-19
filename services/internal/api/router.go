@@ -47,7 +47,7 @@ type router struct {
 
 func (rt *router) add(route Route, h http.Handler) {
 	rt.routes = append(rt.routes, route)
-	rt.mux.Handle(route.Method+" "+route.Pattern, h)
+	rt.mux.Handle(route.Method+" "+route.Pattern, httpx.Measure(route.Pattern, h))
 }
 
 func (rt *router) public(method, pattern string, h httpx.HandlerFunc) {

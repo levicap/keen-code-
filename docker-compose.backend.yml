@@ -28,7 +28,8 @@ x-service-env: &service-env
   KEEN_PUBLIC_API_URL: ${KEEN_PUBLIC_API_URL:-http://localhost:8080}
   KEEN_SMTP_URL: ${KEEN_SMTP_URL:-}
   KEEN_MAIL_FROM: ${KEEN_MAIL_FROM:-Keen Analytics <no-reply@keenanalytics.example>}
-  KEEN_METRICS_ADDR: ""
+  # Container-only metrics: no host port is published for this listener.
+  KEEN_METRICS_ADDR: "0.0.0.0:9464"
   KEEN_MASTER_KEY: ${KEEN_MASTER_KEY:-}
   # Data exports are kept on the exports volume (shared by worker and api).
   # To use S3 instead, set KEEN_OBJECT_STORE=s3://KEY:SECRET@host/bucket.
