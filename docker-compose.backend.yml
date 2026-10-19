@@ -95,6 +95,7 @@ services:
       retries: 30
 
   clickhouse:
+    restart: unless-stopped
     image: clickhouse/clickhouse-server:25.8-alpine
     mem_limit: 750m
     environment:
@@ -172,6 +173,13 @@ configs:
       <clickhouse>
         <!-- A fixed memory cap and small caches. -->
         <max_server_memory_usage>629145600</max_server_memory_usage><!-- 600 MB, under the 750 MB container limit -->
+        <!-- Leave memory available for dashboard and MCP queries while old
+             diagnostic tables finish merging. -->
+        <merges_mutations_memory_usage_soft_limit>134217728</merges_mutations_memory_usage_soft_limit>
+        <merge_tree>
+          <merge_max_block_size>1024</merge_max_block_size>
+          <merge_max_block_size_bytes>1048576</merge_max_block_size_bytes>
+        </merge_tree>
         <mark_cache_size>67108864</mark_cache_size>
         <index_mark_cache_size>16777216</index_mark_cache_size>
         <uncompressed_cache_size>0</uncompressed_cache_size>
