@@ -3,11 +3,12 @@
 import { BillingBanner, PlanRequiredPrompt } from "@/components/billing-banner";
 import Link from "next/link";
 import { useParams, usePathname, useSearchParams } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { TopBar, useDismiss } from "@/components/top-bar";
 import { Alert, Spinner, cx } from "@/components/ui";
 import { useAllSites, useSite } from "@/lib/queries";
 import { useSession } from "@/lib/session";
+import { visibleNavCount } from "@/lib/nav-fit";
 
 // Labelled section links in the header (they replace the old icon-only dock):
 // the everyday sections inline, the rest under "More".
@@ -42,12 +43,34 @@ function SiteNav({ siteId }: { siteId: string }) {
   const pathname = usePathname();
   const link = useSectionLink(siteId);
   const more = useDismiss();
+  const nav = useRef<HTMLElement>(null);
+  const measurements = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(0);
   const base = `/app/sites/${siteId}`;
-  const moreActive = MORE.some((m) => pathname === base + m.href);
+  const overflow = [...SECTIONS.slice(visible).map((s) => ({ ...s, hint: "" })), ...MORE];
+  const moreActive = overflow.some((m) => pathname === base + m.href);
   const item = "flex h-9 shrink-0 items-center gap-1 rounded-[9px] px-3 text-sm font-medium whitespace-nowrap transition-colors";
+  useEffect(() => {
+    const container = nav.current;
+    const measure = measurements.current;
+    if (!container || !measure) return;
+    const observer = new ResizeObserver(() => {
+      const widths = Array.from(measure.children, (el) => el.getBoundingClientRect().width);
+      const moreWidth = widths.pop() ?? 0;
+      const gap = Number.parseFloat(getComputedStyle(container).columnGap) || 0;
+      setVisible(visibleNavCount(container.getBoundingClientRect().width, widths, moreWidth, gap));
+    });
+    observer.observe(container);
+    observer.observe(measure);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <nav aria-label="Site sections" className="flex items-center gap-0.5">
-      {SECTIONS.map((s) => {
+    <nav ref={nav} aria-label="Site sections" className="relative flex min-w-0 items-center gap-0.5">
+      <div ref={measurements} aria-hidden inert className="pointer-events-none invisible absolute flex w-max gap-0.5">
+        {SECTIONS.map((s) => <span key={s.href} className={item}>{s.label}</span>)}
+        <span className={item}>More<span className="size-3.5" /></span>
+      </div>
+      {SECTIONS.slice(0, visible).map((s) => {
         const active = pathname === base + s.href;
         return (
           <Link
@@ -60,18 +83,18 @@ function SiteNav({ siteId }: { siteId: string }) {
           </Link>
         );
       })}
-      <details ref={more} className="relative shrink-0">
+      <details ref={more} className="shrink-0">
         <summary className={cx(item, "cursor-pointer list-none", moreActive ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text")}>
           More
           <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-3.5">
             <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </summary>
-        <div className="absolute left-0 z-50 mt-2 w-60 rounded-2xl border border-border bg-surface p-1.5 shadow-xl">
-          {MORE.map((m) => (
-            <Link key={m.href} href={link(m.href)} className="flex flex-col rounded-[10px] px-3 py-2 text-sm font-medium hover:bg-surface-2">
+        <div className="absolute right-0 z-50 mt-2 max-h-[70dvh] w-60 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-border bg-surface p-1.5 shadow-xl">
+          {overflow.map((m) => (
+            <Link key={m.href} href={link(m.href)} aria-current={pathname === base + m.href ? "page" : undefined} className={cx("flex flex-col rounded-[10px] px-3 py-2 text-sm font-medium hover:bg-surface-2", pathname === base + m.href && "bg-surface-2")}>
               {m.label}
-              <span className="text-xs font-normal text-muted">{m.hint}</span>
+              {m.hint && <span className="text-xs font-normal text-muted">{m.hint}</span>}
             </Link>
           ))}
         </div>
@@ -109,7 +132,7 @@ function SiteSwitcher({ siteId, name }: { siteId: string; name: string }) {
   return (
     <>
       <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
-      <details ref={menu} className="relative min-w-0">
+      <details ref={menu} className="relative min-w-0 max-w-[min(30vw,14rem)]">
         <summary className="flex h-9 cursor-pointer list-none items-center gap-2 rounded-[10px] px-2.5 text-sm font-semibold hover:bg-surface-2">
           <span className="flex size-[22px] shrink-0 items-center justify-center rounded-md bg-accent-soft text-[11px] font-bold text-accent uppercase">
             {name.charAt(0)}

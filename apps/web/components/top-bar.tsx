@@ -40,7 +40,7 @@ export function TopBar({
   email: string;
   children?: ReactNode;
   wide?: boolean;
-  nav?: ReactNode; // section links: inline on wide screens, a scrolling second row on small ones
+  nav?: ReactNode; // section links: inline on wide screens, a second row on small ones
   actions?: ReactNode; // buttons left of the account menu
 }) {
   const router = useRouter();
@@ -62,7 +62,7 @@ export function TopBar({
         className={`mx-auto flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 ${wide ? "max-w-[1360px]" : "max-w-7xl"}`}
       >
         <div className="flex min-w-0 items-center gap-3">
-          <Logo compact />
+          <div className="shrink-0"><Logo compact /></div>
           {children}
         </div>
         {nav && <div className="hidden min-w-0 flex-1 xl:block">{nav}</div>}
@@ -115,7 +115,7 @@ export function TopBar({
         </div>
       </div>
       {nav && (
-        <div className={`mx-auto overflow-x-auto px-4 pb-2 sm:px-6 lg:px-8 xl:hidden ${wide ? "max-w-[1360px]" : "max-w-7xl"}`}>{nav}</div>
+        <div className={`mx-auto px-4 pb-2 sm:px-6 lg:px-8 xl:hidden ${wide ? "max-w-[1360px]" : "max-w-7xl"}`}>{nav}</div>
       )}
     </header>
   );
