@@ -234,11 +234,27 @@ func (a *API) statsRevenue(w http.ResponseWriter, r *http.Request, _ *auth.Sessi
 	if err != nil {
 		return err
 	}
-	res, err := a.analytics.RevenueOverview(r.Context(), sc, q, currency)
+	cmp, info, err := parseCompare(r.URL.Query(), q)
 	if err != nil {
 		return err
 	}
-	return writeSafe(w, res)
+	if cmp == nil {
+		previous := q.Previous()
+		cmp, info = &previous, describeComparison("previous", previous)
+	}
+	res, err := a.analytics.RevenueOverviewVs(r.Context(), sc, q, *cmp, currency)
+	if err != nil {
+		return err
+	}
+	return writeSafe(w, privacy.Map(res, func(o analytics.RevenueOverview) any {
+		if !info.Available {
+			o.Previous = analytics.RevenueTotals{Suppressed: true}
+		}
+		return struct {
+			analytics.RevenueOverview
+			Compare *Comparison `json:"compare"`
+		}{o, info}
+	}))
 }
 
 func (a *API) statsRevenueTimeseries(w http.ResponseWriter, r *http.Request, _ *auth.Session, sc tenant.Scope) error {

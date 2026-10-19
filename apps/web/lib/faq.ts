@@ -37,7 +37,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Is bot and spam traffic filtered out?",
-    a: "Yes. Known bots and crawlers, referrer spam and traffic from data-center networks are dropped before they reach your reports.",
+    a: "Yes. Known bots and crawlers, referrer spam and traffic from data-center networks are excluded from human analytics. Bots and AI crawlers have their own report; crawlers that do not run JavaScript require server-side forwarding.",
   },
   {
     q: "What data does Keen Analytics collect?",

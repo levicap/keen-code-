@@ -4,8 +4,10 @@ import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, useContext, useMemo } from "react";
 import { api } from "./api";
+import { readComparison, readPrimaryRange, writeComparison, writePrimaryRange, writePeriodComparison, type CompareMode, type ComparisonRange } from "./comparison";
+export type { CompareMode, ComparisonRange } from "./comparison";
 
-export type Period = "today" | "yesterday" | "7d" | "30d" | "90d" | "12m";
+export type Period = "today" | "yesterday" | "7d" | "30d" | "90d" | "12m" | "custom";
 export const PERIODS: { value: Period; label: string }[] = [
   { value: "today", label: "Today" },
   { value: "yesterday", label: "Yesterday" },
@@ -21,13 +23,6 @@ export const INTERVALS: { value: Interval; label: string }[] = [
   { value: "day", label: "Daily" },
   { value: "week", label: "Weekly" },
   { value: "month", label: "Monthly" },
-];
-
-export type CompareMode = "" | "previous" | "year";
-export const COMPARE_MODES: { value: CompareMode; label: string }[] = [
-  { value: "", label: "No comparison" },
-  { value: "previous", label: "vs previous period" },
-  { value: "year", label: "vs last year" },
 ];
 
 export const DIMENSIONS = {
@@ -135,9 +130,10 @@ export function useStatsParams() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const period = (params.get("period") as Period) || "30d";
-  const compareParam = params.get("compare");
-  const compare: CompareMode = compareParam === "previous" || compareParam === "year" ? compareParam : "";
+  const primaryRange = readPrimaryRange(params);
+  const requestedPeriod = params.get("period");
+  const period: Period = primaryRange ? "custom" : PERIODS.find((p) => p.value === requestedPeriod)?.value ?? "30d";
+  const { mode: compare, range: comparisonRange } = readComparison(params);
   const filters = useMemo(() => parseFilters(params), [params]);
 
   const update = (fn: (p: URLSearchParams) => void) => {
@@ -156,10 +152,16 @@ export function useStatsParams() {
   return {
     period,
     compare,
+    comparisonRange,
+    primaryRange,
     filters,
-    query: queryString(period, filters, compare),
-    setPeriod: (p: Period) => update((q) => q.set("period", p)),
-    setCompare: (c: CompareMode) => update((q) => (c ? q.set("compare", c) : q.delete("compare"))),
+    query: queryString(period, filters, compare, comparisonRange, primaryRange),
+    setPeriod: (p: Period) => update((q) => {
+      q.set("period", p);
+      if (p !== "custom") { q.delete("from"); q.delete("to"); }
+    }),
+    setCompare: (c: CompareMode, range?: ComparisonRange) => update((q) => writeComparison(q, c, range)),
+    setComparisonPeriods: (primary: ComparisonRange, comparison: ComparisonRange) => update((q) => writePeriodComparison(q, primary, comparison)),
     // addFilter narrows to one value of a dimension (clicking a row).
     addFilter: (d: FilterDim, v: string) => update((q) => write(q, { dim: d, op: "is", values: [v] })),
     // setFilter adds or replaces the filter with the same dimension and operator.
@@ -180,13 +182,14 @@ export function useStatsParams() {
 
 // queryString builds the stats query: the period, the filters (a list, or a
 // map of dimension to one value) and the comparison.
-export function queryString(period: Period, filters: Filter[] | Partial<Record<FilterDim, string>>, compare: CompareMode = ""): string {
+export function queryString(period: Period, filters: Filter[] | Partial<Record<FilterDim, string>>, compare: CompareMode = "", range?: ComparisonRange, primaryRange?: ComparisonRange): string {
   const q = new URLSearchParams({ period });
+  if (period === "custom" && primaryRange) writePrimaryRange(q, primaryRange);
   const list: Filter[] = Array.isArray(filters)
     ? filters
     : Object.entries(filters).map(([dim, v]) => ({ dim: dim as FilterDim, op: "is" as Op, values: [v ?? ""] }));
   for (const f of list) for (const v of f.values) q.append(filterKey(f), v);
-  if (compare) q.set("compare", compare);
+  writeComparison(q, compare, range);
   return q.toString();
 }
 
@@ -359,6 +362,7 @@ export type RevenueOverview = {
   subscribers: number | null;
   mrr: number | null;
   other_currency_payments: number;
+  compare?: Comparison;
 };
 export type RevenueRow = { value: string; revenue: number; customers: number; payments: number; visitors: number };
 export type RevenueSeries = { currency: string; points: { t: number; revenue: number | null }[] };

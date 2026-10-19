@@ -10,6 +10,7 @@ import { RevenueTable } from "@/components/board/revenue-tab";
 import { Metric } from "@/components/overview/metric";
 import { ChartTitle, KeyInsightsCard, KpiCard, KpiGrid } from "@/components/overview/dashboard-parts";
 import { StatsToolbar } from "@/components/stats-toolbar";
+import { comparisonLabel } from "@/lib/comparison";
 import { TrafficRevenueChart } from "@/components/traffic-revenue-chart";
 import { Card, Spinner, cx } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
@@ -114,7 +115,7 @@ function Loaded({ token, info }: { token: string; info: ShareInfo }) {
           </p>
         </div>
         <div className="max-w-full [&>div]:mb-0 [&>div]:pt-0">
-          <StatsToolbar compare />
+          <StatsToolbar compare timezone={info.timezone} />
         </div>
         <Link
           href="/"
@@ -148,15 +149,15 @@ function Loaded({ token, info }: { token: string; info: ShareInfo }) {
 }
 
 function Dashboard({ token, info, online }: { token: string; info: ShareInfo; online: number | undefined }) {
-  const { query } = useStatsParams();
+  const { query, compare, primaryRange } = useStatsParams();
   const overview = useOverview(token, query);
   const series = useTimeseries(token, query);
   const revenue = useRevenue(token, query, info.revenue);
   const revSeries = useRevenueSeries(token, query, info.revenue);
   const top = useBreakdown(token, "source", query, 1);
   const cur = overview.data?.current;
-  const prev = overview.data?.compare?.available === false ? undefined : overview.data?.previous;
-  const comparePoints = series.data?.compare?.available ? series.data.compare_points : null;
+  const prev = !compare || overview.data?.compare?.available === false ? undefined : overview.data?.previous;
+  const comparePoints = compare && series.data?.compare?.available ? series.data.compare_points : null;
   const rev = info.revenue ? revenue.data : undefined;
   const currency = rev?.currency ?? revSeries.data?.currency ?? info.currency;
   const fading = overview.isPlaceholderData || series.isPlaceholderData;
@@ -255,7 +256,8 @@ function Dashboard({ token, info, online }: { token: string; info: ShareInfo; on
             visitors={series.data.points.map((p) => ({ t: p.t, v: p.visitors }))}
             revenue={showRevenueBars ? revSeries.data!.points.map((p) => ({ t: p.t, v: p.revenue })) : null}
             compare={comparePoints?.map((p) => ({ t: p.t, v: p.visitors })) ?? null}
-            compareLabel={series.data.compare?.mode === "year" ? "Last year" : "Previous period"}
+            compareLabel={comparisonLabel(series.data.compare)}
+            primaryLabel={primaryRange ? `${primaryRange.from} – ${primaryRange.to}` : "Selected period"}
             currency={currency}
             interval={series.data.interval}
             timezone={info.timezone}

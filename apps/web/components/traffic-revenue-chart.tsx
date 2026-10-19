@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { fmtCompact, fmtInt, fmtMoney, fmtMoneyTick, type Interval } from "@/lib/stats";
+import { alignPeriodPoints, periodBucketLabel } from "@/lib/comparison";
 
 type Point = { t: number; v: number | null };
 type XY = { x: number; y: number };
@@ -81,6 +82,7 @@ export function TrafficRevenueChart({
   revenue,
   compare = null,
   compareLabel = "Previous period",
+  primaryLabel = "Selected period",
   currency,
   interval,
   timezone,
@@ -89,6 +91,7 @@ export function TrafficRevenueChart({
   revenue: Point[] | null; // null: visitors only
   compare?: Point[] | null;
   compareLabel?: string;
+  primaryLabel?: string;
   currency: string;
   interval: Interval;
   timezone: string;
@@ -114,10 +117,11 @@ export function TrafficRevenueChart({
   const PLOT_H = width < 500 ? 200 : PLOT_H_WIDE;
   const height = PAD.top + PLOT_H + AXIS_H;
   const innerW = width - PAD.left - padR;
-  const n = visitors.length;
+  const aligned = alignPeriodPoints(visitors, compare ?? []);
+  const n = aligned.length;
   const x = (i: number) => PAD.left + (n <= 1 ? innerW / 2 : (i / (n - 1)) * innerW);
 
-  const cmp = compare ? visitors.map((_, i) => compare[i]?.v ?? null) : null;
+  const cmp = compare ? aligned.map((p) => p.comparison?.v ?? null) : null;
   const vTicks = niceTicks(Math.max(0, ...visitors.map((p) => p.v ?? 0), ...(cmp ?? []).map((v) => v ?? 0)));
   const vTop = vTicks[vTicks.length - 1] || 1;
   const vy = (v: number) => PAD.top + PLOT_H - (v / vTop) * PLOT_H;
@@ -159,34 +163,40 @@ export function TrafficRevenueChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compare, visitors.length]);
 
-  const labelEvery = Math.max(1, Math.ceil(n / Math.floor(innerW / 80)));
+  const labelEvery = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(innerW / 80))));
   const axisInterval = interval === "hour" && n > 48 ? "day" : interval;
   const nearest = (clientX: number) => {
     const rect = wrap.current!.getBoundingClientRect();
     const i = Math.round(((clientX - rect.left - PAD.left) / innerW) * (n - 1));
-    return Math.min(n - 1, Math.max(0, i));
+    return Math.max(0, Math.min(n - 1, i));
   };
   const a = active !== null ? visitors[active] : null;
+  const b = active !== null ? compare?.[active] : null;
   const lastIdx = [...visitors].reverse().findIndex((p) => p.v !== null);
-  const last = lastIdx === -1 ? null : n - 1 - lastIdx;
+  const last = lastIdx === -1 ? null : visitors.length - 1 - lastIdx;
   const money = (v: number) => fmtMoney(v, currency);
 
   return (
     <div ref={wrap} className="relative select-none">
+      {compare && <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted" aria-label="Chart legend">
+        <span className="inline-flex items-center gap-2"><span aria-hidden className="w-4 border-t-2 border-series-1" />Period A: {primaryLabel}</span>
+        <span className="inline-flex items-center gap-2"><span aria-hidden className="w-4 border-t-2 border-dashed border-series-2" />Period B: {compareLabel}</span>
+        <span className="w-full">Aligned from the start of each period; extra dates remain visible.</span>
+      </div>}
       <svg
         width={width}
         height={height}
         role="img"
-        aria-label={rev ? "Unique visitors and revenue over time" : "Unique visitors over time"}
+        aria-label={compare ? "Unique visitors: Period A compared with Period B" : rev ? "Unique visitors and revenue over time" : "Unique visitors over time"}
         tabIndex={0}
         className="block touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-(--ring)"
         onPointerMove={(e) => setActive(nearest(e.clientX))}
         onPointerLeave={() => setActive(null)}
-        onFocus={() => setActive(n - 1)}
+        onFocus={() => setActive(Math.max(0, n - 1))}
         onBlur={() => setActive(null)}
         onKeyDown={(e) => {
-          if (e.key === "ArrowLeft") setActive((i) => Math.max(0, (i ?? n) - 1));
-          if (e.key === "ArrowRight") setActive((i) => Math.min(n - 1, (i ?? -1) + 1));
+          if (e.key === "ArrowLeft") { e.preventDefault(); setActive((i) => Math.max(0, (i ?? n) - 1)); }
+          if (e.key === "ArrowRight") { e.preventDefault(); setActive((i) => Math.max(0, Math.min(n - 1, (i ?? -1) + 1))); }
         }}
       >
         <defs>
@@ -246,13 +256,12 @@ export function TrafficRevenueChart({
         )}
 
         {cmpSegments.map((seg, si) =>
-          seg.length < 2 ? null : (
+          seg.length === 1 ? <circle key={`c${si}`} cx={x(seg[0].i)} cy={vy(seg[0].v)} r={3.5} fill="var(--surface)" stroke="var(--series-2)" strokeWidth={2} /> : (
             <path
               key={`c${si}`}
               d={monotonePath(seg.map((p) => ({ x: x(p.i), y: vy(p.v) })))}
               fill="none"
-              stroke="var(--series-1)"
-              strokeOpacity={0.55}
+              stroke="var(--series-2)"
               strokeWidth={1.75}
               strokeDasharray="5 5"
               strokeLinecap="round"
@@ -296,49 +305,51 @@ export function TrafficRevenueChart({
         )}
 
         {/* Shared time axis */}
-        {visitors.map((p, i) =>
+        {aligned.map((p, i) =>
           i % labelEvery === 0 ? (
-            <text key={p.t} x={x(i)} y={height - 8} textAnchor="middle" className="fill-muted text-[11px]">
-              {formatT(p.t, axisInterval, timezone)}
+            <text key={i} x={x(i)} y={height - 8} textAnchor="middle" className="fill-muted text-[11px]">
+              {compare ? periodBucketLabel(interval, i) : formatT(p.primary!.t, axisInterval, timezone)}
             </text>
           ) : null,
         )}
 
-        {a && active !== null && (
+        {(a || b) && active !== null && (
           <g>
             <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={vy(0)} stroke="var(--chart-axis)" strokeDasharray="3 3" />
-            {a.v !== null && (
+            {a && a.v !== null && (
               <>
                 <circle cx={x(active)} cy={vy(a.v)} r={9} fill="var(--series-1)" opacity={0.18} />
                 <circle cx={x(active)} cy={vy(a.v)} r={4.5} fill="var(--series-1)" stroke="var(--surface)" strokeWidth={2} />
               </>
             )}
+            {b && b.v !== null && <circle cx={x(active)} cy={vy(b.v)} r={4.5} fill="var(--surface)" stroke="var(--series-2)" strokeWidth={2} />}
           </g>
         )}
       </svg>
+      {compare && !compare.some((p) => p.v !== null) && <p className="mt-2 text-xs text-muted">Period B has no reportable chart data for this range. Empty or privacy-hidden buckets are not drawn as zero.</p>}
 
-      {a && active !== null && (
+      {(a || b) && active !== null && (
         <div
           className="pointer-events-none absolute top-0 z-10 min-w-44 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs shadow-[0_8px_24px_-12px_rgba(0,0,0,0.2)]"
           style={{ left: Math.min(Math.max(x(active) + 14, 0), width - 190) }}
         >
-          <div className="mb-1.5 font-medium text-muted">{formatT(a.t, interval, timezone, true)}</div>
+          <div className="mb-1.5 font-medium text-muted">{a ? formatT(a.t, interval, timezone, true) : "Outside Period A"}</div>
           <div className="flex items-center justify-between gap-6">
             <span className="flex items-center gap-2">
               <span aria-hidden className="inline-block h-0.5 w-3 rounded bg-series-1" />
-              Visitors
+              {compare ? "A: Visitors" : "Visitors"}
             </span>
-            <span className="text-sm font-semibold tabular-nums">{a.v === null ? "Not enough data" : fmtInt(a.v)}</span>
+            <span className="text-sm font-semibold tabular-nums">{!a ? "Outside period" : a.v === null ? "Not enough data" : fmtInt(a.v)}</span>
           </div>
           {cmp && (
             <div className="mt-1 flex items-center justify-between gap-6">
               <span className="flex items-center gap-2">
-                <span aria-hidden className="inline-block w-3 border-t-2 border-dashed border-series-1/60" />
-                {compareLabel}
+                <span aria-hidden className="inline-block w-3 border-t-2 border-dashed border-series-2" />
+                B: {b ? formatT(b.t, interval, timezone, true) : "Outside period"}
               </span>
               <span className="text-sm font-semibold tabular-nums">
-                {cmp[active] === null ? "Not enough data" : fmtInt(cmp[active])}
-                {cmp[active] !== null && a.v !== null && cmp[active]! > 0 && (
+                {!b ? "Outside period" : b.v === null ? "Not enough data" : fmtInt(b.v)}
+                {a && b && cmp[active] !== null && a.v !== null && cmp[active]! > 0 && (
                   <span className={a.v >= cmp[active]! ? "ml-1.5 text-good" : "ml-1.5 text-danger"}>
                     {a.v >= cmp[active]! ? "+" : "−"}
                     {Math.round((Math.abs(a.v - cmp[active]!) / cmp[active]!) * 100)}%
@@ -354,7 +365,7 @@ export function TrafficRevenueChart({
                 Revenue
               </span>
               <span className="text-sm font-semibold tabular-nums">
-                {rev[active] === null ? "Not enough data" : money(rev[active])}
+                {rev[active] === undefined ? "Outside period" : rev[active] === null ? "Not enough data" : money(rev[active])}
               </span>
             </div>
           )}
@@ -367,19 +378,19 @@ export function TrafficRevenueChart({
           <table className="w-full text-left">
             <thead>
               <tr>
-                <th className="py-1 font-medium">{{ hour: "Hour", day: "Day", week: "Week", month: "Month" }[interval]}</th>
+                <th className="py-1 font-medium">{compare ? "Period A date" : { hour: "Hour", day: "Day", week: "Week", month: "Month" }[interval]}</th>
                 <th className="py-1 text-right font-medium">Visitors</th>
-                {cmp && <th className="py-1 text-right font-medium">{compareLabel}</th>}
+                {cmp && <><th className="py-1 pl-3 font-medium">Period B date</th><th className="py-1 text-right font-medium">B: Visitors</th></>}
                 {rev && <th className="py-1 text-right font-medium">Revenue</th>}
               </tr>
             </thead>
             <tbody className="tabular-nums">
-              {visitors.map((p, i) => (
-                <tr key={p.t} className="border-t border-border">
-                  <td className="py-1">{formatT(p.t, interval, timezone, true)}</td>
-                  <td className="py-1 text-right text-text">{p.v === null ? "Not enough data" : fmtInt(p.v)}</td>
-                  {cmp && <td className="py-1 text-right text-text">{cmp[i] === null ? "Not enough data" : fmtInt(cmp[i]!)}</td>}
-                  {rev && <td className="py-1 text-right text-text">{rev[i] === null ? "Not enough data" : money(rev[i])}</td>}
+              {aligned.map((p, i) => (
+                <tr key={i} className="border-t border-border">
+                  <td className="py-1">{p.primary ? formatT(p.primary.t, interval, timezone, true) : "Outside period"}</td>
+                  <td className="py-1 text-right text-text">{!p.primary ? "Outside period" : p.primary.v === null ? "Not enough data" : fmtInt(p.primary.v)}</td>
+                  {cmp && <><td className="py-1 pl-3">{p.comparison ? formatT(p.comparison.t, interval, timezone, true) : "Outside period"}</td><td className="py-1 text-right text-text">{!p.comparison ? "Outside period" : p.comparison.v === null ? "Not enough data" : fmtInt(p.comparison.v)}</td></>}
+                  {rev && <td className="py-1 text-right text-text">{rev[i] === undefined ? "Outside period" : rev[i] === null ? "Not enough data" : money(rev[i])}</td>}
                 </tr>
               ))}
             </tbody>

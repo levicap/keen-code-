@@ -138,12 +138,18 @@ func redactRevenue(t *RevenueTotals) { *t = RevenueTotals{Suppressed: true} }
 // Whole-site totals are not a segment (the site owner sees them in Stripe);
 // filtered totals must include at least k customers.
 func (e *Engine) RevenueOverview(ctx context.Context, sc tenant.Scope, q Query, currency string) (privacy.Safe[RevenueOverview], error) {
+	return e.RevenueOverviewVs(ctx, sc, q, q.Previous(), currency)
+}
+
+// RevenueOverviewVs uses the explicitly selected comparison window, including
+// its visitor denominator, rather than silently falling back to the previous one.
+func (e *Engine) RevenueOverviewVs(ctx context.Context, sc tenant.Scope, q, cmp Query, currency string) (privacy.Safe[RevenueOverview], error) {
 	zero := privacy.Safe[RevenueOverview]{}
 	cur, curN, err := e.revenueTotals(ctx, sc, q, currency)
 	if err != nil {
 		return zero, err
 	}
-	prev, prevN, err := e.revenueTotals(ctx, sc, q.Previous(), currency)
+	prev, prevN, err := e.revenueTotals(ctx, sc, cmp, currency)
 	if err != nil {
 		return zero, err
 	}

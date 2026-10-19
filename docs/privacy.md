@@ -76,7 +76,7 @@ deleted with the account.
 
 ## Bot filtering
 
-Before anything is stored, the collector drops requests from:
+The collector excludes these requests from human traffic, conversions and revenue:
 
 - **Bots**: known crawler and automation user agents, and browsers driven by automation.
 - **Referrer spam**: referrers on a built-in list of spam domains (and their subdomains).
@@ -85,10 +85,23 @@ Before anything is stored, the collector drops requests from:
   network is looked up in memory; nothing about it is stored. Cloudflare and VPN networks are
   not filtered, so real people using them still count.
 
+Bot page requests are counted separately in **Bots & AI crawlers**. A server-side
+integration (`POST /api/v1/bot-events` on the collector, authenticated by a site API
+key) can also forward crawlers that never run JavaScript. Only minute-level time,
+normalized path, fixed crawler name/category, verification status and request count
+are stored — no raw IP, user agent, visitor ID or session ID. IPs and user agents are
+used in memory only. Provider IP-range feeds are downloaded without sending visitor
+information; missing, failed or stale feeds never grant verification. Data-center
+classification is a heuristic, not verified crawler identity. Referrer spam is not
+included in the crawler report unless it is independently detected as a bot.
+Historical discarded traffic cannot be recovered. Collect each request once;
+server forwarding and a tracker pageview can otherwise double-count it. Rate limits
+mean this is not a complete access log. Server integrations must respect opt-outs.
+
 ## Small-group protection
 
 Every report, insight and AI tool result applies the site's minimum group size *k* (default
-5). Segments with fewer than *k* visitors (or customers, for revenue) are merged or hidden, with
+5). Segments with fewer than *k* visitors (customers for revenue, requests for crawler reports) are merged or hidden, with
 complementary suppression so they can't be derived by subtraction. See
 [architecture.md](architecture.md#small-group-protection-k-threshold).
 
@@ -105,7 +118,7 @@ available only to the site's admins.
 | Data | Kept for | Enforced by |
 |---|---|---|
 | Raw events, Web Vitals | `raw_retention_days` (default 90) | Hourly retention job; 25-month table TTL as a backstop |
-| Hourly aggregates, revenue, attribution | `agg_retention_months` (default 24) | Hourly retention job |
+| Hourly aggregates, bot request aggregates, revenue, attribution | `agg_retention_months` (default 24) | Hourly retention job |
 | Insights, AI conversations | `agg_retention_months` | Hourly retention job |
 | Daily salts | 48 hours | Worker |
 | Stripe webhook idempotency keys | 30 days | Hourly retention job |

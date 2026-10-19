@@ -3,7 +3,11 @@
 // never stored.
 package ua
 
-import "strings"
+import (
+	"strings"
+
+	"keen/internal/botfilter"
+)
 
 type Info struct {
 	Device  string // desktop | mobile | tablet
@@ -14,12 +18,6 @@ type Info struct {
 
 const Unknown = "Other"
 
-var botMarkers = []string{
-	"bot", "crawl", "spider", "slurp", "headless", "lighthouse", "pingdom", "uptime", "monitor",
-	"preview", "facebookexternalhit", "embedly", "python-requests", "curl/", "wget/", "go-http-client",
-	"httpclient", "axios/", "node-fetch", "phantomjs", "selenium", "scrapy", "feedfetcher", "java/",
-}
-
 // Parse classifies ua. width is the viewport width reported by the tracker
 // (0 if unknown); it refines the device type.
 func Parse(ua string, width int) Info {
@@ -29,12 +27,7 @@ func Parse(ua string, width int) Info {
 		info.Bot = true
 		return info
 	}
-	for _, m := range botMarkers {
-		if strings.Contains(l, m) {
-			info.Bot = true
-			break
-		}
-	}
+	_, info.Bot = botfilter.Classify(ua)
 	info.Device = device(l, width)
 	return info
 }

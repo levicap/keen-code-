@@ -59,6 +59,8 @@ func seedEverything(t *testing.T, e *env, u *user, site map[string]any) {
 	lcp := float32(1800)
 	exec(`INSERT INTO web_vitals (site_id, ts, session_id, pathname, device_type, country, lcp, inp, cls, fcp, ttfb)`,
 		siteID, now, uint64(1), "/pricing", "desktop", "DE", &lcp, nil, nil, nil, nil)
+	exec(`INSERT INTO bot_requests (site_id, ts, pathname, crawler, category, verified, requests)`,
+		siteID, now.Truncate(time.Minute), "/pricing", "GPTBot", "ai_training", uint8(0), uint64(6))
 
 	for _, q := range []string{
 		`INSERT INTO insights (id, site_id, organization_id, kind, dedupe_key, severity, title, body, evidence, period_start, period_end)
@@ -72,7 +74,7 @@ func seedEverything(t *testing.T, e *env, u *user, site map[string]any) {
 	}
 	u.must(http.StatusCreated, "POST", base+"/goals", map[string]string{"name": "Pricing", "kind": "page", "match": "/pricing"})
 	u.must(http.StatusCreated, "POST", base+"/api-keys", map[string]string{"name": "Backend"})
-	for _, table := range []string{"events", "stats_hourly", "web_vitals", "revenue_events", "customer_attribution", "subscriptions"} {
+	for _, table := range []string{"events", "stats_hourly", "web_vitals", "revenue_events", "customer_attribution", "subscriptions", "bot_requests"} {
 		if n := chCount(t, e, table, siteID); n == 0 {
 			t.Fatalf("seeding left %s empty", table)
 		}
@@ -145,7 +147,7 @@ func TestExport(t *testing.T) {
 
 	id, files := exportFor(t, e, u, base)
 	for _, name := range []string{"README.txt", "events.csv", "web_vitals.csv", "daily_stats.csv", "revenue_events.csv",
-		"customer_attribution.csv", "subscriptions.csv", "site.json", "insights.json"} {
+		"customer_attribution.csv", "subscriptions.csv", "bot_requests.csv", "site.json", "insights.json"} {
 		if _, ok := files[name]; !ok {
 			t.Errorf("export lacks %s", name)
 		}
@@ -211,7 +213,7 @@ func TestSiteDeletionPurgesEverything(t *testing.T) {
 	u.must(http.StatusNotFound, "GET", base, nil)
 	waitDeletion(t, e, id)
 
-	for _, table := range []string{"events", "stats_hourly", "web_vitals", "revenue_events", "customer_attribution", "subscriptions"} {
+	for _, table := range []string{"events", "stats_hourly", "web_vitals", "revenue_events", "customer_attribution", "subscriptions", "bot_requests"} {
 		if n := chCount(t, e, table, siteID); n != 0 {
 			t.Errorf("%d rows remain in ClickHouse %s", n, table)
 		}
@@ -258,7 +260,7 @@ func TestSiteDataDeletionKeepsTheSite(t *testing.T) {
 
 	id := u.must(http.StatusAccepted, "POST", base+"/data/delete", map[string]string{"confirm": "purge.example"}).Body["request_id"].(string)
 	waitDeletion(t, e, id)
-	for _, table := range []string{"events", "stats_hourly", "web_vitals", "revenue_events", "customer_attribution", "subscriptions"} {
+	for _, table := range []string{"events", "stats_hourly", "web_vitals", "revenue_events", "customer_attribution", "subscriptions", "bot_requests"} {
 		if n := chCount(t, e, table, siteID); n != 0 {
 			t.Errorf("%d rows remain in %s", n, table)
 		}
@@ -352,6 +354,18 @@ func TestRetention(t *testing.T) {
 	}
 	before := chCount(t, e, "events", siteID)
 	hourlyBefore := chCount(t, e, "stats_hourly", siteID)
+	botBatch, err := e.ch.PrepareBatch(context.Background(), `INSERT INTO bot_requests (site_id, ts, pathname, crawler, category, verified, requests)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, ts := range []time.Time{old, time.Now().UTC().AddDate(0, -13, 0)} {
+		if err := botBatch.Append(siteID, ts.Truncate(time.Minute), "/", "GPTBot", "ai_training", uint8(0), uint64(6)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := botBatch.Send(); err != nil {
+		t.Fatal(err)
+	}
 
 	r := &lifecycle.Retention{Pool: e.pool, CH: e.ch, Now: time.Now}
 	if _, err := r.Run(context.Background()); err != nil {
@@ -363,6 +377,9 @@ func TestRetention(t *testing.T) {
 	// Aggregates of old days are kept for the (longer) aggregate period.
 	if got := chCount(t, e, "stats_hourly", siteID); got != hourlyBefore {
 		t.Fatalf("hourly aggregates %d → %d", hourlyBefore, got)
+	}
+	if got := chCount(t, e, "bot_requests", siteID); got != 1 {
+		t.Fatalf("bot aggregates should retain the 45-day row but delete the 13-month row; got %d", got)
 	}
 	// A second run finds nothing to do.
 	if n, err := r.Run(context.Background()); err != nil || n != 0 {

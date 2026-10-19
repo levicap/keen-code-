@@ -147,6 +147,7 @@ function DataMatrix({ site, revenue }: { site: Site; revenue: boolean }) {
             <Item ok>How far down each page was scrolled, as one percentage</Item>
             <Item ok>Country and region, looked up from the IP address in memory</Item>
             <Item ok>Device type, browser and operating system family, from the user agent in memory</Item>
+            <Item ok>Separate bot request counts by minute, normalized path, fixed crawler name/category and IP-verification status; no bot visitor or session ID</Item>
             <Item ok>
               Custom events you send, with up to 10 properties; values that look like emails, phone or card numbers are dropped
             </Item>
@@ -163,7 +164,7 @@ function DataMatrix({ site, revenue }: { site: Site; revenue: boolean }) {
         <div>
           <h3 className="mb-1.5 text-[13px] font-bold text-danger">Never collected or stored</h3>
           <ul className="flex flex-col">
-            <Item ok={false}>IP addresses</Item>
+            <Item ok={false}>Stored IP addresses (used only in memory)</Item>
             <Item ok={false}>Full user-agent strings or device fingerprints (canvas, fonts, audio…)</Item>
             <Item ok={false}>
               {site.identity_mode === "cookieless" ? "Cookies or any storage on the visitor’s device" : "Cookies"}
@@ -221,7 +222,7 @@ function Counting({ site }: { site: Site }) {
 function Retention({ site }: { site: Site }) {
   const tiles: [string, string][] = [
     ["Raw events", `${site.raw_retention_days} days`],
-    ["Aggregates, revenue, insights", `${site.agg_retention_months} months`],
+    ["Aggregates, bots, revenue, insights", `${site.agg_retention_months} months`],
     ["Backups", "30 days"],
     ["Data exports", "7 days after creation"],
   ];
@@ -237,7 +238,7 @@ function Retention({ site }: { site: Site }) {
       </dl>
       {site.k_threshold > 1 ? (
         <p className="mt-3.5 text-muted">
-          Any group with fewer than {site.k_threshold} visitors (or customers) is hidden or merged in reports, insights and AI
+          Any group with fewer than {site.k_threshold} visitors (customers for revenue, requests for bots) is hidden or merged in reports, insights and AI
           answers, so small groups can’t be singled out. Data exports contain the underlying pseudonymous records and are
           available to admins only.
         </p>

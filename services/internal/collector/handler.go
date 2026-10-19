@@ -51,6 +51,8 @@ type Handler struct {
 	Sink        Sink
 	Vitals      VitalsSink // nil disables Core Web Vitals
 	Clicks      ClickSink  // nil disables heatmaps
+	Bots        BotSink
+	BotVerifier CrawlerVerifier
 	Geo         geo.Locator
 	DataCenters botfilter.DataCenters // nil: no data-center filtering
 	TrustProxy  bool
@@ -101,6 +103,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("OPTIONS /c", preflight)
 	if h.KeyPepper != nil {
 		mux.HandleFunc("POST /api/v1/events", h.serverEvent)
+		mux.HandleFunc("POST /api/v1/bot-events", h.serverBot)
 	}
 }
 
@@ -158,8 +161,15 @@ func (h *Handler) resolve(w http.ResponseWriter, r *http.Request) (*resolved, bo
 		return nil, false
 	}
 	userAgent := r.UserAgent()
+	ip := httpx.ClientAddr(r, h.TrustProxy)
 	device := ua.Parse(userAgent, p.Width)
 	if device.Bot {
+		// Count page requests once, never ref/vitals/click beacons or custom events.
+		if r.URL.Path == "/e" && (p.Name == "" || p.Name == "pageview") &&
+			h.SiteRate.Allow(site.ID.String()) && h.VisitorRate.Allow(h.Hasher.Hash(site.ID.String(), ip)) {
+			crawler, _ := botfilter.Classify(userAgent)
+			h.recordBot(site, p.Path, ip, crawler)
+		}
 		drop(w, "bot")
 		return nil, false
 	}
@@ -168,8 +178,11 @@ func (h *Handler) resolve(w http.ResponseWriter, r *http.Request) (*resolved, bo
 		return nil, false
 	}
 
-	ip := httpx.ClientAddr(r, h.TrustProxy)
 	if h.DataCenters != nil && h.DataCenters.IsDataCenter(ip) {
+		if r.URL.Path == "/e" && (p.Name == "" || p.Name == "pageview") &&
+			h.SiteRate.Allow(site.ID.String()) && h.VisitorRate.Allow(h.Hasher.Hash(site.ID.String(), ip)) {
+			h.recordBot(site, p.Path, ip, botfilter.Crawler{Name: "Suspected data-center traffic", Category: "suspected"})
+		}
 		drop(w, "datacenter")
 		return nil, false
 	}

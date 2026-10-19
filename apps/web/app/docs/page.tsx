@@ -31,6 +31,7 @@ const MCP_TOOLS = [
   ["get_web_vitals, get_web_vitals_breakdown", "Core Web Vitals p75, overall and by page, device or country"],
   ["get_heatmap_pages, get_click_heatmap", "Where visitors click and how far they scroll"],
   ["get_search_queries", "Google Search Console queries and pages"],
+  ["get_bot_traffic", "AI crawlers and bots: request counts, IP verification, requested pages and daily activity, separate from human traffic"],
   ["list_insights, detect_anomalies, get_milestones", "Automatic insights, a fresh anomaly check, and milestones"],
   ["list_segments", "Saved segments (named filter sets)"],
   ["create_goal, delete_goal, create_funnel, delete_funnel", "Change goals and funnels (OAuth connections that may make changes)"],
@@ -49,6 +50,7 @@ const TOC: TocItem[] = [
   { id: "events", label: "Custom events" },
   { id: "revenue", label: "Revenue attribution" },
   { id: "server", label: "Server-side events" },
+  { id: "bots", label: "Bots & AI crawlers" },
   { id: "mcp", label: "AI assistants (MCP)" },
   { id: "options", label: "Options" },
   { id: "csp", label: "Content Security Policy" },
@@ -255,6 +257,28 @@ const token = await ref();`}
             <p className="text-sm text-muted">
               Keep the key on your server: requests from a browser are rejected. The <code>ref</code> is valid for 48 hours.
             </p>
+          </Section>
+
+          <Section id="bots" title="Bots & AI crawlers">
+            <p>Open <b>More → Bots & AI crawlers</b> for automated requests, separate from human visitors and revenue.
+              Most crawlers do not execute browser JavaScript. Forward their page requests from your server or edge:</p>
+            <CodeBlock lang="sh" code={`curl -X POST '${HOST}/api/v1/bot-events' \\
+  -H 'Authorization: Bearer YOUR_SITE_API_KEY' \\
+  -H 'Content-Type: application/json' \\
+  -d '{"hostname":"example.com","path":"/pricing","user_agent":"GPTBot/1.0","client_ip":"203.0.113.1"}'`} />
+            <p className="mt-3">Create a key in <b>Settings → API keys</b>. It is secret: never embed it in a browser,
+              public tracker or client bundle. The key selects the site; the hostname must be one of that site’s allowed domains.
+              Send the actual incoming request’s user agent and path, not the example values above. Only detected bots are recorded;
+              human requests return <code>202</code> with <code>{'{"recorded":false}'}</code>.</p>
+            <p className="mt-3">The optional <code>client_ip</code> is used only in memory to verify supported providers against their
+              official published ranges. Use the connection address or a header sanitized by a trusted proxy, never an arbitrary
+              caller-supplied forwarding header. A spoofed crawler user agent alone is labelled <b>UA only</b>, not verified.
+              Providers without a configured official range feed also remain UA only.</p>
+            <p className="mt-3">Forward asynchronously using your server’s supported background-task mechanism; do not delay page
+              responses. Respect opt-outs and applicable consent rules before forwarding. Send each page request once and avoid
+              also reporting it through the browser tracker. No backfill is possible, rate limits apply, and this report is not
+              a complete access log. Stored fields are minute-level time, normalized page path, a fixed crawler name/category,
+              verification status and a count — no raw IP, user agent, visitor or session ID.</p>
           </Section>
 
           <Section id="mcp" title="AI assistants (MCP)">

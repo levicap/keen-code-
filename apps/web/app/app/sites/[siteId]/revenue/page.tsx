@@ -8,6 +8,7 @@ import { NotEnoughData } from "@/components/bar-list";
 import { StatsToolbar } from "@/components/stats-toolbar";
 import { Alert, Button, Card, Segmented, Spinner, cx } from "@/components/ui";
 import { useSite } from "@/lib/queries";
+import { comparisonLabel, comparisonQuery } from "@/lib/comparison";
 import {
   REVENUE_DIMENSIONS,
   countryName,
@@ -38,21 +39,24 @@ function Revenue() {
   const { siteId } = useParams<{ siteId: string }>();
   const site = useSite(siteId).data;
   const revenueSource = useRevenueConnected(siteId);
-  const { query } = useStatsParams();
+  const { query, compare, primaryRange } = useStatsParams();
   const overview = useRevenue(siteId, query);
   const series = useRevenueSeries(siteId, query);
+  const comparisonInfo = overview.data?.compare;
+  const comparisonSeries = useRevenueSeries(siteId, comparisonQuery(query, comparisonInfo), !!compare && comparisonInfo?.available === true);
 
   if (!site || revenueSource.isPending || overview.isPending) return <Spinner />;
   if (overview.error) return <Alert>{overview.error.message}</Alert>;
   const o = overview.data;
   const cur = o.current;
-  const prev = o.previous;
+  const prev = compare && o.compare?.available !== false ? o.previous : undefined;
   const money = (n: number | null) => (n === null ? null : fmtMoney(n, o.currency, true));
-  const hasRevenue = (cur.payments ?? 0) > 0 || (prev.payments ?? 0) > 0;
+  const hasRevenue = (cur.payments ?? 0) > 0 || (o.previous.payments ?? 0) > 0;
 
   return (
     <div className="flex flex-col gap-[18px] pb-16">
-      <StatsToolbar />
+      <StatsToolbar compare />
+      {compare && <p className="text-xs text-muted">Comparing with {comparisonLabel(o.compare)}</p>}
       {!revenueSource.connected && !hasRevenue && (
         <Card className="flex flex-col items-start gap-3 p-6">
           <h2 className="text-[16px] font-semibold">Connect a revenue source to see which traffic makes money</h2>
@@ -73,26 +77,26 @@ function Revenue() {
       <div className={cx("flex flex-col gap-[18px] transition-opacity", overview.isPlaceholderData && "opacity-60")}>
         <Card className="p-2">
           <div className="grid grid-cols-2 gap-0.5 md:grid-cols-3 xl:grid-cols-6">
-            <Tile label="Revenue" value={money(cur.revenue)} current={cur.revenue} previous={prev.revenue} highlight />
+            <Tile label="Revenue" value={money(cur.revenue)} current={cur.revenue} previous={prev?.revenue} highlight />
             <Tile
               label="New customers"
               value={cur.new_customers === null ? null : fmtInt(cur.new_customers)}
               current={cur.new_customers}
-              previous={prev.new_customers}
+              previous={prev?.new_customers}
             />
             <Tile
               label="Revenue per visitor"
               value={cur.revenue_per_visitor === null ? (cur.suppressed ? null : "—") : fmtMoney(Math.round(cur.revenue_per_visitor), o.currency)}
               current={cur.revenue_per_visitor}
-              previous={prev.revenue_per_visitor}
+              previous={prev?.revenue_per_visitor}
             />
             <Tile
               label="Conversion rate"
               value={cur.conversion_rate === null ? (cur.suppressed ? null : "—") : fmtPct(cur.conversion_rate)}
               current={cur.conversion_rate}
-              previous={prev.conversion_rate}
+              previous={prev?.conversion_rate}
             />
-            <Tile label="Refunds" value={money(cur.refunds)} current={cur.refunds} previous={prev.refunds} upIsGood={false} />
+            <Tile label="Refunds" value={money(cur.refunds)} current={cur.refunds} previous={prev?.refunds} upIsGood={false} />
             <Tile
               label={`MRR · ${o.subscribers === null ? "—" : fmtInt(o.subscribers)} subscribers`}
               value={o.mrr === null ? "—" : fmtMoney(o.mrr, o.currency, true)}
@@ -115,6 +119,9 @@ function Revenue() {
                 timezone={site.timezone}
                 color="series-3"
                 points={series.data.points.map((p) => ({ t: p.t, v: p.revenue }))}
+                comparison={compare && comparisonInfo?.available && !comparisonSeries.isPlaceholderData && comparisonSeries.data ? comparisonSeries.data.points.map((p) => ({ t: p.t, v: p.revenue })) : null}
+                primaryLabel={primaryRange ? `${primaryRange.from} – ${primaryRange.to}` : "Selected period"}
+                comparisonLabel={comparisonLabel(comparisonInfo)}
                 format={(v) => fmtMoney(v, o.currency)}
                 formatTick={(v) => fmtMoneyTick(v, o.currency)}
               />
@@ -123,6 +130,9 @@ function Revenue() {
                 <Spinner />
               </div>
             )}
+            {compare && comparisonSeries.isFetching && <p role="status" className="mt-2 text-xs text-muted">Loading comparison chart…</p>}
+            {compare && comparisonSeries.error && <Alert>{comparisonSeries.error.message}</Alert>}
+            {compare && comparisonInfo?.available === false && <p className="mt-2 text-xs text-muted">{comparisonInfo.note ?? "Comparison unavailable for these filters."}</p>}
           </div>
         </Card>
 
@@ -148,12 +158,12 @@ function Tile({
   label: ReactNode;
   value: string | null;
   current: number | null;
-  previous: number | null;
+  previous?: number | null;
   upIsGood?: boolean;
   highlight?: boolean;
 }) {
   let delta: number | null = null;
-  if (current !== null && previous !== null && previous > 0) delta = (current - previous) / previous;
+  if (current !== null && previous != null && previous > 0) delta = (current - previous) / previous;
   const good = delta !== null && delta > 0 === upIsGood;
   return (
     <div className={cx("flex flex-col gap-1 rounded-[14px] px-[18px] py-4", highlight && "bg-surface-2/70 shadow-[inset_0_-2px_0_var(--series-3)]")}>
@@ -163,14 +173,14 @@ function Tile({
       </span>
       {value === null ? (
         <span className="text-xs text-muted">Not enough data</span>
-      ) : current === null && previous === null ? null : !previous ? (
-        <span className="text-xs text-muted">No data in previous period</span>
+      ) : previous === undefined || (current === null && previous === null) ? null : !previous ? (
+        <span className="text-xs text-muted">No data in comparison period</span>
       ) : delta === null || Math.abs(delta) < 0.005 ? (
         <span className="text-xs text-muted">No change</span>
       ) : (
         <span className={cx("text-[12.5px] font-semibold tabular-nums", good ? "text-good" : "text-danger")}>
           {delta > 0 ? "+" : "−"}
-          {Math.abs(delta * 100).toFixed(Math.abs(delta) < 0.1 ? 1 : 0)}%<span className="font-normal text-muted"> vs previous</span>
+          {Math.abs(delta * 100).toFixed(Math.abs(delta) < 0.1 ? 1 : 0)}%<span className="font-normal text-muted"> vs selected period</span>
         </span>
       )}
     </div>

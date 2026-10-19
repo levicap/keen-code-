@@ -23,6 +23,7 @@ import {
   type Row,
 } from "@/lib/stats";
 import { Flag } from "@/components/flag";
+import { comparisonLabel } from "@/lib/comparison";
 
 type TrafficDim = Exclude<FilterDim, "event" | "goal">;
 const TRAFFIC_DIMS: TrafficDim[] = [
@@ -210,14 +211,14 @@ type ChartMetric = "visitors" | "pageviews";
 
 // TrafficChart: headline totals for the period, two of which pick the series drawn below.
 function TrafficChart({ siteId }: { siteId: string }) {
-  const { query } = useStatsParams();
+  const { query, compare, primaryRange } = useStatsParams();
   const site = useSite(siteId).data;
   const overview = useOverview(siteId, query);
   const series = useTimeseries(siteId, query);
   const [metric, setMetric] = useState<ChartMetric>("visitors");
   const cur = overview.data?.current;
   // Without comparison data (too old for these filters) no change is shown.
-  const prev = overview.data?.compare?.available === false ? undefined : overview.data?.previous;
+  const prev = !compare || overview.data?.compare?.available === false ? undefined : overview.data?.previous;
   const fading = overview.isPlaceholderData || series.isPlaceholderData;
   const show = (v: number | null | undefined, f: (n: number) => string) =>
     cur === undefined ? undefined : v === null || v === undefined ? null : f(v);
@@ -238,9 +239,12 @@ function TrafficChart({ siteId }: { siteId: string }) {
   if (overview.error) return <Alert>{overview.error.message}</Alert>;
   return (
     <Card className={cx("p-2 transition-opacity", fading && "opacity-60")}>
+      {compare && <p className="px-4 pt-3 text-xs text-muted">Period A totals below · Period B: {comparisonLabel(overview.data?.compare)}</p>}
+      {fading && <p role="status" className="px-4 pt-3 text-xs text-muted">Updating filtered report…</p>}
       <div className="grid grid-cols-2 gap-0.5 lg:grid-cols-4">
         {tiles.map((t) => {
-          const body = <TileBody label={t.label} value={t.value} current={t.current} previous={t.previous} />;
+          const comparisonValue = prev === undefined ? undefined : t.previous == null ? null : t.key === "vps" ? t.previous.toFixed(2) : fmtInt(t.previous);
+          const body = <TileBody label={t.label} value={t.value} current={t.current} previous={t.previous} comparisonValue={comparisonValue} />;
           const active = t.metric === metric;
           return t.metric ? (
             <button
@@ -269,12 +273,17 @@ function TrafficChart({ siteId }: { siteId: string }) {
             interval={series.data.interval === "hour" ? "hour" : "day"}
             timezone={site?.timezone ?? "UTC"}
             points={series.data.points.map((p) => ({ t: p.t, v: p[metric] }))}
+            comparison={compare && series.data.compare?.available ? (series.data.compare_points ?? []).map((p) => ({ t: p.t, v: p[metric] })) : null}
+            primaryLabel={primaryRange ? `${primaryRange.from} – ${primaryRange.to}` : "Selected period"}
+            comparisonLabel={comparisonLabel(series.data.compare)}
           />
         ) : (
           <div className="flex h-60 items-center justify-center">
             <Spinner />
           </div>
         )}
+        {compare && series.error && <Alert>{series.error.message}</Alert>}
+        {compare && series.data?.compare?.available === false && <p className="mt-2 text-xs text-muted">{series.data.compare.note ?? "Comparison unavailable for these filters."}</p>}
       </div>
     </Card>
   );
@@ -285,11 +294,13 @@ function TileBody({
   value,
   current,
   previous,
+  comparisonValue,
 }: {
   label: ReactNode;
   value: string | null | undefined;
   current?: number | null;
   previous?: number | null;
+  comparisonValue?: string | null;
 }) {
   let delta: number | null = null;
   if (current != null && previous != null && previous > 0) delta = (current - previous) / previous;
@@ -299,6 +310,7 @@ function TileBody({
       <span className={cx("text-[26px] leading-tight font-semibold tracking-[-0.02em] tabular-nums", value === null && "text-muted")}>
         {value === undefined ? <span className="inline-block h-7 w-16 animate-pulse rounded bg-border/60" /> : (value ?? "—")}
       </span>
+      {comparisonValue !== undefined && <span className="text-xs text-muted">Period B: {comparisonValue ?? "Not enough data"}</span>}
       {delta !== null && Math.abs(delta) >= 0.005 ? (
         <span className={cx("text-[12.5px] font-semibold tabular-nums", delta > 0 ? "text-good" : "text-danger")}>
           {delta > 0 ? "+" : "−"}

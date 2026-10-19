@@ -9,6 +9,7 @@ var siteTables = []chTable{
 	{Name: "web_vitals", TimeColumn: "ts", Retention: raw},
 	{Name: "clicks", TimeColumn: "ts", Retention: raw},
 	{Name: "stats_hourly", TimeColumn: "hour", Retention: aggregate},
+	{Name: "bot_requests", TimeColumn: "ts", Retention: aggregate},
 	{Name: "revenue_events", TimeColumn: "ts", Retention: aggregate},
 	{Name: "customer_attribution", TimeColumn: "touched_at", Retention: aggregate},
 	// Current subscription state (MRR). Kept while the subscription exists in Stripe.

@@ -108,7 +108,7 @@ export function InsightCard({
   insight: Insight;
   timezone: string;
   compact?: boolean;
-  /** When set, the card links to related reports and to Ask AI. */
+  /** When set, the card links to related reports. */
   siteId?: string;
 }) {
   const sev = SEVERITY[insight.severity];
@@ -161,12 +161,6 @@ export function InsightCard({
                 {next.label}
               </Link>
             )}
-            <Link href={`/app/sites/${siteId}/ask`} className={action}>
-              <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
-                <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
-              </svg>
-              Ask AI why
-            </Link>
           </div>
         )}
         {!compact && (

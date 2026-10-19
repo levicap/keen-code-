@@ -18,8 +18,8 @@ const TITLES: Record<string, string> = {
 // StatsToolbar is the header row of a stats page: the section title, then the
 // date range and active dimension filters. Everything below re-renders for
 // this slice.
-export function StatsToolbar({ title, siteId, compare = false }: { title?: string; siteId?: string; compare?: boolean }) {
-  const { period, setPeriod } = useStatsParams();
+export function StatsToolbar({ title, siteId, compare = false, timezone }: { title?: string; siteId?: string; compare?: boolean; timezone?: string }) {
+  const { period, setPeriod, primaryRange } = useStatsParams();
   const params = useParams<{ siteId?: string; token?: string }>();
   const section = usePathname().split("/").pop() ?? "";
   const id = siteId ?? params.siteId ?? params.token ?? "";
@@ -28,11 +28,12 @@ export function StatsToolbar({ title, siteId, compare = false }: { title?: strin
     <ToolbarView
       title={title ?? TITLES[section]}
       period={period}
+      periodLabel={primaryRange ? `A: ${primaryRange.from} – ${primaryRange.to}` : undefined}
       periods={PERIODS}
       onPeriod={setPeriod}
       filters={[]}
       onRemove={() => {}}
-      controls={<FilterControls siteId={id} shared={shared} compare={compare} />}
+      controls={<FilterControls siteId={id} shared={shared} compare={compare} timezone={timezone} />}
     />
   );
 }
@@ -42,6 +43,7 @@ export function StatsToolbar({ title, siteId, compare = false }: { title?: strin
 export function ToolbarView<P extends string>({
   title,
   period,
+  periodLabel,
   periods,
   onPeriod,
   filters,
@@ -50,6 +52,7 @@ export function ToolbarView<P extends string>({
 }: {
   title?: string;
   period: P;
+  periodLabel?: string;
   periods: readonly { value: P; label: string }[];
   onPeriod: (p: P) => void;
   filters: { dim: string; label: string; value: string }[];
@@ -84,6 +87,7 @@ export function ToolbarView<P extends string>({
             onChange={(e) => onPeriod(e.target.value as P)}
             className="h-full appearance-none bg-transparent pr-7 pl-2 font-medium outline-none"
           >
+            {periodLabel && !periods.some((p) => p.value === period) && <option value={period}>{periodLabel}</option>}
             {periods.map((p) => (
               <option key={p.value} value={p.value}>
                 {p.label}

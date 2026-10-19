@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmtCompact, fmtInt } from "@/lib/stats";
+import { alignPeriodPoints, periodBucketLabel } from "@/lib/comparison";
 
 export type SeriesPoint = { t: number; v: number | null };
 
@@ -37,8 +38,14 @@ export function AreaChart({
   format = fmtInt,
   formatTick = fmtCompact,
   color = "series-1",
+  comparison = null,
+  primaryLabel = "Selected period",
+  comparisonLabel = "Comparison period",
 }: {
   points: SeriesPoint[];
+  comparison?: SeriesPoint[] | null;
+  primaryLabel?: string;
+  comparisonLabel?: string;
   interval: "hour" | "day";
   timezone: string;
   label: string;
@@ -64,17 +71,19 @@ export function AreaChart({
 
   const innerW = width - PAD.left - PAD.right;
   const innerH = HEIGHT - PAD.top - PAD.bottom;
-  const max = Math.max(0, ...points.map((p) => p.v ?? 0));
+  const aligned = alignPeriodPoints(points, comparison ?? []);
+  const n = aligned.length;
+  const max = Math.max(0, ...points.map((p) => p.v ?? 0), ...(comparison ?? []).map((p) => p.v ?? 0));
   const ticks = niceTicks(max);
   const top = ticks[ticks.length - 1] || 1;
-  const x = (i: number) => PAD.left + (points.length <= 1 ? innerW / 2 : (i / (points.length - 1)) * innerW);
+  const x = (i: number) => PAD.left + (n <= 1 ? innerW / 2 : (i / (n - 1)) * innerW);
   const y = (v: number) => PAD.top + innerH - (v / top) * innerH;
 
   // Split into segments at suppressed (null) points so gaps stay visible.
-  const segments = useMemo(() => {
+  const split = (series: SeriesPoint[]) => {
     const segs: { i: number; v: number }[][] = [];
     let cur: { i: number; v: number }[] = [];
-    points.forEach((p, i) => {
+    series.forEach((p, i) => {
       if (p.v === null) {
         if (cur.length) segs.push(cur);
         cur = [];
@@ -82,33 +91,42 @@ export function AreaChart({
     });
     if (cur.length) segs.push(cur);
     return segs;
-  }, [points]);
+  };
+  const segments = useMemo(() => split(points), [points]);
+  const comparisonSegments = useMemo(() => split(comparison ?? []), [comparison]);
 
-  const labelEvery = Math.max(1, Math.ceil(points.length / Math.floor(innerW / 70)));
+  const labelEvery = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(innerW / 70))));
   const nearest = (clientX: number) => {
     const rect = wrap.current!.getBoundingClientRect();
     const rel = clientX - rect.left - PAD.left;
-    const i = Math.round((rel / innerW) * (points.length - 1));
-    return Math.min(points.length - 1, Math.max(0, i));
+    const i = Math.round((rel / innerW) * (n - 1));
+    return Math.max(0, Math.min(n - 1, i));
   };
   const a = active !== null ? points[active] : null;
+  const b = active !== null ? comparison?.[active] : null;
+  const show = (p: SeriesPoint | null | undefined) => !p ? "Outside period" : p.v === null ? "Not enough data" : format(p.v);
 
   return (
     <div ref={wrap} className="relative">
+      {comparison && <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted" aria-label="Chart legend">
+        <span className="inline-flex items-center gap-2"><span aria-hidden className={`w-4 border-t-2 ${color === "series-3" ? "border-series-3" : "border-series-1"}`} />Period A: {primaryLabel}</span>
+        <span className="inline-flex items-center gap-2"><span aria-hidden className="w-4 border-t-2 border-dashed border-series-2" />Period B: {comparisonLabel}</span>
+        <span className="w-full">Aligned from the start of each period; extra dates remain visible.</span>
+      </div>}
       <svg
         width={width}
         height={HEIGHT}
         role="img"
-        aria-label={`${label} over time`}
+        aria-label={comparison ? `${label}: Period A compared with Period B` : `${label} over time`}
         tabIndex={0}
         className="block touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-(--ring)"
         onPointerMove={(e) => setActive(nearest(e.clientX))}
         onPointerLeave={() => setActive(null)}
-        onFocus={() => setActive(points.length - 1)}
+        onFocus={() => setActive(Math.max(0, n - 1))}
         onBlur={() => setActive(null)}
         onKeyDown={(e) => {
-          if (e.key === "ArrowLeft") setActive((i) => Math.max(0, (i ?? points.length) - 1));
-          if (e.key === "ArrowRight") setActive((i) => Math.min(points.length - 1, (i ?? -1) + 1));
+          if (e.key === "ArrowLeft") { e.preventDefault(); setActive((i) => Math.max(0, (i ?? n) - 1)); }
+          if (e.key === "ArrowRight") { e.preventDefault(); setActive((i) => Math.max(0, Math.min(n - 1, (i ?? -1) + 1))); }
         }}
       >
         {ticks.map((t) => (
@@ -127,13 +145,18 @@ export function AreaChart({
           stroke="var(--chart-axis)"
           strokeWidth={1}
         />
-        {points.map((p, i) =>
+        {aligned.map((p, i) =>
           i % labelEvery === 0 ? (
-            <text key={p.t} x={x(i)} y={HEIGHT - 8} textAnchor="middle" className="fill-muted text-[11px]">
-              {formatT(p.t, interval, timezone)}
+            <text key={i} x={x(i)} y={HEIGHT - 8} textAnchor="middle" className="fill-muted text-[11px]">
+              {comparison ? periodBucketLabel(interval, i) : formatT(p.primary!.t, interval, timezone)}
             </text>
           ) : null,
         )}
+        {comparisonSegments.map((seg, si) => seg.length === 1 ? (
+          <circle key={`b${si}`} cx={x(seg[0].i)} cy={y(seg[0].v)} r={4} fill="var(--surface)" stroke="var(--series-2)" strokeWidth={2} />
+        ) : (
+          <path key={`b${si}`} d={seg.map((p, j) => `${j ? "L" : "M"}${x(p.i)},${y(p.v)}`).join("")} fill="none" stroke="var(--series-2)" strokeWidth={2.5} strokeDasharray="6 4" strokeLinejoin="round" strokeLinecap="round" />
+        ))}
         {segments.map((seg, si) => {
           // A point with suppressed neighbours has no line to draw: show a marker.
           if (seg.length === 1) {
@@ -150,27 +173,33 @@ export function AreaChart({
             </g>
           );
         })}
-        {a && active !== null && (
+        {(a || b) && active !== null && (
           <g>
             <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={y(0)} stroke="var(--chart-axis)" strokeWidth={1} />
-            {a.v !== null && (
+            {a && a.v !== null && (
               <circle cx={x(active)} cy={y(a.v)} r={4} fill={stroke} stroke="var(--surface)" strokeWidth={2} />
             )}
+            {b && b.v !== null && <circle cx={x(active)} cy={y(b.v)} r={4} fill="var(--surface)" stroke="var(--series-2)" strokeWidth={2} />}
           </g>
         )}
       </svg>
-      {a && active !== null && (
+      {comparison && !comparison.some((p) => p.v !== null) && <p className="mt-2 text-xs text-muted">Period B has no reportable chart data for this range. Empty or privacy-hidden buckets are not drawn as zero.</p>}
+      {(a || b) && active !== null && (
         <div
           className="pointer-events-none absolute top-0 z-10 rounded-xl border border-border bg-surface px-3 py-2 text-xs shadow-[0_8px_24px_-12px_rgba(0,0,0,0.2)]"
           style={{
             left: Math.min(Math.max(x(active) - 70, 0), width - 150),
           }}
         >
-          <div className="text-sm font-semibold tabular-nums">{a.v === null ? "Not enough data" : format(a.v)}</div>
+          <div className="text-sm font-semibold tabular-nums">{comparison ? `A: ${show(a)}` : show(a)}</div>
           <div className="flex items-center gap-1.5 text-muted">
             <span className={`inline-block h-0.5 w-3 rounded ${color === "series-3" ? "bg-series-3" : "bg-series-1"}`} aria-hidden />
-            {label} · {formatT(a.t, interval, timezone, true)}
+            {label}{a && ` · ${formatT(a.t, interval, timezone, true)}`}
           </div>
+          {comparison && <div className="mt-2 border-t border-border pt-2">
+            <div className="text-sm font-semibold tabular-nums">B: {show(b)}</div>
+            {b && <div className="text-muted">{formatT(b.t, interval, timezone, true)}</div>}
+          </div>}
         </div>
       )}
       <details className="mt-3 text-xs text-muted">
@@ -179,15 +208,17 @@ export function AreaChart({
           <table className="w-full text-left">
             <thead>
               <tr>
-                <th className="py-1 font-medium">{interval === "hour" ? "Hour" : "Day"}</th>
-                <th className="py-1 text-right font-medium">{label}</th>
+                <th className="py-1 font-medium">{comparison ? "Period A date" : interval === "hour" ? "Hour" : "Day"}</th>
+                <th className="py-1 text-right font-medium">{comparison ? "A: " : ""}{label}</th>
+                {comparison && <><th className="py-1 pl-3 font-medium">Period B date</th><th className="py-1 text-right font-medium">B: {label}</th></>}
               </tr>
             </thead>
             <tbody className="tabular-nums">
-              {points.map((p) => (
-                <tr key={p.t} className="border-t border-border">
-                  <td className="py-1">{formatT(p.t, interval, timezone, true)}</td>
-                  <td className="py-1 text-right text-text">{p.v === null ? "Not enough data" : format(p.v)}</td>
+              {aligned.map((p, i) => (
+                <tr key={i} className="border-t border-border">
+                  <td className="py-1">{p.primary ? formatT(p.primary.t, interval, timezone, true) : "Outside period"}</td>
+                  <td className="py-1 text-right text-text">{show(p.primary)}</td>
+                  {comparison && <><td className="py-1 pl-3">{p.comparison ? formatT(p.comparison.t, interval, timezone, true) : "Outside period"}</td><td className="py-1 text-right text-text">{show(p.comparison)}</td></>}
                 </tr>
               ))}
             </tbody>

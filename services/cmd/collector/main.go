@@ -92,6 +92,10 @@ func run() error {
 	go vitals.Run(writerCtx)
 	clicks := collector.NewClickWriter(chConn, log, 100_000, 10_000, time.Second)
 	go clicks.Run(writerCtx)
+	bots := collector.NewBotWriter(chConn, log, 20_000, 5_000, time.Second)
+	go bots.Run(writerCtx)
+	botVerifier := botfilter.NewVerifier()
+	go botVerifier.Run(ctx)
 
 	h := &collector.Handler{
 		Log:         log,
@@ -101,6 +105,8 @@ func run() error {
 		Sink:        writer,
 		Vitals:      vitals,
 		Clicks:      clicks,
+		Bots:        bots,
+		BotVerifier: botVerifier,
 		Geo:         locator,
 		DataCenters: dataCenters,
 		TrustProxy:  cfg.TrustProxy,
@@ -158,5 +164,6 @@ func run() error {
 	writer.Wait()
 	vitals.Wait()
 	clicks.Wait()
+	bots.Wait()
 	return err
 }

@@ -10,6 +10,7 @@ import { Alert, Card, Mascot, Spinner, cx } from "@/components/ui";
 import { useInsights } from "@/lib/ai";
 import type { Site } from "@/lib/api";
 import { useSite } from "@/lib/queries";
+import { comparisonLabel } from "@/lib/comparison";
 import {
   INTERVALS,
   PERIODS,
@@ -28,6 +29,7 @@ import {
   useTimeseries,
   type Interval,
   type Period,
+  type ComparisonRange,
 } from "@/lib/stats";
 import { useOnline } from "@/lib/realtime";
 import { Board } from "@/components/board/board";
@@ -100,7 +102,15 @@ const INTERVALS_FOR: Record<Period, Interval[]> = {
   "30d": ["hour", "day", "week"],
   "90d": ["day", "week", "month"],
   "12m": ["day", "week", "month"],
+  custom: ["day", "week", "month"],
 };
+
+function intervalsFor(period: Period, range?: ComparisonRange): Interval[] {
+  if (period !== "custom" || !range) return INTERVALS_FOR[period];
+  const days = (Date.parse(range.to) - Date.parse(range.from)) / 86_400_000 + 1;
+  if (days <= 2) return ["hour", "day"];
+  return [...(days <= 31 ? ["hour" as const] : []), "day", "week", ...(days >= 60 ? ["month" as const] : [])];
+}
 
 function Controls({
   site,
@@ -117,9 +127,10 @@ function Controls({
   interval: Interval | null;
   setInterval: (i: Interval | null) => void;
 }) {
-  const { period, setPeriod } = useStatsParams();
-  const singleDay = period === "today" || period === "yesterday";
-  const current = interval ?? (singleDay ? "hour" : "day");
+  const { period, setPeriod, primaryRange } = useStatsParams();
+  const allowed = intervalsFor(period, primaryRange);
+  const defaultInterval = allowed.includes("hour") && (period === "today" || period === "yesterday" || (period === "custom" && allowed.length === 2)) ? "hour" : "day";
+  const current = interval && allowed.includes(interval) ? interval : defaultInterval;
   return (
     <div className="flex flex-wrap items-center gap-2.5 pt-1">
       <h1 className="sr-only">{site.name} overview</h1>
@@ -151,7 +162,7 @@ function Controls({
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <FilterControls siteId={site.id} />
+        <FilterControls siteId={site.id} timezone={site.timezone} />
         <label className="relative inline-flex h-[38px] items-center rounded-[11px] border border-border bg-surface pl-3 text-sm font-semibold">
           <svg
             aria-hidden
@@ -171,11 +182,12 @@ function Controls({
             value={period}
             onChange={(e) => {
               const p = e.target.value as Period;
-              if (interval && !INTERVALS_FOR[p].includes(interval)) setInterval(null);
+              if (interval && !intervalsFor(p, primaryRange).includes(interval)) setInterval(null);
               setPeriod(p);
             }}
             className="h-full appearance-none bg-transparent pr-7 pl-2 font-medium outline-none"
           >
+            {primaryRange && <option value="custom">A: {primaryRange.from} – {primaryRange.to}</option>}
             {PERIODS.map((p) => (
               <option key={p.value} value={p.value}>
                 {p.label}
@@ -203,7 +215,7 @@ function Controls({
           className="inline-flex rounded-[10px] bg-surface-2 p-[3px] text-[13px] font-medium"
         >
           {INTERVALS.map(({ value: i, label }) => {
-            const disabled = !INTERVALS_FOR[period].includes(i);
+            const disabled = !allowed.includes(i);
             return (
               <button
                 key={i}
@@ -243,11 +255,12 @@ function Body({
   interval: Interval | null;
 }) {
   const siteId = site.id;
-  const { query } = useStatsParams();
+  const { query, compare, period, primaryRange } = useStatsParams();
+  const selectedInterval = interval && intervalsFor(period, primaryRange).includes(interval) ? interval : null;
   const overview = useOverview(siteId, query);
   const series = useTimeseries(
     siteId,
-    interval ? `${query}&interval=${interval}` : query,
+    selectedInterval ? `${query}&interval=${selectedInterval}` : query,
   );
   const { connected } = useRevenueConnected(siteId);
   const revenue = useRevenue(siteId, query, connected);
@@ -257,8 +270,8 @@ function Body({
   if (overview.error) return <Alert>{overview.error.message}</Alert>;
   const cur = overview.data?.current;
   // Without comparison data (too old for these filters) no change is shown.
-  const prev = overview.data?.compare?.available === false ? undefined : overview.data?.previous;
-  const comparePoints = series.data?.compare?.available ? series.data.compare_points : null;
+  const prev = !compare || overview.data?.compare?.available === false ? undefined : overview.data?.previous;
+  const comparePoints = compare && series.data?.compare?.available ? series.data.compare_points : null;
   const rev = connected ? revenue.data : undefined;
   const currency = rev?.currency ?? revSeries.data?.currency ?? site.currency;
   const fading = overview.isPlaceholderData || series.isPlaceholderData;
@@ -297,7 +310,7 @@ function Body({
                   : "connect"
               }
               current={rev?.current.revenue}
-              previous={rev?.previous.revenue}
+              previous={compare ? rev?.previous.revenue : undefined}
               connectHref={`/app/sites/${siteId}/settings?tab=integrations`}
             />
           </KpiCard>
@@ -314,7 +327,7 @@ function Body({
                   : "—"
               }
               current={rev?.current.conversion_rate}
-              previous={rev?.previous.conversion_rate}
+              previous={compare ? rev?.previous.conversion_rate : undefined}
             />
           </KpiCard>
           <KpiCard kind="rpv">
@@ -333,7 +346,7 @@ function Body({
                   : "—"
               }
               current={rev?.current.revenue_per_visitor}
-              previous={rev?.previous.revenue_per_visitor}
+              previous={compare ? rev?.previous.revenue_per_visitor : undefined}
             />
           </KpiCard>
           <KpiCard kind="bounce">
@@ -399,8 +412,8 @@ function Body({
           </span>
           {comparePoints && (
             <span className="flex items-center gap-1.5">
-              <span aria-hidden className="inline-block h-0 w-3 border-t-2 border-dashed border-series-1/60" />
-              {series.data?.compare?.mode === "year" ? "Same period last year" : "Previous period"}
+              <span aria-hidden className="inline-block h-0 w-3 border-t-2 border-dashed border-series-2" />
+              {comparisonLabel(series.data?.compare)}
             </span>
           )}
           {series.data?.compare?.available === false && (
@@ -429,7 +442,8 @@ function Body({
                 : null
             }
             compare={comparePoints?.map((p) => ({ t: p.t, v: p.visitors })) ?? null}
-            compareLabel={series.data.compare?.mode === "year" ? "Last year" : "Previous period"}
+            compareLabel={comparisonLabel(series.data.compare)}
+            primaryLabel={primaryRange ? `${primaryRange.from} – ${primaryRange.to}` : "Selected period"}
             currency={currency}
             interval={series.data.interval}
             timezone={site.timezone}

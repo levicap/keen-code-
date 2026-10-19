@@ -586,6 +586,11 @@ func (a *API) mcpTools() []mcpToolDef {
 	gated := func(f billing.Feature, h scopedHandler) scopedHandler { return a.gate(f, h) }
 	revenue := func(h scopedHandler) scopedHandler { return a.requireRevenue(gated(billing.Revenue, h)) }
 	dims := analytics.BreakdownDims()
+	botProps := periodProps(false)
+	delete(botProps, "filters")
+	botProps["category"] = enumProp("Crawler category.", analytics.BotCategories...)
+	botProps["verification"] = enumProp("IP-verified, or unverified user-agent claims and heuristics (ua_only).", "verified", "ua_only")
+	botProps["page"] = strProp("Exact page path, without query parameters.")
 
 	return []mcpToolDef{
 		// Sites
@@ -697,8 +702,8 @@ func (a *API) mcpTools() []mcpToolDef {
 
 		// Revenue
 		{Name: "get_revenue", Title: "Revenue",
-			Description: "Revenue for a period and the period before (from Stripe or RevenueCat): revenue, refunds, payments, customers, conversion rate, revenue per visitor, subscribers and MRR. Amounts are in minor units (cents) of the currency.",
-			Props:       periodProps(false),
+			Description: "Revenue for a period and an optional selected comparison period (from Stripe or RevenueCat): revenue, refunds, payments, customers, conversion rate, revenue per visitor, subscribers and MRR. Defaults to the previous period. Amounts are in minor units (cents) of the currency.",
+			Props:       periodProps(true),
 			Run:         func(c *toolCall) (any, error) { return c.get(revenue(a.statsRevenue), nil) }},
 		{Name: "get_revenue_timeseries", Title: "Revenue over time",
 			Description: "Revenue and payments per day across the period. Amounts in minor units.",
@@ -733,6 +738,10 @@ func (a *API) mcpTools() []mcpToolDef {
 			Run:      analyst("compare_periods")},
 
 		// Performance and behaviour
+		{Name: "get_bot_traffic", Title: "Bots and AI crawlers",
+			Description: "Separate crawler request counts, AI activity, IP verification, requested pages and daily trends. Excluded from human visitor and revenue metrics. Counts are requests, not unique visitors.",
+			Props:       botProps,
+			Run:         func(c *toolCall) (any, error) { return c.get(a.statsBots, nil, "category", "verification", "page") }},
 		{Name: "get_web_vitals", Title: "Core Web Vitals",
 			Description: "Core Web Vitals (LCP, INP, CLS, FCP, TTFB) at p75 with good / needs improvement / poor shares. Timings in milliseconds.",
 			Props:       periodProps(false),

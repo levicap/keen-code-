@@ -23,12 +23,13 @@ const SECTIONS = [
   { href: "/insights", label: "Insights" },
 ];
 const MORE = [
+  { href: "/bots", label: "Bots & AI crawlers", hint: "Crawler activity, separate from people" },
   { href: "/badges", label: "Badges", hint: "Milestones you've reached" },
   { href: "/privacy", label: "Privacy Center", hint: "What's collected and kept" },
 ];
 
 // Sections that use the stats period and filters keep them when switching.
-const NO_CARRY = new Set(["/settings", "/realtime", "/insights", "/ask", "/privacy", "/badges"]);
+const NO_CARRY = new Set(["/settings", "/realtime", "/insights", "/ask", "/privacy", "/badges", "/bots"]);
 
 function useSectionLink(siteId: string) {
   const params = useSearchParams();
@@ -84,16 +85,6 @@ function SiteActions({ siteId }: { siteId: string }) {
   const base = `/app/sites/${siteId}`;
   return (
     <>
-      <Link
-        href={`${base}/ask`}
-        aria-current={pathname === `${base}/ask` ? "page" : undefined}
-        className="inline-flex h-9 items-center gap-2 rounded-[11px] bg-accent px-3.5 text-sm font-semibold text-on-accent hover:bg-accent-strong"
-      >
-        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4">
-          <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
-        </svg>
-        <span className="max-sm:sr-only">Ask AI</span>
-      </Link>
       <Link
         href={`${base}/settings`}
         aria-label="Site settings"
