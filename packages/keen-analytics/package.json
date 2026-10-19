@@ -1,6 +1,6 @@
 {
   "name": "keen-analytics",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Privacy-first revenue analytics. Measure websites, not people. Works with React, Vue, Angular, Svelte and plain JS.",
   "license": "MIT",
   "type": "module",
@@ -12,16 +12,20 @@
     ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js", "require": "./dist/index.cjs" },
     "./react": { "types": "./dist/react.d.ts", "import": "./dist/react.js", "require": "./dist/react.cjs" },
     "./vue": { "types": "./dist/vue.d.ts", "import": "./dist/vue.js", "require": "./dist/vue.cjs" },
+    "./server": { "types": "./dist/server.d.ts", "import": "./dist/server.js", "require": "./dist/server.cjs" },
+    "./next": { "types": "./dist/next.d.ts", "import": "./dist/next.js", "require": "./dist/next.cjs" },
     "./package.json": "./package.json"
   },
-  "files": ["dist", "README.md"],
+  "files": ["dist", "bin", "README.md"],
+  "bin": { "keen": "./bin/keen.mjs" },
+  "engines": { "node": ">=20" },
   "keywords": ["analytics", "privacy", "cookieless", "revenue", "stripe", "react", "vue", "angular", "svelte"],
   "scripts": {
     "build": "node build.mjs",
-    "test": "node build.mjs && node --test test.mjs",
+    "test": "node build.mjs && node --test test.mjs server.test.mjs setup.test.mjs",
     "prepublishOnly": "npm test"
   },
-  "peerDependencies": { "react": ">=17" },
-  "peerDependenciesMeta": { "react": { "optional": true } },
+  "peerDependencies": { "react": ">=17", "next": ">=13" },
+  "peerDependenciesMeta": { "react": { "optional": true }, "next": { "optional": true } },
   "devDependencies": { "esbuild": "^0.28.2" }
 }

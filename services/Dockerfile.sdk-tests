@@ -1,0 +1,7 @@
+FROM golang:1.26-alpine
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
+COPY . .
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build go test -p 1 ./... && go test -p 1 -tags integration -c -o /tmp/sdk-api.test ./internal/api
+ENTRYPOINT ["/tmp/sdk-api.test"]

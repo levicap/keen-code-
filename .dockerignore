@@ -6,3 +6,5 @@ deploy/data
 *.test
 .env
 .env.*
+**/.env
+**/.env.*

@@ -74,7 +74,7 @@ func (h *Handler) serverBot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	hash := apikeys.Hash(h.KeyPepper, key)
-	site, ok := h.Sites.SiteForKey(hash)
+	site, ok := h.botSiteForKey(hash)
 	if !ok {
 		apiError(w, http.StatusUnauthorized, "unauthorized", "Invalid or revoked API key.")
 		return

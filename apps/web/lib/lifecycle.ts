@@ -13,7 +13,7 @@ export type Export = {
   expires_at: string | null;
 };
 
-export type APIKey = { id: string; name: string; prefix: string; created_at: string; last_used_at: string | null };
+export type APIKey = { id: string; name: string; scope: "site" | "crawler_ingest"; prefix: string; created_at: string; last_used_at: string | null };
 
 export type DeletionRequest = {
   id: string;

@@ -59,6 +59,7 @@ func LooksLikeKey(key string) bool {
 type Key struct {
 	ID         uuid.UUID  `json:"id"`
 	Name       string     `json:"name"`
+	Scope      string     `json:"scope"`
 	Prefix     string     `json:"prefix"` // first characters, to tell keys apart
 	CreatedAt  time.Time  `json:"created_at"`
 	LastUsedAt *time.Time `json:"last_used_at"`
@@ -74,6 +75,17 @@ var errTooMany = httpx.NewError(http.StatusConflict, "too_many_keys", "A site ca
 // Create makes a key and returns it with its plaintext, which is never
 // retrievable again.
 func (s *Service) Create(ctx context.Context, sc tenant.Scope, name string) (Key, string, error) {
+	return s.CreateScoped(ctx, sc, name, "site")
+}
+
+// CreateScoped issues ingestion-only keys without analytics read access.
+func (s *Service) CreateScoped(ctx context.Context, sc tenant.Scope, name, scope string) (Key, string, error) {
+	if scope == "" {
+		scope = "site"
+	}
+	if scope != "site" && scope != "crawler_ingest" {
+		return Key{}, "", httpx.Invalid(map[string]string{"scope": "Choose site or crawler_ingest."})
+	}
 	name = strings.TrimSpace(name)
 	if name == "" || utf8.RuneCountInString(name) > 60 {
 		return Key{}, "", httpx.Invalid(map[string]string{"name": "Give the key a name of up to 60 characters, e.g. “Backend”."})
@@ -83,7 +95,7 @@ func (s *Service) Create(ctx context.Context, sc tenant.Scope, name string) (Key
 		return Key{}, "", err
 	}
 	plain := Prefix + enc.EncodeToString(b)
-	k := Key{ID: uuid.Must(uuid.NewV7()), Name: name, Prefix: plain[:len(Prefix)+6]}
+	k := Key{ID: uuid.Must(uuid.NewV7()), Name: name, Scope: scope, Prefix: plain[:len(Prefix)+6]}
 	err := db.InTx(ctx, s.Pool, func(tx pgx.Tx) error {
 		var n int
 		if err := tx.QueryRow(ctx, `SELECT count(*) FROM api_keys WHERE site_id = $1 AND revoked_at IS NULL`, sc.SiteID).Scan(&n); err != nil {
@@ -92,9 +104,9 @@ func (s *Service) Create(ctx context.Context, sc tenant.Scope, name string) (Key
 		if n >= maxKeysPerSite {
 			return errTooMany
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO api_keys (id, site_id, organization_id, name, prefix, key_hash, created_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING created_at`,
-			k.ID, sc.SiteID, sc.OrgID, k.Name, k.Prefix, Hash(s.Pepper, plain), sc.UserID).Scan(&k.CreatedAt); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO api_keys (id, site_id, organization_id, name, prefix, key_hash, created_by, scope)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING created_at`,
+			k.ID, sc.SiteID, sc.OrgID, k.Name, k.Prefix, Hash(s.Pepper, plain), sc.UserID, scope).Scan(&k.CreatedAt); err != nil {
 			return err
 		}
 		return audit.Record(ctx, tx, audit.Entry{OrgID: sc.OrgID, ActorID: sc.UserID, Action: "api_key.create",
@@ -105,7 +117,7 @@ func (s *Service) Create(ctx context.Context, sc tenant.Scope, name string) (Key
 
 // List returns a site's active keys.
 func (s *Service) List(ctx context.Context, sc tenant.Scope) ([]Key, error) {
-	rows, err := s.Pool.Query(ctx, `SELECT id, name, prefix, created_at, last_used_at FROM api_keys
+	rows, err := s.Pool.Query(ctx, `SELECT id, name, scope, prefix, created_at, last_used_at FROM api_keys
 		WHERE site_id = $1 AND organization_id = $2 AND revoked_at IS NULL ORDER BY created_at`, sc.SiteID, sc.OrgID)
 	if err != nil {
 		return nil, err
@@ -170,7 +182,7 @@ func (s *Service) Resolve(ctx context.Context, key string) (tenant.Scope, []byte
 	err := s.Pool.QueryRow(ctx, `
 		SELECT k.site_id, k.organization_id FROM api_keys k
 		JOIN sites s ON s.id = k.site_id AND s.deleted_at IS NULL
-		WHERE k.key_hash = $1 AND k.revoked_at IS NULL`, hash).Scan(&sc.SiteID, &sc.OrgID)
+		WHERE k.key_hash = $1 AND k.revoked_at IS NULL AND k.scope = 'site'`, hash).Scan(&sc.SiteID, &sc.OrgID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return tenant.Scope{}, nil, ErrInvalid
 	}

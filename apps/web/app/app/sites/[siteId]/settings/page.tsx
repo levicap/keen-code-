@@ -14,6 +14,7 @@ import { RevenueCatBody } from "@/components/settings/revenuecat-section";
 import { SearchConsoleCard } from "@/components/settings/search-console-section";
 import { LiveBadgeSection } from "@/components/settings/live-badge-section";
 import { InstallSnippet } from "@/components/snippet";
+import { CrawlerSDKSetup } from "@/components/settings/crawler-sdk-section";
 import { BrandTile, SettingsCard, StatusPill, SwitchRow } from "@/components/settings/parts";
 import {
   Alert,
@@ -131,9 +132,12 @@ function Settings() {
           </>
         )}
         {tab === "installation" && (
+          <>
           <Card className="p-5 sm:p-6">
             <InstallSnippet site={site.data} />
           </Card>
+          <CrawlerSDKSetup site={site.data} canManage={canEdit} />
+          </>
         )}
         {tab === "goals" && (
           <GoalsSection siteId={site.data.id} disabled={!canEdit} />

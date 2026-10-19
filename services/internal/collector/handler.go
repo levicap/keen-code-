@@ -62,10 +62,11 @@ type Handler struct {
 	Now         func() time.Time
 
 	// Server-side events (POST /api/v1/events with a site API key).
-	KeyPepper []byte
-	KeyRate   ratelimit.Limiter // per API key
-	Entries   SessionEntries
-	OnKeyUsed func(keyHash []byte)
+	KeyPepper          []byte
+	KeyRate            ratelimit.Limiter // per API key
+	Entries            SessionEntries
+	OnKeyUsed          func(keyHash []byte)
+	CrawlerConnections *CrawlerConnections
 }
 
 // payload is what the tracker sends. Field names are short to keep the
@@ -104,6 +105,7 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	if h.KeyPepper != nil {
 		mux.HandleFunc("POST /api/v1/events", h.serverEvent)
 		mux.HandleFunc("POST /api/v1/bot-events", h.serverBot)
+		mux.HandleFunc("POST /api/v1/bot-connection", h.botConnection)
 	}
 }
 
@@ -165,7 +167,7 @@ func (h *Handler) resolve(w http.ResponseWriter, r *http.Request) (*resolved, bo
 	device := ua.Parse(userAgent, p.Width)
 	if device.Bot {
 		// Count page requests once, never ref/vitals/click beacons or custom events.
-		if r.URL.Path == "/e" && (p.Name == "" || p.Name == "pageview") &&
+		if !site.CrawlerSDK && r.URL.Path == "/e" && (p.Name == "" || p.Name == "pageview") &&
 			h.SiteRate.Allow(site.ID.String()) && h.VisitorRate.Allow(h.Hasher.Hash(site.ID.String(), ip)) {
 			crawler, _ := botfilter.Classify(userAgent)
 			h.recordBot(site, p.Path, ip, crawler)
@@ -179,7 +181,7 @@ func (h *Handler) resolve(w http.ResponseWriter, r *http.Request) (*resolved, bo
 	}
 
 	if h.DataCenters != nil && h.DataCenters.IsDataCenter(ip) {
-		if r.URL.Path == "/e" && (p.Name == "" || p.Name == "pageview") &&
+		if !site.CrawlerSDK && r.URL.Path == "/e" && (p.Name == "" || p.Name == "pageview") &&
 			h.SiteRate.Allow(site.ID.String()) && h.VisitorRate.Allow(h.Hasher.Hash(site.ID.String(), ip)) {
 			h.recordBot(site, p.Path, ip, botfilter.Crawler{Name: "Suspected data-center traffic", Category: "suspected"})
 		}

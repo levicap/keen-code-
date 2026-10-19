@@ -22,6 +22,7 @@ type Site struct {
 	RespectGPC    bool
 	VitalsEnabled bool
 	Heatmaps      bool
+	CrawlerSDK    bool   // recent SDK heartbeat: server is authoritative for bots
 	Key           []byte // per-site HMAC key (decrypted)
 	hosts         map[string]bool
 }
@@ -43,6 +44,7 @@ type SiteLookup interface {
 type siteIndex struct {
 	byPublicID map[string]*Site
 	byKeyHash  map[string]*Site
+	botKeys    map[string]*Site
 }
 
 // SiteCache keeps all active sites in memory. It reloads when Postgres
@@ -75,6 +77,11 @@ func (c *SiteCache) Site(publicID string) (*Site, bool) {
 
 func (c *SiteCache) SiteForKey(keyHash []byte) (*Site, bool) {
 	s, ok := c.sites.Load().byKeyHash[string(keyHash)]
+	return s, ok
+}
+
+func (c *SiteCache) SiteForBotKey(keyHash []byte) (*Site, bool) {
+	s, ok := c.sites.Load().botKeys[string(keyHash)]
 	return s, ok
 }
 
@@ -124,26 +131,35 @@ func (c *SiteCache) Load(ctx context.Context) error {
 		byID[s.ID] = s
 	}
 	keys := map[string]*Site{}
-	krows, err := c.pool.Query(ctx, `SELECT key_hash, site_id FROM api_keys WHERE revoked_at IS NULL`)
+	botKeys := map[string]*Site{}
+	krows, err := c.pool.Query(ctx, `SELECT k.key_hash, k.site_id, k.scope,
+		EXISTS (SELECT 1 FROM crawler_connections c WHERE c.key_hash = k.key_hash AND c.site_id = k.site_id
+		AND c.last_runtime_at > now() - INTERVAL '15 minutes') FROM api_keys k WHERE k.revoked_at IS NULL`)
 	if err != nil {
 		return err
 	}
 	for krows.Next() {
 		var hash []byte
 		var siteID uuid.UUID
-		if err := krows.Scan(&hash, &siteID); err != nil {
+		var scope string
+		var active bool
+		if err := krows.Scan(&hash, &siteID, &scope, &active); err != nil {
 			krows.Close()
 			return err
 		}
 		if s, ok := byID[siteID]; ok {
-			keys[string(hash)] = s
+			botKeys[string(hash)] = s
+			if scope == "site" {
+				keys[string(hash)] = s
+			}
+			s.CrawlerSDK = s.CrawlerSDK || active
 		}
 	}
 	if err := krows.Err(); err != nil {
 		return err
 	}
 
-	prev := c.sites.Swap(&siteIndex{byPublicID: next, byKeyHash: keys})
+	prev := c.sites.Swap(&siteIndex{byPublicID: next, byKeyHash: keys, botKeys: botKeys})
 	if c.OnRemoved != nil {
 		for publicID, s := range prev.byPublicID {
 			if _, ok := next[publicID]; !ok {

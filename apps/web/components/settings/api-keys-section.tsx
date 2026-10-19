@@ -61,6 +61,7 @@ export function APIKeysSection({ siteId, canManage }: { siteId: string; canManag
               <li key={k.id} className="flex min-h-12 flex-wrap items-center justify-between gap-3 px-3.5 py-2 text-sm">
                 <span className="min-w-0">
                   <span className="font-semibold">{k.name}</span> <span className="font-mono text-xs text-muted">{k.prefix}…</span>
+                  <span className="ml-2 text-xs text-muted">{k.scope === "crawler_ingest" ? "Crawler ingestion only" : "Site events + MCP read"}</span>
                   <span className="block text-xs text-muted">
                     Created {fmtDateTime(k.created_at)} ·{" "}
                     {k.last_used_at ? `last used ${fmtDateTime(k.last_used_at)}` : "never used"}

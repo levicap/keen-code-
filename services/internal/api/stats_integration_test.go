@@ -60,7 +60,8 @@ func (e *env) collector(locs fixedGeo) *ingest {
 		VisitorRate: ratelimit.NewMemory(10_000, 10_000), SiteRate: ratelimit.NewMemory(100_000, 100_000),
 		Hasher: ratelimit.NewKeyHasher(), Now: time.Now,
 		KeyPepper: apikeys.Pepper(e.cfg.MasterKey), KeyRate: ratelimit.NewMemory(10_000, 10_000),
-		Entries: collector.CHSessionEntries{Conn: e.ch},
+		Entries:            collector.CHSessionEntries{Conn: e.ch},
+		CrawlerConnections: &collector.CrawlerConnections{Pool: e.pool},
 	}
 	mux := http.NewServeMux()
 	h.Routes(mux)

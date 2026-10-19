@@ -224,6 +224,7 @@ func (a *API) routes() {
 
 	// Analytics (read-only for every member)
 	rt.site("GET", "/api/v1/sites/{siteID}/install-status", tenant.Viewer, a.installStatus)
+	rt.site("GET", "/api/v1/sites/{siteID}/crawler-status", tenant.Viewer, a.crawlerStatus)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/overview", tenant.Viewer, a.statsOverview)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/timeseries", tenant.Viewer, a.statsTimeseries)
 	rt.site("GET", "/api/v1/sites/{siteID}/stats/breakdown/{dim}", tenant.Viewer, a.statsBreakdown)

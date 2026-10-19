@@ -25,7 +25,7 @@ test("injects the script and queues events until it loads", async () => {
   assert.equal(core.init({ site: "abc", host: "https://c.example.com" }), p, "second init reuses the first");
   assert.equal(added[0].src, "https://c.example.com/js/a.js");
   assert.equal(added[0].attrs["data-site"], "abc");
-  assert.equal(added[1].src, "https://c.example.com/js/v.js");
+  assert.equal(added.length, 1, "deprecated vitals option must not inject a second script; collector settings control it");
   core.track("Signup", { plan: "pro" });
   assert.deepEqual(window.keen.q, [["Signup", { plan: "pro" }]]);
   window.keen = { track() {}, ref: async () => "tok" };

@@ -260,6 +260,22 @@ const token = await ref();`}
           </Section>
 
           <Section id="bots" title="Bots & AI crawlers">
+            <p>For Next.js, use the guided SDK setup in <b>Settings → Installation</b>.
+              Create an ingestion-only key and run <code>npx keen setup</code> in your website’s app directory.
+              It adds the appropriate proxy/middleware without changing browser tracking. Restart locally,
+              or configure the generated server-only environment values on your host and redeploy.</p>
+            <CodeBlock lang="ts" code={`import { withKeen } from "keen-analytics/next";
+
+// proxy.ts (Next.js 16+) or middleware.ts (Next.js 13–15)
+export default withKeen();
+export const config = {
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)"],
+};`} />
+            <p>Already have middleware? Use <code>withKeen(existingHandler)</code> and retain its matcher.
+              Connection status distinguishes setup checks from live website requests.
+              IP verification needs a trusted hosting-specific address resolver; UA claims alone stay unverified.
+              Static exports and upstream cache hits need an edge integration.
+              Version 0.2.0 is source-ready; use the built checkout until it is published to npm.</p>
             <p>Open <b>More → Bots & AI crawlers</b> for automated requests, separate from human visitors and revenue.
               Most crawlers do not execute browser JavaScript. Forward their page requests from your server or edge:</p>
             <CodeBlock lang="sh" code={`curl -X POST '${HOST}/api/v1/bot-events' \\

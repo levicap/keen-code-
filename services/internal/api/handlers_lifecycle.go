@@ -294,12 +294,13 @@ func (a *API) listAPIKeys(w http.ResponseWriter, r *http.Request, _ *auth.Sessio
 
 func (a *API) createAPIKey(w http.ResponseWriter, r *http.Request, _ *auth.Session, sc tenant.Scope) error {
 	var in struct {
-		Name string `json:"name"`
+		Name  string `json:"name"`
+		Scope string `json:"scope"`
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		return err
 	}
-	k, plain, err := a.apiKeys.Create(r.Context(), sc, in.Name)
+	k, plain, err := a.apiKeys.CreateScoped(r.Context(), sc, in.Name, in.Scope)
 	if err != nil {
 		return err
 	}

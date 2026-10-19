@@ -7,6 +7,7 @@ import { ToolbarView } from "@/components/stats-toolbar";
 import { Alert, Card, Select, Spinner } from "@/components/ui";
 import { BOT_CATEGORIES, useBotTraffic } from "@/lib/bots";
 import { PERIODS, fmtInt, useStatsParams } from "@/lib/stats";
+import { CrawlerConnectionStatus } from "@/components/settings/crawler-sdk-section";
 
 export default function BotsPage() {
   return <Suspense fallback={<Spinner />}><Bots /></Suspense>;
@@ -45,6 +46,7 @@ function Bots() {
       “IP verified” means the claimed crawler matched its provider’s published IP ranges. “UA only” is an unverified user-agent claim;
       data-center traffic is a heuristic, not proof of a bot.
     </p>
+    <CrawlerConnectionStatus siteId={siteId} />
     {report.isPending ? <Spinner /> : report.error ? <Alert>{report.error.message}</Alert> : data && <div className="flex flex-col gap-[18px]">
       <div className="grid gap-3.5 sm:grid-cols-3">
         {[["Crawler requests", data.requests], ["AI crawler requests", data.ai_requests], ["IP-verified requests", data.verified_requests]].map(([label, count]) =>
@@ -53,8 +55,8 @@ function Bots() {
       </div>
       {data.suppressed && <Alert kind="info">Not enough requests for this filtered report. Try a wider date range or remove a filter.</Alert>}
       {data.requests === 0 && <Card className="p-6 text-sm leading-relaxed text-muted">
-        No crawler requests recorded for this period. Most crawlers don’t run JavaScript: add the server-side integration below
-        to measure them. Existing bot-filtered traffic cannot be recovered retroactively.
+        No crawler requests recorded for this period. Check the connection panel above: the browser script alone cannot
+        measure crawlers that don’t run JavaScript. Existing discarded traffic cannot be recovered retroactively.
       </Card>}
       <div className="grid items-start gap-[18px] lg:grid-cols-2">
         <Card className="overflow-hidden p-5">
@@ -94,11 +96,10 @@ function Bots() {
       <p className="text-xs text-muted">Small request groups are merged or hidden using your site’s minimum group size. Counts may not add up where details are hidden. AI categories describe a provider’s stated crawler purpose, not proof of how your content is used.</p>
     </div>}
     <Card className="mt-[18px] p-5 text-sm leading-relaxed">
-      <h2 className="font-semibold">Measure crawlers that don’t run JavaScript</h2>
-      <p className="mt-2 text-muted">Forward page requests from your server or edge to the authenticated bot-events endpoint.
-        Create a site API key in <Link href={`/app/sites/${siteId}/settings`} className="text-accent underline">Settings → API keys</Link>.
-        Keep it on your server. Raw IPs and user-agent strings are used in memory only; we retain minute-level request counts, crawler category and page path.</p>
-      <p className="mt-2 text-muted">Choose one collection path per page: forwarding a request and also sending a tracker pageview can double-count it. Rate limits apply, so this is not a complete access log.</p>
+      <h2 className="font-semibold">Install once, report crawlers automatically</h2>
+      <p className="mt-2 text-muted">For Next.js, open <Link href={`/app/sites/${siteId}/settings?tab=installation`} className="text-accent underline">Settings → Installation</Link> and use the guided SDK setup.
+        Existing browser tracking stays unchanged. Server credentials stay secret; raw IPs and user agents are classified in memory only.</p>
+      <p className="mt-2 text-muted">The server SDK becomes authoritative for crawler counts once its connection reaches the collector cache. Use one server integration per request. Rate limits and delivery failures mean this is not a complete access log.</p>
       <Link href="/docs#bots" className="mt-3 inline-block font-medium text-accent hover:underline">Server-side integration guide →</Link>
     </Card>
   </>;

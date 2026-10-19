@@ -142,3 +142,24 @@ func TestServerBotIngestion(t *testing.T) {
 		t.Fatalf("rate limit returned %d", w.Code)
 	}
 }
+
+func TestCrawlerSDKKeepsBrowserHumansAndAvoidsDuplicateBots(t *testing.T) {
+	s := site("s1", "example.com")
+	s.CrawlerSDK = true
+	h, human := newTestHandler(fakeSites{"s1": s}, time.Now())
+	bots := &botMemory{}
+	h.Bots = bots
+	send(h, `{"s":"s1","p":"/pricing"}`, "https://example.com", "192.0.2.1", "GPTBot/1.0")
+	if len(bots.rows) != 0 || len(human.events) != 0 {
+		t.Fatal("browser duplicated server-authoritative crawler")
+	}
+	send(h, `{"s":"s1","p":"/pricing"}`, "https://example.com", "192.0.2.1", chromeUA)
+	if len(human.events) != 1 {
+		t.Fatal("server integration disabled normal browser tracking")
+	}
+	s.CrawlerSDK = false
+	send(h, `{"s":"s1","p":"/pricing"}`, "https://example.com", "192.0.2.1", "GPTBot/1.0")
+	if len(bots.rows) != 1 {
+		t.Fatal("script-only bot collection no longer works")
+	}
+}

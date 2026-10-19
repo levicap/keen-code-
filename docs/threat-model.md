@@ -25,7 +25,7 @@ This covers what Keen Analytics protects, from whom, and how. The data in scope:
 | **Another tenant reading data** | Every route declares its access level. The tenant resolver ties the user, membership and site together in one query and returns 404 for foreign resources. ClickHouse queries go through `ch.Scoped`, which binds `site_id` and refuses SQL without it. An integration test attacks every route with another organization's session. |
 | **Forged Stripe webhooks** | Each request is verified with the site's own webhook secret, with a timestamp tolerance, and is idempotent per event. The same test forges webhooks with no signature and with another tenant's secret. |
 | **Forged attribution** | Ref tokens are HMAC-signed with the site key, expire after 48 hours and are bound to the site. |
-| **Stolen API key used from a browser** | Requests with an `Origin` header are rejected. Keys are site-scoped, rate limited, revocable, and can only add events. |
+| **Stolen API key** | Keys are site-scoped, rate limited and revocable. Legacy site keys add events and read analytics via MCP; crawler-ingestion keys cannot read MCP or send conversions. Browser-Origin rejection is defense in depth, not authentication. |
 | **CSRF** | Mutating requests need a session-bound `X-CSRF-Token`. CORS allows only the dashboard origin. Cookies are `SameSite=Lax`. |
 | **XSS in the dashboard** | React escaping, a strict CSP (`frame-ancestors 'none'`, no third-party origins), and no third-party scripts or fonts. |
 | **Credential stuffing** | argon2id, per-IP and per-email rate limits, and uniform responses for unknown accounts. |

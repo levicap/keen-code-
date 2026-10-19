@@ -3,7 +3,7 @@ import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist");
-const entries = ["index", "react", "vue"];
+const entries = ["index", "react", "vue", "server", "next"];
 for (const format of ["esm", "cjs"]) {
   await build({
     entryPoints: entries.map((e) => `src/${e}.js`),
