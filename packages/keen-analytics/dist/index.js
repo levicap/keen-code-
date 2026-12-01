@@ -3,7 +3,7 @@ import {
   init,
   ref,
   track
-} from "./core-IXFYBAHE.js";
+} from "./core-FBAKJFNY.js";
 export {
   ignoreThisBrowser,
   init,

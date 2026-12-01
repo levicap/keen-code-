@@ -56,14 +56,6 @@ function init(options) {
       reject(new Error("keen: could not load " + s.src));
     };
     document.head.appendChild(s);
-    if (options.vitals) {
-      var v = document.createElement("script");
-      v.src = host + "/js/v.js";
-      v.defer = true;
-      v.setAttribute("data-site", options.site);
-      if (options.nonce) v.nonce = options.nonce;
-      document.head.appendChild(v);
-    }
   });
   loading.catch(function() {
   });
